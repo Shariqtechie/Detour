@@ -2,7 +2,7 @@ name: Feature request
 description: Request a new feature
 labels: [ "feature request" ]
 assignees:
-  - 1fexd
+  - Shariqtechie
 body:
   - type: textarea
     id: description
