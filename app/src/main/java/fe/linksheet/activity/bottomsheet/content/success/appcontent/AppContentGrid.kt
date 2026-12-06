@@ -46,7 +46,11 @@ import fe.linksheet.composable.util.defaultRoundedCornerShape
 import fe.linksheet.module.viewmodel.PrivateBrowsingInfoState
 
 
-data class GridItem(val info: ActivityAppInfo, val privateBrowsingBrowser: Browser? = null) {
+data class GridItem(
+    val info: ActivityAppInfo,
+    val appIndex: Int,
+    val privateBrowsingBrowser: Browser? = null,
+) {
     override fun toString(): String {
         return info.flatComponentName + (privateBrowsingBrowser?.hashCode() ?: -1)
     }
@@ -58,12 +62,12 @@ private fun createGridItems(
 ): List<GridItem> {
     val items = mutableListOf<GridItem>()
 
-    for (info in apps) {
-        items.add(GridItem(info))
+    apps.forEachIndexed { index, info ->
+        items.add(GridItem(info, index))
 
         val privateBrowser = privateBrowsingInfoState.getBrowser(info)
         if (privateBrowser != null) {
-            items.add(GridItem(info, privateBrowser))
+            items.add(GridItem(info, index, privateBrowser))
         }
     }
 
@@ -101,12 +105,12 @@ fun AppContentGrid(
             itemsIndexed(
                 items = items,
                 key = { _, item -> item.toString() }
-            ) { index, (info, privateBrowser) ->
+            ) { _, (info, appIndex, privateBrowser) ->
                 AppGridItem(
                     appInfo = info,
-                    selected = if (!hasPreferredApp) index == appListSelectedIdx else null,
+                    selected = if (!hasPreferredApp) appIndex == appListSelectedIdx else null,
                     onClick = { type, modifier ->
-                        dispatch(AppClickInteraction(info, modifier, index, type))
+                        dispatch(AppClickInteraction(info, modifier, appIndex, type))
                     },
                     privateBrowser = privateBrowser,
                     showPackage = showPackage,
