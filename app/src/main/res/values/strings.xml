@@ -9,10 +9,10 @@
     <string name="default_apps">Default apps</string>
     <string name="preferred_apps_settings">Set preferred apps for hosts they support</string>
     <string name="set_as_browser">Set as browser</string>
-    <string name="set_as_browser_explainer">Tap here to make LinkSheet the default browser</string>
+    <string name="set_as_browser_explainer">Tap here to make Detour the default browser</string>
     <string name="apps_which_can_open_links">Verified link handlers</string>
     <string name="apps_which_can_open_links_explainer">Tap an app to open the \"Open by default\" menu which allows you to disable automatic link opening</string>
-    <string name="apps_which_can_open_links_explainer_2">Lists all apps which may interfere with LinkSheet\'s behavior</string>
+    <string name="apps_which_can_open_links_explainer_2">Lists all apps which may interfere with Detour\'s behavior</string>
     <string name="no_preferred_apps_set_yet">No apps have been set as preferred yet.</string>
     <string name="search">Search</string>
     <string name="copy_url">Copy link</string>
@@ -38,14 +38,14 @@
     <string name="hide_after_copying_explainer">Automatically hide bottom sheet when an action button such as \"Copy link\" or \"Download\" is tapped</string>
     <string name="display_grid_layout">Grid layout</string>
     <string name="display_grid_layout_explainer">Show a grid instead of a list in the bottom sheet</string>
-    <string name="set_as_browser_done">LinkSheet has been set as default browser!</string>
+    <string name="set_as_browser_done">Detour has been set as default browser!</string>
     <string name="browser_status">Browser status</string>
     <string name="app_browsers">Apps &amp; Browsers</string>
     <string name="bottom_sheet">Bottom sheet</string>
     <string name="settings">Settings</string>
     <string name="selected_browser_explainer">This browser will automatically be opened if no native app can handle the clicked link</string>
     <string name="disabled">Disabled</string>
-    <string name="open_with_linksheet">Open with LinkSheet</string>
+    <string name="open_with_linksheet">Open with Detour</string>
     <string name="whitelisted">Whitelisted</string>
     <string name="whitelisted_explainer">Only show whitelisted browsers</string>
     <string name="save">Save</string>
@@ -56,7 +56,7 @@
     <string name="about_explainer">Credits, License, Links, Version</string>
     <string name="credits">Credits</string>
     <string name="credits_explainer">Acknowledgements, Licensing</string>
-    <string name="version">LinkSheet Version</string>
+    <string name="version">Detour Version</string>
     <string name="open_link_with" translatable="false">OpenLinkWith</string>
     <string name="github">Github</string>
     <string name="github_explainer">Source code repository</string>
@@ -93,8 +93,8 @@
     <string name="preview_url">Preview URL</string>
     <string name="preview_url_explainer">Shows the clicked URL (after it has been processed)</string>
     <string name="download">Download</string>
-    <string name="linksheet_download">LinkSheet Download</string>
-    <string name="app_name" translatable="false">LinkSheet</string>
+    <string name="linksheet_download">Detour Download</string>
+    <string name="app_name" translatable="false">Detour</string>
     <string name="in_app_browser">In-App browser</string>
     <string name="in_app_browser_subtitle">Override In-App browser settings</string>
     <string name="use_app_settings">Default</string>
@@ -158,23 +158,23 @@
     <string name="general">Miscellaneous</string>
     <string name="general_settings_explainer">Always show package names</string>
     <string name="no_handlers_found">No browser or native app found!</string>
-    <string name="no_handlers_found_explainer">LinkSheet can not open this link.</string>
+    <string name="no_handlers_found_explainer">Detour can not open this link.</string>
     <string name="success">Success</string>
     <string name="warning">Warning</string>
     <string name="at_least_one_known_browser_installed">At least one browser installed</string>
-    <string name="at_least_one_known_browser_installed_explainer">LinkSheet has detected at least one app known to be a browser.</string>
+    <string name="at_least_one_known_browser_installed_explainer">Detour has detected at least one app known to be a browser.</string>
     <string name="at_least_one_unknown_browser_installer">At least one (unknown) browser installed</string>
-    <string name="at_least_one_unknown_browser_installer_explainer">LinkSheet has detected at least one app claiming to be a browser. LinkSheet\'s list may not be complete. If you think this is an error, submit an issue on Github.</string>
+    <string name="at_least_one_unknown_browser_installer_explainer">Detour has detected at least one app claiming to be a browser. Detour\'s list may not be complete. If you think this is an error, submit an issue on Github.</string>
     <string name="no_browser_installed">No browser installed</string>
-    <string name="no_browser_installed_explainer">LinkSheet was unable to detect at least one application claiming to be a browser. For the best experience, install a browser.</string>
+    <string name="no_browser_installed_explainer">Detour was unable to detect at least one application claiming to be a browser. For the best experience, install a browser.</string>
     <string name="yes">Yes</string>
     <string name="no">No</string>
     <string name="domain_selection_confirmation_title">Select Domains?</string>
     <string name="domain_selection_confirmation_subtitle">Are you sure you want to set %s as the preferred application for the following domains?</string>
     <string name="misc_settings">Miscellaneous</string>
-    <string name="donate_card_headline">Donate to support LinkSheet</string>
-    <string name="donate_card_subtitle">If you like LinkSheet, consider leaving a star on Github and/or donating.\nDonators who donate more than <b>5€</b> are eligible for <b>LinkSheet Pro</b>, which will have exclusive features.</string>
-    <string name="open_link_with_subtitle_2">LinkSheet was initially based on OpenLinkWith</string>
+    <string name="donate_card_headline">Donate to support Detour</string>
+    <string name="donate_card_subtitle">If you like Detour, consider leaving a star on Github and/or donating.\nDonators who donate more than <b>5€</b> are eligible for <b>LinkSheet Pro</b>, which will have exclusive features.</string>
+    <string name="open_link_with_subtitle_2">Detour was initially based on OpenLinkWith</string>
     <string name="mastodon_redirect_subtitle_2">Mastodon Redirect\'s source code was used as a reference for Shizuku interaction</string>
     <string name="import_dumped_preference">Import dumped preferences</string>
     <string name="import_and_override">Import and override</string>
@@ -183,12 +183,12 @@
     <string name="flavor"><b>Flavor:</b> <font face="monospace">%s</font></string>
     <string name="github_workflow_run_id"><b>Workflow ID:</b> <font face="monospace">%s</font></string>
     <string name="privacy">Privacy</string>
-    <string name="show_linksheet_referrer">Show LinkSheet referrer</string>
-    <string name="show_linksheet_referrer_explainer">When an app is launched, it can check to see which app launched, or \"referred\" to it. By default, when LinkSheet launches an app, it hides itself, saying that the app that launched LinkSheet is the launched target. Enable this to reinsert LinkSheet as the referrer for apps it opens.</string>
+    <string name="show_linksheet_referrer">Show Detour referrer</string>
+    <string name="show_linksheet_referrer_explainer">When an app is launched, it can check to see which app launched, or \"referred\" to it. By default, when Detour launches an app, it hides itself, saying that the app that launched Detour is the launched target. Enable this to reinsert Detour as the referrer for apps it opens.</string>
     <string name="privacy_settings_explainer">Referrer privacy, Incognito-Mode, Remote config</string>
     <string name="thanks_for_donating">Thank you for donating!</string>
     <string name="discord">Discord</string>
-    <string name="discord_explainer">Chat about LinkSheet on Discord</string>
+    <string name="discord_explainer">Chat about Detour on Discord</string>
     <string name="dismiss">Dismiss</string>
     <string name="join">Join</string>
     <string name="donate_crypto">Donate via crypto</string>
@@ -245,27 +245,27 @@
     <string name="follow_redirects_short">Redirects</string>
     <string name="online_services">Online services</string>
     <string name="unknown_host">%s is either blocked or does not exist</string>
-    <string name="onboarding_0_title">Welcome to\nLinkSheet</string>
+    <string name="onboarding_0_title">Welcome to\nDetour</string>
     <string name="onboarding_0_subtitle">Choose to always get prompted when opening a link, set default browsers, and much more</string>
     <string name="start_setup">Continue</string>
-    <string name="start_setup_explainer">LinkSheet\'s functionality requires custom Android configuration. The following setup will guide you through the multi-step process.</string>
-    <string name="onboarding_setup">Set up LinkSheet</string>
+    <string name="start_setup_explainer">Detour\'s functionality requires custom Android configuration. The following setup will guide you through the multi-step process.</string>
+    <string name="onboarding_setup">Set up Detour</string>
     <string name="launch_onboarding_new">Launch new onboarding</string>
     <string name="launch_onboarding__now_explainer">Test the new onboarding flow</string>
-    <string name="onboarding_1_title">Set LinkSheet as default browser</string>
-    <string name="onboarding_1_subtitle">LinkSheet needs to be set as default browser to handle tapped links</string>
+    <string name="onboarding_1_title">Set Detour as default browser</string>
+    <string name="onboarding_1_subtitle">Detour needs to be set as default browser to handle tapped links</string>
     <string name="onboarding_1_card_title">Default browser</string>
     <string name="onboarding_1_button">Set as default browser</string>
-    <string name="onboarding_1_card_explainer">LinkSheet can not function without being the default browser.</string>
+    <string name="onboarding_1_card_explainer">Detour can not function without being the default browser.</string>
     <string name="onboarding_2_title">Do you want to use Shizuku?</string>
     <string name="onboarding_2_subtitle">If you have a lot of apps installed, Shizuku may significantly improve your experience</string>
-    <string name="onboarding_2_card_explainer">Shizuku allows LinkSheet to disable the default link handling behavior of all apps at once, instead of having to manually disable them for each app individually (which is the next step).</string>
+    <string name="onboarding_2_card_explainer">Shizuku allows Detour to disable the default link handling behavior of all apps at once, instead of having to manually disable them for each app individually (which is the next step).</string>
     <string name="onboarding_2_request_shizuku_permission">Request permission</string>
     <string name="onboarding_2_install_shizuku">Install Shizuku</string>
     <string name="onboarding_2_skip_button">Skip</string>
-    <string name="onboarding_3_subtitle">Link handlers need to be disabled so LinkSheet can intercept them</string>
+    <string name="onboarding_3_subtitle">Link handlers need to be disabled so Detour can intercept them</string>
     <string name="onboarding_3_title">Disable default link handlers</string>
-    <string name="onboarding_3_card_explainer">Google introduced verified app links in Android 12, which allows apps to cryptographically proof ownership of domains. This behavior must be manually disabled for LinkSheet to intercept tapped links.</string>
+    <string name="onboarding_3_card_explainer">Google introduced verified app links in Android 12, which allows apps to cryptographically proof ownership of domains. This behavior must be manually disabled for Detour to intercept tapped links.</string>
     <string name="onboarding_3_card_title">Link handlers</string>
     <string name="onboarding_2_card_title">Shizuku</string>
     <string name="onboarding_2_start_shizuku">Start Shizuku</string>
@@ -273,11 +273,11 @@
     <string name="onboarding_3_button">Disable link handlers</string>
     <string name="onboarding_4_button">Next</string>
     <string name="onboarding_4_card_title">Disable link handlers</string>
-    <string name="onboarding_4_card_explainer">Disable link handling for all domains that should be handled by LinkSheet.</string>
-    <string name="onboarding_5_subtitle">LinkSheet has successfully been enabled</string>
+    <string name="onboarding_4_card_explainer">Disable link handling for all domains that should be handled by Detour.</string>
+    <string name="onboarding_5_subtitle">Detour has successfully been enabled</string>
     <string name="onboarding_5_title">All set!</string>
     <string name="onboarding_5_card_title">Setup</string>
-    <string name="onboarding_5_card_explainer">Basic configuration required for LinkSheet to function has been done - head to the settings to explore what else it has to offer!</string>
+    <string name="onboarding_5_card_explainer">Basic configuration required for Detour to function has been done - head to the settings to explore what else it has to offer!</string>
     <string name="onboarding_5_button">Finish</string>
     <string name="resolve_embeds">Resolve embeds</string>
     <string name="resolve_embeds_explainer">Resolve embed mirrors like fxtwitter.com to the real host</string>
@@ -286,7 +286,7 @@
     <string name="base_config">Additional configuration</string>
     <string name="urlbar_settings">URL-bar</string>
     <string name="permission_required">Permission required</string>
-    <string name="permission_required_explainer">Some imported preferences require permissions that are currently not given to LinkSheet. Tap below to request them.</string>
+    <string name="permission_required_explainer">Some imported preferences require permissions that are currently not given to Detour. Tap below to request them.</string>
     <string name="allow_darknets">Allow darknets</string>
     <string name="amp2html_allow_darknets_explainer">Allow running Amp2Html for darknets (supported: %s)</string>
     <string name="follow_redirects_allow_darknets_explainer">Allow following redirects for darknets (supported: %s)</string>
@@ -323,7 +323,7 @@
     <string name="telemetry_identifier_reset">Reset identifier</string>
     <string name="telemetry_configure_type">Analytics type</string>
     <string name="link_handle_failed">An error occurred</string>
-    <string name="link_handle_failed_text">LinkSheet can not handle this link as it appears to be malformed. You can edit it below, then try again. Alternatively, you can search on the web.</string>
+    <string name="link_handle_failed_text">Detour can not handle this link as it appears to be malformed. You can edit it below, then try again. Alternatively, you can search on the web.</string>
     <string name="link_handle_failed_text_field_label">Query</string>
     <string name="retry">Try again</string>
     <string name="something_went_wrong">Something went wrong, please try again.</string>
@@ -397,16 +397,16 @@
     <string name="crash_viewer__subtitle_app_crashed">Aww snap, that should not have happened!</string>
     <string name="settings_links_amp2html__title_amp2html">Amp2Html</string>
     <string name="settings_links_downloader__title_downloader">Downloader</string>
-    <string name="settings_main_setup_success__title_linksheet_setup_success">LinkSheet is set up</string>
-    <string name="settings_main_setup_success__title_linksheet_setup_failure">LinkSheet is not set up</string>
-    <string name="settings_main_setup_success__text_linksheet_setup_success_info">LinkSheet is correctly set up and ready to operate</string>
-    <string name="settings_main_setup_success__text_linksheet_setup_failure_info">LinkSheet is not set as the system\'s default browser</string>
+    <string name="settings_main_setup_success__title_linksheet_setup_success">Detour is set up</string>
+    <string name="settings_main_setup_success__title_linksheet_setup_failure">Detour is not set up</string>
+    <string name="settings_main_setup_success__text_linksheet_setup_success_info">Detour is correctly set up and ready to operate</string>
+    <string name="settings_main_setup_success__text_linksheet_setup_failure_info">Detour is not set as the system\'s default browser</string>
     <string name="settings_main_setup_success__button_change_browser">Default browser</string>
     <string name="settings_main_setup_success__button_set_default_browser">Set as default browser</string>
     <string name="settings_main_setup_success__button_link_handlers">Link handlers</string>
     <string name="settings_main_setup_success__button_connected_apps">Connected apps</string>
     <string name="settings_main_news__title_ui_overhaul">New UI</string>
-    <string name="settings_main_news__text_ui_overhaul">LinkSheet has been given a fresh coat of paint!</string>
+    <string name="settings_main_news__text_ui_overhaul">Detour has been given a fresh coat of paint!</string>
     <string name="settings_main_news__button_read_more">Read more</string>
     <string name="resolve_event__initialized">Initialized</string>
     <string name="resolve_event__querying_browser_list">Querying browser list</string>
@@ -420,9 +420,9 @@
     <string name="resolve_event__sorting_apps">Sorting app list</string>
     <string name="resolve_event__generating_preview">Generating preview</string>
     <string name="settings_links_amp2html__title_skip_browser">Skip when coming from browser</string>
-    <string name="settings_links_amp2html__text_skip_browser">Don\'t run Amp2Html if the app launching LinkSheet is known to be a browser</string>
+    <string name="settings_links_amp2html__text_skip_browser">Don\'t run Amp2Html if the app launching Detour is known to be a browser</string>
     <string name="settings_links_follow_redirects__title_skip_browser">Skip when coming from browser</string>
-    <string name="settings_links_follow_redirects__text_skip_browser">Don\'t attempt to follow redirects if the app launching LinkSheet is known to be a browser</string>
+    <string name="settings_links_follow_redirects__text_skip_browser">Don\'t attempt to follow redirects if the app launching Detour is known to be a browser</string>
     <string name="settings_app_config__title_configure_app_behavior">Configure %s</string>
     <string name="settings_app_config__button_add_item">Add item</string>
     <string name="settings_app_config__title_browsers">Browsers</string>
@@ -446,7 +446,7 @@
     <string name="settings__hint_search">Search</string>
     <string name="bottom_sheet__event_app_refusal">Target app refused to handle link!</string>
     <string name="settings_main_miui_compat__title_linksheet_auto_start_failure">Additional setup required</string>
-    <string name="settings_main_miui_compat__text_linksheet_auto_start_info">Xiaomi is known to heavily restrict apps in unpredictable ways, leading to LinkSheet not functioning correctly.\nTap the button below, then allow the \"Open new windows while in background\" permission</string>
+    <string name="settings_main_miui_compat__text_linksheet_auto_start_info">Xiaomi is known to heavily restrict apps in unpredictable ways, leading to Detour not functioning correctly.\nTap the button below, then allow the \"Open new windows while in background\" permission</string>
     <string name="settings_main_miui_compat__button_linksheet_auto_start_allow">Request permission</string>
     <string name="settings_main_miui_compat__text_request_failed">Failed to request permission!</string>
     <string name="generic__button_learn_more">Learn more</string>
@@ -512,9 +512,9 @@
     <string name="settings_apps_browsers_mode__title_selected">Single browser</string>
     <string name="settings_apps_browsers_mode__subtitle_selected">Selected</string>
     <string name="settings_apps_browsers_mode__text_none">None</string>
-    <string name="generic__label_permission_interconnect">configure LinkSheet</string>
-    <string name="generic__label_permission_group_interconnect" translatable="false">LinkSheet</string>
-    <string name="generic__description_permission_interconnect">configure LinkSheet</string>
+    <string name="generic__label_permission_interconnect">configure Detour</string>
+    <string name="generic__label_permission_group_interconnect" translatable="false">Detour</string>
+    <string name="generic__description_permission_interconnect">configure Detour</string>
     <string name="generic__description_permission_group_interconnect" translatable="false">@string/generic__label_permission_interconnect</string>
     <string name="notification__channel_interconnect_name">Interconnect</string>
     <string name="notification__channel_interconnect_description">Foreground notification when Interconnect service is active</string>
@@ -557,7 +557,7 @@
     <string name="settings_privacy_incognito__subtitle_disable_logs">Applies to both in-app logs and logcat</string>
     <string name="settings_privacy_incognito__title_disable_log_persistence">Disable log persistence</string>
     <string name="settings_privacy_incognito__subtitle_disable_log_persistence">Disable log file creation</string>
-    <string name="settings_privacy_incognito__text_info">Most users should <b>not</b> enable this feature, as it is intended for users with threat-models that need to defend against an attacker that is able to access the user\'s device in an unlocked state.\n\nIf enabled, LinkSheet will no longer store, and skip the import of,\n • the history of hosts and the apps used to open them, and\n • redirection/Amp2Html/preview results.\n\nOnly data on apps set to \"Always\" open a specific host is retained.\n\nThis feature acts as a \"killswitch\" and therefore overrides any other settings that enable/disable features like redirection caching.</string>
+    <string name="settings_privacy_incognito__text_info">Most users should <b>not</b> enable this feature, as it is intended for users with threat-models that need to defend against an attacker that is able to access the user\'s device in an unlocked state.\n\nIf enabled, Detour will no longer store, and skip the import of,\n • the history of hosts and the apps used to open them, and\n • redirection/Amp2Html/preview results.\n\nOnly data on apps set to \"Always\" open a specific host is retained.\n\nThis feature acts as a \"killswitch\" and therefore overrides any other settings that enable/disable features like redirection caching.</string>
     <string name="settings_privacy_incognito__title_stored_data">Stored data</string>
     <string name="settings_privacy_incognito__subtitle_stored_data">History, preferred apps, cache, logs</string>
     <string name="settings_privacy_incognito__toast_text_deleted">Data deleted</string>

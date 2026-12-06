@@ -87,7 +87,7 @@
     <string name="preview_url_explainer">顯示點選的網址 (經處理的結果)</string>
     <string name="download">下載</string>
     <string name="linksheet_download">LinkSheet 下載器</string>
-    <string name="app_name" translatable="false">LinkSheet</string>
+    <string name="app_name" translatable="false">Detour</string>
     <string name="in_app_browser">程式內瀏覽</string>
     <string name="in_app_browser_subtitle">覆寫程式內瀏覽設定</string>
     <string name="use_app_settings">預設</string>

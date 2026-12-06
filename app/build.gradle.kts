@@ -31,7 +31,7 @@ plugins {
     id("de.infix.testBalloon")
 }
 
-val appName = "LinkSheet"
+val appName = "Detour"
 val localProperties = rootProject.propertiesProvider(LocalPropertiesFile)
 val publicLocalProperties = rootProject.propertiesProvider(PublicLocalPropertiesFile)
 
@@ -45,7 +45,7 @@ android {
     compileSdkMinor = app.linksheet.buildsrc.Sdk.CompileSdkMinor
 
     defaultConfig {
-        applicationId = "fe.linksheet"
+        applicationId = "io.github.shariqtechie.detour"
         minSdk = AndroidSdk.MIN_SDK
         targetSdk = AndroidSdk.COMPILE_SDK
 
