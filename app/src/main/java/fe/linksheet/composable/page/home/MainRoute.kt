@@ -44,7 +44,6 @@ import fe.linksheet.module.viewmodel.MainViewModel
 import fe.linksheet.navigation.settingsRoute
 import fe.linksheet.usecase.ClipboardState
 import fe.linksheet.util.LinkSheet
-import fe.linksheet.util.buildconfig.LinkSheetAppConfig
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinActivityViewModel
 
@@ -107,9 +106,7 @@ fun MainRoute(
             }
 
             item(key = R.string.thanks_for_donating, contentType = ContentType.TextItem) {
-                if (!LinkSheetAppConfig.showDonationBanner()) {
-                    Text(text = stringResource(id = R.string.thanks_for_donating))
-                } else if (!StaticBuildInfo.IsDebug) {
+                if (!StaticBuildInfo.IsDebug) {
                     Spacer(modifier = Modifier.height(10.dp))
                 }
             }

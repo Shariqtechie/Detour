@@ -54,8 +54,8 @@ fun Github(user: String, repo: String? = null): String {
 
 object LinkSheet {
     val Org = Github("LinkSheet")
-    val Repo = "$Org/LinkSheet"
-    val Wiki = "$Repo/wiki"
+    val Repo = "https://github.com/Shariqtechie/Detour"
+    val Wiki = "https://github.com/LinkSheet/LinkSheet/wiki"
     val WikiDeviceIssuesXiaomi = "${Wiki}/Device%E2%80%90specific-issues#xiaomimiui"
 
     val WikiDeviceIssuesXiaomi2 = WikiPage(

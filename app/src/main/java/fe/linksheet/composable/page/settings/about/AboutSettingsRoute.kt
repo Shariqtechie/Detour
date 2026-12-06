@@ -3,11 +3,9 @@ package fe.linksheet.composable.page.settings.about
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.runtime.Composable
@@ -38,12 +36,10 @@ import fe.composekit.component.list.item.default.DefaultTwoLineIconClickableShap
 import fe.composekit.layout.column.group
 import fe.fastforwardkt.FastForwardRules
 import fe.libredirectkt.LibRedirectMetadata
-import fe.linksheet.BuildConfig
 import fe.linksheet.R
 import fe.linksheet.module.viewmodel.AboutSettingsViewModel
 import fe.linksheet.navigation.creditsSettingsRoute
 import fe.linksheet.util.LinkSheet
-import fe.linksheet.util.buildconfig.LinkSheetAppConfig
 import fe.std.javatime.extension.unixMillisUtc
 import fe.std.javatime.time.ISO8601DateTimeFormatter
 import org.koin.androidx.compose.koinViewModel
@@ -102,20 +98,10 @@ fun AboutSettingsRoute(
     }
 
     SaneScaffoldSettingsPage(headline = stringResource(id = R.string.about), onBackPressed = onBackPressed) {
-        if (LinkSheetAppConfig.showDonationBanner()) {
-            item(key = R.string.donate, contentType = ContentType.SingleGroupItem) {
-                DefaultTwoLineIconClickableShapeListItem(
-                    headlineContent = textContent(R.string.donate),
-                    supportingContent = annotatedStringResource(R.string.donate_subtitle),
-                    icon = Icons.Outlined.AutoAwesome.iconPainter,
-                    onClick = { uriHandler.openUri(BuildConfig.LINK_BUY_ME_A_COFFEE) }
-                )
-            }
-        }
 
         divider(id = R.string.links)
 
-        group(size = 3) {
+        group(size = 2) {
             item(key = R.string.credits) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(
                     shape = shape,
@@ -135,17 +121,6 @@ fun AboutSettingsRoute(
                     supportingContent = textContent(R.string.github_explainer),
                     icon = Icons.Outlined.Code.iconPainter,
                     onClick = { uriHandler.openUri(LinkSheet.Repo) }
-                )
-            }
-
-            item(key = R.string.discord) { padding, shape ->
-                DefaultTwoLineIconClickableShapeListItem(
-                    shape = shape,
-                    padding = padding,
-                    headlineContent = textContent(R.string.discord),
-                    supportingContent = textContent(R.string.discord_explainer),
-                    icon = Icons.Outlined.Forum.iconPainter,
-                    onClick = { uriHandler.openUri(BuildConfig.LINK_DISCORD) }
                 )
             }
         }
