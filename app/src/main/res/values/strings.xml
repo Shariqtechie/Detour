@@ -528,6 +528,8 @@
     <string name="hidden_apps_filter_all">All</string>
     <string name="hidden_apps_filter_installed">Installed</string>
     <string name="hidden_apps_filter_system">System</string>
+    <string name="preferred_apps_match_subdomains">Match subdomains</string>
+    <string name="preferred_apps_match_subdomains_explainer">A preferred app saved for a domain also applies to its subdomains, for example a preferred app for example.com is used for www.example.com.</string>
     <string name="settings_bottom_sheet__title_double_tap_url">Double-tap to open</string>
     <string name="settings_bottom_sheet__subtitle_double_tap_url">Open suggested app when URL is double-tapped</string>
     <string name="settings_bottom_sheet__title_expand_fully">Expand fully</string>

@@ -200,6 +200,7 @@ class LinkEngineIntentResolver(
         val app = queryPreferredApp(
             repository = preferredAppRepository,
             packageLauncherService = packageLauncherService,
+            matchSubdomains = settings.preferredAppSettings.matchSubdomains(),
             uri = resultUri
         )
 
@@ -312,11 +313,15 @@ class LinkEngineIntentResolver(
         dispatcher: CoroutineDispatcher = Dispatchers.IO,
         repository: PreferredAppRepository,
         packageLauncherService: PackageLauncherService,
+        matchSubdomains: Boolean,
         uri: Uri?,
     ): PreferredApp? = withContext(dispatcher) {
-        val app = repository.getByHost(uri)
+        val app = repository.getByHost(uri, matchSubdomains)
         val resolveInfo = packageLauncherService.getLauncherOrNull(app?.pkg)
-        if (app != null && resolveInfo == null) repository.delete(app)
+        if (app != null && resolveInfo == null) {
+            repository.delete(app)
+            return@withContext null
+        }
 
         app
     }

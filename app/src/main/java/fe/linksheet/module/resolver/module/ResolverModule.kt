@@ -108,7 +108,12 @@ data class IntentResolverSettings(
     val followRedirectsSettings: FollowRedirectsSettings,
     val downloaderSettings: DownloaderSettings,
     val previewSettings: PreviewSettings,
+    val preferredAppSettings: PreferredAppSettings,
     val parseTextUrlsToHttps: () -> Boolean
+)
+
+data class PreferredAppSettings(
+    val matchSubdomains: () -> Boolean,
 )
 
 data class BottomSheetSettings(
@@ -232,6 +237,9 @@ fun createSettings(
         previewSettings = PreviewSettings(
             previewUrl = prefRepo.asFunction(AppPreferences.bottomSheet.openGraphPreview.enable),
             previewUrlSkipBrowser = prefRepo.asFunction(AppPreferences.bottomSheet.openGraphPreview.skipBrowser),
+        ),
+        preferredAppSettings = PreferredAppSettings(
+            matchSubdomains = prefRepo.asFunction(AppPreferences.preferredApps.matchSubdomains),
         ),
         parseTextUrlsToHttps = experimentRepository.asFunction(Experiments.parseTextUrlsToHttps),
         clearUrlsSkipUnchanged = experimentRepository.asFunction(Experiments.clearUrlsSkipUnchanged),

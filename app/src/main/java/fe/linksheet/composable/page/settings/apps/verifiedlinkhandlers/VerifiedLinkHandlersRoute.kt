@@ -22,6 +22,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.linksheet.compose.extension.collectOnIO
 import app.linksheet.feature.app.ui.AppListPage
 import fe.android.compose.text.StringResourceContent.Companion.textContent
+import fe.composekit.component.list.item.ContentPosition
+import fe.composekit.component.list.item.type.SwitchListItem
 import fe.composekit.core.AndroidVersion
 import fe.composekit.preference.collectAsStateWithLifecycle
 import fe.composekit.route.Route
@@ -63,6 +65,7 @@ fun VerifiedLinkHandlersRoute(
 
     var showBottomSheet by rememberSaveable { mutableStateOf(false) }
     val newVlh by viewModel.newVlh.collectAsStateWithLifecycle()
+    val matchSubdomains by viewModel.matchSubdomains.collectAsStateWithLifecycle()
 
     AppListPage(
         titleContent = textContent(R.string.apps_which_can_open_links),
@@ -74,6 +77,17 @@ fun VerifiedLinkHandlersRoute(
                 Icon(
                     imageVector = Icons.Rounded.FilterList,
                     contentDescription = null,
+                )
+            }
+        },
+        header = {
+            item(key = R.string.preferred_apps_match_subdomains) {
+                SwitchListItem(
+                    checked = matchSubdomains,
+                    onCheckedChange = { viewModel.matchSubdomains(it) },
+                    position = ContentPosition.Trailing,
+                    headlineContent = textContent(R.string.preferred_apps_match_subdomains),
+                    supportingContent = textContent(R.string.preferred_apps_match_subdomains_explainer),
                 )
             }
         },
