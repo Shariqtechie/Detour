@@ -1,12 +1,32 @@
 # Detour
 
+[![Latest release](https://img.shields.io/github/v/release/Shariqtechie/Detour)](https://github.com/Shariqtechie/Detour/releases/latest)
+[![License](https://img.shields.io/badge/license-LPL%20%2B%20GPL--3.0-blue)](#license)
+
 **Choose which app opens every link.**
 
 Detour is an Android app that brings back the link handling Android had before version 12: when you tap a link, you pick the app it opens in, instead of the system deciding for you.
 
-> **Status: early fork, no release yet.** Detour is a fork of [LinkSheet](https://github.com/LinkSheet/LinkSheet) by 1fexd. The first goals are stable, signed releases and fixes for long-standing bugs. Nothing here has been published as an APK yet.
+> Detour is a fork of [LinkSheet](https://github.com/LinkSheet/LinkSheet) by 1fexd and is not affiliated with it. LinkSheet's active builds are nightlies and its last tagged release is 0.0.33 (July 2023). Detour ships versioned, signed releases with a changelog.
 
-Detour is not affiliated with LinkSheet or its author.
+![Screenshots](readme/screenshots.png)
+
+*These screenshots come from upstream LinkSheet and show its original name and icon. Detour looks the same apart from the name, the icon and the removed donation entries.*
+
+## Download
+
+Get the latest APK from the [Releases page](https://github.com/Shariqtechie/Detour/releases/latest).
+
+Or add it to [Obtainium](https://github.com/ImranR98/Obtainium) with this link: <https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/Shariqtechie/Detour>
+
+Detour installs next to LinkSheet and does not replace it (different application ID).
+
+## What is different from LinkSheet
+
+- Versioned, signed releases, each with release notes taken from the [changelog](CHANGELOG.md)
+- Built-in update check (Settings → About → Check for updates) that shows the release notes before you install
+- No donation card and no Discord link in the app
+- Bug fixes on top of the current LinkSheet code (see the changelog)
 
 ## Features (inherited from LinkSheet)
 
@@ -22,10 +42,13 @@ Detour is not affiliated with LinkSheet or its author.
 
 ## Roadmap
 
-1. Rename, new icon, and clean-up of upstream-specific links (in progress)
-2. First signed build and tagged release
-3. Fix the most-reported bugs (unresponsive menus, bottom sheet not appearing, link handler reset)
-4. Most-requested features (hide chosen apps from the sheet, default browser per domain)
+1. First signed release (in progress)
+2. Fix the most-reported bugs (unresponsive menus, bottom sheet not appearing, link handler reset)
+3. Most-requested features (hide chosen apps from the sheet, default browser per domain)
+
+## Contributing
+
+Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Every user-visible change goes into the [changelog](CHANGELOG.md).
 
 ## Building
 
