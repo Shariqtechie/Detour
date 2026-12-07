@@ -5,21 +5,21 @@ import fe.linksheet.extension.ktor.contentDisposition
 import fe.linksheet.util.mime.MimeType
 import fe.linksheet.web.ContentDispositionHelper
 import fe.mimetype.KnownMimeTypes
+import fe.std.result.getOrNull
 import fe.std.result.isFailure
 import fe.std.result.tryCatch
 import fe.std.uri.StdUrl
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
+import io.ktor.client.request.head
+import io.ktor.client.request.headers
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.request
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
-
+import kotlinx.coroutines.withTimeoutOrNull
 
 sealed interface DownloadCheckResult {
-    //    class Downloadable(val fileName: String, val extension: String?) : DownloadCheckResult {
-//        fun toFileName() = "$fileName.$extension"
-//    }
     class Downloadable(val fileName: String) : DownloadCheckResult
 
     data object NonDownloadable : DownloadCheckResult
@@ -50,6 +50,55 @@ class Downloader(
         if (!value.status.isSuccess()) return DownloadCheckResult.NonDownloadable
 
         return value.findFileName() ?: DownloadCheckResult.NonDownloadable
+    }
+
+    /**
+     * Detects whether [url] serves a file. An instant URL path check runs first, then a HEAD request
+     * (falling back to a one byte ranged GET when HEAD is rejected) inside an overall budget of about
+     * two seconds. Never downloads the body.
+     */
+    suspend fun checkIsDownloadable(url: StdUrl): DownloadCheckResult {
+        if (isDownloadUrlPath(url)) {
+            val fileName = url.pathSegments.lastOrNull() ?: "download"
+            return Downloadable(fileName)
+        }
+
+        return withTimeoutOrNull(NETWORK_BUDGET_MS) {
+            val response = headOrRangeGet(url) ?: return@withTimeoutOrNull DownloadCheckResult.NonDownloadable
+            if (!response.status.isSuccess()) return@withTimeoutOrNull DownloadCheckResult.NonDownloadable
+
+            val header = response.contentDisposition()
+            val fileName = header?.let { ContentDispositionHelper.getFileName(it) }
+            val isAttachment = header != null &&
+                (header.disposition.equals("attachment", ignoreCase = true) || fileName != null)
+            val contentType = response.contentType()?.withoutParameters()?.toString()
+
+            if (!isDownloadHeaders(isAttachment, contentType, null)) {
+                return@withTimeoutOrNull DownloadCheckResult.NonDownloadable
+            }
+
+            Downloadable(fileNameFromHeaders(fileName, contentType, url))
+        } ?: DownloadCheckResult.NonDownloadable
+    }
+
+    /**
+     * HEAD first; servers which reject HEAD (405/501) are re-queried with a one byte range GET, reading
+     * headers only. Returns null when neither request could be made.
+     */
+    private suspend fun headOrRangeGet(url: StdUrl): HttpResponse? {
+        val head = tryCatch { client.head(urlString = url.toString()) }
+        if (head.isFailure()) return null
+
+        val response = head.value
+        if (response.status.value !in 405..405 && response.status.value !in 501..501) {
+            return response
+        }
+
+        return tryCatch {
+            client.get(urlString = url.toString()) {
+                headers { append("Range", "bytes=0-0") }
+            }
+        }.getOrNull()
     }
 
     private fun getFileNameAndExtension(fileName: String): Pair<String, String?> {
@@ -89,5 +138,9 @@ class Downloader(
         }
 
         return Downloadable(lastSegment)
+    }
+
+    private companion object {
+        private const val NETWORK_BUDGET_MS = 2_000L
     }
 }

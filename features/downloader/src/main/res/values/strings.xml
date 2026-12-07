@@ -4,6 +4,10 @@
     <string name="enable_downloader_explainer">Add a \"Download\" button to the bottom sheet if URL contains direct link to file. This may have <annotation url-id="privacy-downloader">privacy-related implications</annotation></string>
     <string name="settings_links_downloader__title_downloader">Downloader</string>
     <string name="downloader_url_mime_type">Use mime type from URL</string>
+    <string name="downloader_preferred_manager">Preferred download manager</string>
+    <string name="downloader_preferred_manager_explainer">Send detected download links to this app instead of downloading them yourself. Leave empty to keep asking.</string>
+    <string name="downloader_preferred_manager_none">None (ask every time)</string>
+    <string name="downloader_preferred_manager_none_explainer">Let Detour download the file itself, as before</string>
     <string name="downloader_url_mime_type_explainer">Checks if the URL ends with a file extension (e.g. \".jpg\"); If it does, this type is used for the downloaded file.</string>
     <string name="action_downloader__try_to_download">Check downloadable</string>
     <string name="settings_downloader__title_mode_auto">Auto</string>

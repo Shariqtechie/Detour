@@ -487,7 +487,7 @@ class ImprovedIntentResolver(
             if (result.isDownloadable()) return@withContext result
         }
 
-        downloader.isNonHtmlContentUri(url)
+        downloader.checkIsDownloadable(url)
     }
 
     private suspend fun tryRunLibRedirect(

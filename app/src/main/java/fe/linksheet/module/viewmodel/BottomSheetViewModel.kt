@@ -7,6 +7,7 @@ import android.app.DownloadManager
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.net.Uri
 import android.os.Bundle
@@ -55,6 +56,7 @@ import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import java.io.File
 import java.util.Locale
+import android.widget.Toast
 
 class BottomSheetViewModel(
     val context: Application,
@@ -97,6 +99,7 @@ class BottomSheetViewModel(
     val doubleTapUrl = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.doubleTapUrl)
     val interceptAccidentalTaps = experimentRepository.asViewModelState(Experiments.interceptAccidentalTaps)
     val downloaderEnabled = preferenceRepository.asViewModelState(AppPreferences.downloader.enable)
+    val preferredDownloadManager = preferenceRepository.asViewModelState(AppPreferences.downloader.preferredManager)
     val downloaderMode = preferenceRepository.asViewModelState(AppPreferences.downloader.mode)
     val followRedirectsEnabled = preferenceRepository.asViewModelState(AppPreferences.followRedirects.enable)
     val followRedirectsMode = preferenceRepository.asViewModelState(AppPreferences.followRedirects.mode)
@@ -202,6 +205,12 @@ class BottomSheetViewModel(
     }
 
     fun startDownload(resources: Resources, uri: String, downloadable: DownloadCheckResult.Downloadable) {
+        val preferredManager = preferredDownloadManager.value
+        if (preferredManager != null && tryStartInPreferredManager(uri, preferredManager)) {
+            if (downloadStartedToast.value) Toast.makeText(context, R.string.download_started_toast, Toast.LENGTH_LONG).show()
+            return
+        }
+
         val path = "${resources.getString(R.string.app_name)}${File.separator}${downloadable.fileName}"
 
         val request = DownloadManager.Request(uri.toUri())
@@ -210,6 +219,31 @@ class BottomSheetViewModel(
             .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, path)
 
         downloadManager.enqueue(request)
+    }
+
+    /**
+     * Hands a downloadable link to the user's preferred download manager.
+     * Returns false when the app is not installed, cannot handle the link or cannot be started.
+     */
+    private fun tryStartInPreferredManager(uri: String, packageName: String): Boolean {
+        val candidates = context.packageManager.queryIntentActivities(
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri.toUri(), null)
+                addCategory(Intent.CATEGORY_BROWSABLE)
+            },
+            PackageManager.MATCH_ALL
+        )
+
+        val canHandle = candidates.any { it.activityInfo.packageName == packageName }
+        if (!canHandle) return false
+
+        return runCatching {
+            val intent = Intent(Intent.ACTION_VIEW, uri.toUri()).apply {
+                `package` = packageName
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        }.isSuccess
     }
 
     suspend fun makeOpenAppIntent(

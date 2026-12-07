@@ -10,4 +10,5 @@ val DownloaderFeatureModule = module {
         Downloader(client = get())
     }
     viewModelOf(::DownloaderSettingsViewModel)
+    viewModelOf(::DownloaderManagerViewModel)
 }
