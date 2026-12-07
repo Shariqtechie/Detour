@@ -83,6 +83,8 @@ import fe.linksheet.navigation.creditsSettingsRoute
 import fe.linksheet.navigation.devModeRoute
 import fe.linksheet.navigation.followRedirectsSettingsRoute
 import fe.linksheet.navigation.generalSettingsRoute
+import fe.linksheet.navigation.domainRuleAppPickerRoute
+import fe.linksheet.navigation.domainRulesSettingsRoute
 import fe.linksheet.navigation.hiddenAppsSettingsRoute
 import fe.linksheet.navigation.inAppBrowserSettingsDisableInSelectedRoute
 import fe.linksheet.navigation.inAppBrowserSettingsRoute
@@ -205,7 +207,6 @@ fun MainNavHost(
             DomainRulesSettingsRoute(
                 onBackPressed = onBackPressed,
                 navigate = navigate,
-                navigateNew = navigateNew,
             )
         }
 

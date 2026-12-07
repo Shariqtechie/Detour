@@ -51,7 +51,7 @@ class DomainRulesSettingsViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            appLabels.value = allAppsUseCase.queryAllApps().associate { it.packageName to it.label }
+            _appLabels.value = allAppsUseCase.queryAllApps().associate { it.packageName to it.label }
         }
     }
 

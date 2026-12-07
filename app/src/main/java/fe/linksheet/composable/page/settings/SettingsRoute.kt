@@ -43,6 +43,7 @@ import fe.linksheet.module.language.LocaleItem
 import fe.linksheet.module.viewmodel.SettingsViewModel
 import fe.linksheet.navigation.AdvancedRoute
 import fe.linksheet.navigation.AppsWhichCanOpenLinksSettingsRoute
+import fe.linksheet.navigation.DomainRulesSettingsRoute
 import fe.linksheet.navigation.DebugRoute
 import fe.linksheet.navigation.LanguageRoute
 import fe.linksheet.navigation.aboutSettingsRoute
@@ -66,7 +67,7 @@ internal object SettingsRouteData {
     )
 
     private val domainRulesNavItem = RouteNavItemNew(
-        domainRulesSettingsRoute,
+        DomainRulesSettingsRoute,
         Icons.Outlined.Rule.iconPainter,
         textContent(R.string.domain_rules_title),
         textContent(R.string.domain_rules_explainer)

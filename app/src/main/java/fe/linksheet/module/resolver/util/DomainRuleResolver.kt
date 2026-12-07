@@ -1,6 +1,7 @@
 package fe.linksheet.module.resolver.util
 
 import android.content.pm.ResolveInfo
+import fe.composekit.extension.componentName
 import fe.linksheet.module.database.entity.PreferredApp
 import fe.linksheet.module.resolver.FilteredBrowserList
 import fe.linksheet.module.resolver.domainrule.DomainRule

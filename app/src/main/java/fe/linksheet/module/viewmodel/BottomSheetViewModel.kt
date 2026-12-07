@@ -207,7 +207,7 @@ class BottomSheetViewModel(
     fun startDownload(resources: Resources, uri: String, downloadable: DownloadCheckResult.Downloadable) {
         val preferredManager = preferredDownloadManager.value
         if (preferredManager != null && tryStartInPreferredManager(uri, preferredManager)) {
-            if (downloadStartedToast.value) Toast.makeText(context, R.string.download_started_toast, Toast.LENGTH_LONG).show()
+            if (downloadStartedToast()) Toast.makeText(context, R.string.download_started_toast, Toast.LENGTH_LONG).show()
             return
         }
 

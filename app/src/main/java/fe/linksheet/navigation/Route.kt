@@ -91,6 +91,10 @@ data object AppsWhichCanOpenLinksSettingsRoute : Route
 
 @Keep
 @Serializable
+data object DomainRulesSettingsRoute : Route
+
+@Keep
+@Serializable
 data class ExperimentRoute(
     val experiment: String? = null,
 ) : Route {

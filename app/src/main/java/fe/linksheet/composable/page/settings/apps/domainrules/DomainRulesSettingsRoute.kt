@@ -81,24 +81,26 @@ fun DomainRulesSettingsRoute(
             }
         }
 
-        if (draft !is DomainRuleDraft.Idle) {
-            AddDomainRuleDialog(
-                draft = draft,
-                appLabel = (draft as? DomainRuleDraft.Editing)?.packageName?.let { appLabels[it] },
-                invalid = invalid,
-                onPatternChange = {
-                    invalid = false
-                    viewModel.updatePattern(it)
-                },
-                onChooseApp = { navigate(domainRuleAppPickerRoute) },
-                onDismiss = {
-                    invalid = false
-                    viewModel.cancelDraft()
-                },
-                onSave = {
-                    invalid = !viewModel.saveDraft()
-                }
-            )
+        item(key = "domain_rules_dialog") {
+            if (draft !is DomainRuleDraft.Idle) {
+                AddDomainRuleDialog(
+                    draft = draft,
+                    appLabel = (draft as? DomainRuleDraft.Editing)?.packageName?.let { appLabels[it] },
+                    invalid = invalid,
+                    onPatternChange = {
+                        invalid = false
+                        viewModel.updatePattern(it)
+                    },
+                    onChooseApp = { navigate(domainRuleAppPickerRoute) },
+                    onDismiss = {
+                        invalid = false
+                        viewModel.cancelDraft()
+                    },
+                    onSave = {
+                        invalid = !viewModel.saveDraft()
+                    }
+                )
+            }
         }
     }
 }
@@ -121,7 +123,7 @@ private fun DomainRuleListItem(
         otherContent = rememberOptionalContent(true) {
             IconButton(onClick = onDelete) {
                 Icon(
-                    painter = Icons.Outlined.DeleteOutline.iconPainter,
+                    imageVector = Icons.Outlined.DeleteOutline,
                     contentDescription = stringResource(id = R.string.domain_rules_delete)
                 )
             }
@@ -146,7 +148,7 @@ private fun AddDomainRuleDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                painter = Icons.Outlined.Add.iconPainter,
+                imageVector = Icons.Outlined.Add,
                 contentDescription = stringResource(id = R.string.domain_rules_add)
             )
         },

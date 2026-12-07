@@ -2,6 +2,7 @@ package fe.linksheet.composable.page.settings.apps.domainrules
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.text.style.TextOverflow
 import app.linksheet.feature.app.ui.AppListPage
 import fe.android.compose.text.ComposableTextContent.Companion.content
@@ -19,7 +20,7 @@ fun DomainRuleAppPickerRoute(
     onBackPressed: () -> Unit,
     viewModel: DomainRulesSettingsViewModel = koinViewModel(),
 ) {
-    val draft by viewModel.draft.collectAsStateWithLifecycle()
+    val draft = viewModel.draft.collectAsStateWithLifecycle().value
 
     AppListPage(
         titleContent = textContent(R.string.domain_rules_choose_app),
@@ -41,6 +42,7 @@ fun DomainRuleAppPickerRoute(
             supportingContent = content {
                 Text(text = item.packageName, overflow = TextOverflow.Ellipsis, maxLines = 1)
             },
+            otherContent = null,
         )
     }
 }

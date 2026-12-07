@@ -23,6 +23,7 @@ import fe.linksheet.module.viewmodel.BottomSheetViewModel
 import fe.linksheet.module.viewmodel.ClipboardProxyViewModel
 import fe.linksheet.module.viewmodel.CrashHandlerViewerViewModel
 import fe.linksheet.module.viewmodel.DevSettingsViewModel
+import fe.linksheet.module.viewmodel.DomainRulesSettingsViewModel
 import fe.linksheet.module.viewmodel.ExperimentsViewModel
 import fe.linksheet.module.viewmodel.FeatureFlagViewModel
 import fe.linksheet.module.viewmodel.FollowRedirectsSettingsViewModel
