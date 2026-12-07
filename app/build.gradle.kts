@@ -58,8 +58,10 @@ android {
             fallbackVersionCodeProducer = DefaultFallbackVersionCodeProducer
         )
         val (name, code, commit, branch) = versionProvider.get()
-        versionCode = code
-        versionName = name
+        val tagVersionName = System.getenv("DETOUR_VERSION_NAME")?.takeIf { it.isNotBlank() }
+        val tagVersionCode = System.getenv("DETOUR_VERSION_CODE")?.takeIf { it.isNotBlank() }?.toInt()
+        versionCode = tagVersionCode ?: code
+        versionName = tagVersionName ?: name
 
         with(ArchiveBaseName) {
             project.base.setArchivesName(appName, name, now)
@@ -82,6 +84,7 @@ android {
             string("COMMIT", commit)
             string("BRANCH", branch)
             boolean("IS_CI", System.getenv("CI")?.toBooleanStrictOrNull() == true)
+            boolean("SELF_UPDATE", project.findProperty("selfUpdate") != "false")
             string("GITHUB_WORKFLOW_RUN_ID", System.getenv("GITHUB_WORKFLOW_RUN_ID"))
             string("FLAVOR_CONFIG", localProviders.get("FLAVOR_CONFIG"))
         }
