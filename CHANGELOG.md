@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Release notes of every GitHub release are taken from this changelog.
 - The Shizuku settings can use a renamed Shizuku manager, such as Shevery or Shizuku's stealth mode, without the compatibility stub (upstream LinkSheet#774).
 - Apps can be hidden from the bottom sheet in Settings → Bottom sheet → Hidden apps, where the list can be filtered to installed or system apps and already-hidden apps are listed first (upstream LinkSheet#606).
+- A new switch in Settings → Verified link handlers makes a preferred app saved for a domain also apply to its subdomains (upstream LinkSheet#591).
 
 ### Changed
 
