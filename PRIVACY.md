@@ -91,3 +91,7 @@ is required to debug an issue. Logcats should not be published publicly.
 ## Exports
 
 When exporting LinkSheet settings, you can select to export the log key. Please make sure not to share exports containing log keys with other people as the key may be sensitive information.
+
+## Update check
+
+Only when you tap "Check for updates" in Settings -> About, Detour sends one HTTPS request to api.github.com to read the latest release of Shariqtechie/Detour. GitHub sees your IP address like for any web request. Detour sends no identifiers. If you choose to install an update, the APK is downloaded from GitHub.
