@@ -45,6 +45,7 @@ import fe.linksheet.module.viewmodel.SettingsViewModel
 import fe.linksheet.module.viewmodel.SingleBrowserViewModel
 import fe.linksheet.module.viewmodel.SqlViewModel
 import fe.linksheet.module.viewmodel.ThemeSettingsViewModel
+import fe.linksheet.module.viewmodel.UpdateCheckViewModel
 import fe.linksheet.module.viewmodel.VerifiedLinkHandlerViewModel
 import fe.linksheet.module.viewmodel.VerifiedLinkHandlersViewModel
 import fe.linksheet.module.viewmodel.WhitelistedBrowsersViewModel
@@ -156,6 +157,7 @@ val ViewModelModule = module {
             infoService = get()
         )
     }
+    viewModelOf(::UpdateCheckViewModel)
     viewModel {
         DevSettingsViewModel(
             context = get(),
