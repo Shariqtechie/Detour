@@ -18,8 +18,8 @@ class DownloaderManagerViewModel(
     private val appInfoCreator: AppInfoCreator,
     private val packageIntentHandler: PackageIntentHandler,
 ) : ViewModel() {
-    private val selectedManager = preferenceRepository.asViewModelState(downloaderPreferences.preferredManager)
-    val selectedManagerState = selectedManager.stateFlow
+    private val selectedManagerPref = preferenceRepository.asViewModelState(downloaderPreferences.preferredManager)
+    val selectedManager = selectedManagerPref.stateFlow
 
     val appListModel by lazy {
         AppListModel(
@@ -29,7 +29,7 @@ class DownloaderManagerViewModel(
     }
 
     fun selectManager(packageName: String?) {
-        selectedManager(packageName)
+        selectedManagerPref(packageName)
     }
 
     /**

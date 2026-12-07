@@ -7,6 +7,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import app.linksheet.feature.app.ui.AppListPage
 import app.linksheet.feature.downloader.R
 import app.linksheet.feature.downloader.viewmodel.DownloaderManagerViewModel
+import fe.android.compose.text.ComposableTextContent.Companion.content
 import fe.android.compose.text.StringResourceContent.Companion.textContent
 import fe.composekit.component.list.item.ContentPosition
 import fe.composekit.component.list.item.type.RadioButtonListItem
@@ -38,8 +39,13 @@ fun DownloaderManagerSettings(
                 onBackPressed()
             },
             position = ContentPosition.Trailing,
-            headlineContent = fe.android.compose.text.DefaultContent.Companion.text(item.label),
-            supportingContent = fe.android.compose.text.DefaultContent.Companion.text(item.packageName),
+            headlineContent = content {
+                Text(text = item.label, overflow = TextOverflow.Ellipsis, maxLines = 1)
+            },
+            supportingContent = content {
+                Text(text = item.packageName, overflow = TextOverflow.Ellipsis, maxLines = 1)
+            },
+            otherContent = null,
         )
     }
 }
@@ -52,6 +58,7 @@ private fun SaneLazyListScope.noManagerItem(selected: Boolean, onSelect: () -> U
             position = ContentPosition.Trailing,
             headlineContent = textContent(R.string.downloader_preferred_manager_none),
             supportingContent = textContent(R.string.downloader_preferred_manager_none_explainer),
+            otherContent = null,
         )
     }
 }
