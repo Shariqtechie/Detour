@@ -524,7 +524,6 @@
     <string name="settings_bottom_sheet__subtitle_hide_referring_app">Don\'t list referring/source app, even if it can handle link</string>
     <string name="hidden_apps_title">Hidden apps</string>
     <string name="hidden_apps_explainer">Choose apps that should never appear in the bottom sheet. Apps saved as the preferred app for a link are still shown.</string>
-    <string name="hidden_apps_hide_from_sheet">Hide from the sheet</string>
     <string name="hidden_apps_filter_all">All</string>
     <string name="hidden_apps_filter_installed">Installed</string>
     <string name="hidden_apps_filter_system">System</string>

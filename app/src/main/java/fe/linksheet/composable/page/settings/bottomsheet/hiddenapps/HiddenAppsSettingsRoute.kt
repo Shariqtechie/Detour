@@ -67,7 +67,6 @@ fun HiddenAppsSettingsRoute(
             headlineContent = content {
                 Text(text = item.label, overflow = TextOverflow.Ellipsis, maxLines = 1)
             },
-            supportingContent = textContent(R.string.hidden_apps_hide_from_sheet),
             otherContent = {
                 AppInfoIcon(appInfo = item)
             }
