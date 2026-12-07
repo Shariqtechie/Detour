@@ -42,5 +42,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: linksheet-pr-release-debug
+          name: detour-pr-release-debug
           path: app/build/outputs/apk/foss/releaseDebug/*.apk
