@@ -22,7 +22,6 @@ import fe.linksheet.composable.dialog.HostState
 import fe.linksheet.extension.kotlin.ProduceSideEffect
 import fe.linksheet.extension.kotlin.mapProducingSideEffects
 import fe.linksheet.module.database.entity.PreferredApp
-import fe.linksheet.module.preference.app.AppPreferences
 import fe.linksheet.module.preference.experiment.ExperimentRepository
 import fe.linksheet.module.preference.experiment.Experiments
 import fe.linksheet.module.repository.PreferredAppRepository
@@ -45,7 +44,6 @@ class VerifiedLinkHandlersViewModel(
 ) : BaseViewModel(preferenceRepository) {
     val newVlh = experimentRepository.asViewModelState(Experiments.newVlh)
     val mergeWithPreferred = experimentRepository.asViewModelState(Experiments.mergeWithPreferred)
-    val matchSubdomains = preferenceRepository.asViewModelState(AppPreferences.preferredApps.matchSubdomains)
 
     private fun groupHosts(
         preferredApps: List<PreferredApp>,

@@ -111,6 +111,7 @@ val ViewModelModule = module {
     }
     viewModelOf(::InAppBrowserSettingsViewModel)
     viewModelOf(::HiddenAppsSettingsViewModel)
+    viewModelOf(::DomainRulesSettingsViewModel)
     viewModelOf(::PreferredBrowserViewModel)
     viewModelOf(::BottomSheetSettingsViewModel)
     viewModelOf(::BottomSheetActionBarSettingsViewModel)

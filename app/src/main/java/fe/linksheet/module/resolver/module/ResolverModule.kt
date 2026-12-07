@@ -12,6 +12,7 @@ import fe.kotlin.extension.iterable.mapToSet
 import fe.linksheet.BuildConfig
 import fe.linksheet.feature.engine.RealLinkEngine
 import fe.linksheet.module.preference.app.AppPreferences
+import fe.linksheet.module.resolver.domainrule.DomainRule
 import fe.linksheet.module.preference.experiment.ExperimentRepository
 import fe.linksheet.module.preference.experiment.Experiments
 import fe.linksheet.module.repository.whitelisted.WhitelistedInAppBrowsersRepository
@@ -113,7 +114,7 @@ data class IntentResolverSettings(
 )
 
 data class PreferredAppSettings(
-    val matchSubdomains: () -> Boolean,
+    val domainRules: () -> List<DomainRule>,
 )
 
 data class BottomSheetSettings(
@@ -239,7 +240,7 @@ fun createSettings(
             previewUrlSkipBrowser = prefRepo.asFunction(AppPreferences.bottomSheet.openGraphPreview.skipBrowser),
         ),
         preferredAppSettings = PreferredAppSettings(
-            matchSubdomains = prefRepo.asFunction(AppPreferences.preferredApps.matchSubdomains),
+            domainRules = prefRepo.asFunction(AppPreferences.domainRules.rules),
         ),
         parseTextUrlsToHttps = experimentRepository.asFunction(Experiments.parseTextUrlsToHttps),
         clearUrlsSkipUnchanged = experimentRepository.asFunction(Experiments.clearUrlsSkipUnchanged),

@@ -34,6 +34,8 @@ import fe.linksheet.composable.page.settings.advanced.AdvancedSettingsRoute
 import fe.linksheet.composable.page.settings.advanced.ExperimentsSettingsRoute
 import fe.linksheet.composable.page.settings.app.RuleOverviewRoute
 import fe.linksheet.composable.page.settings.app.RuleRoute
+import fe.linksheet.composable.page.settings.apps.domainrules.DomainRuleAppPickerRoute
+import fe.linksheet.composable.page.settings.apps.domainrules.DomainRulesSettingsRoute
 import fe.linksheet.composable.page.settings.apps.verifiedlinkhandlers.VerifiedLinkHandlersRoute
 import fe.linksheet.composable.page.settings.apps.verifiedlinkhandlers.VlhAppRoute
 import fe.linksheet.composable.page.settings.bottomsheet.BottomSheetActionBarSettingsRoute
@@ -197,6 +199,18 @@ fun MainNavHost(
 
         animatedComposable(route = hiddenAppsSettingsRoute) {
             HiddenAppsSettingsRoute(onBackPressed = onBackPressed)
+        }
+
+        animatedComposable(route = domainRulesSettingsRoute) {
+            DomainRulesSettingsRoute(
+                onBackPressed = onBackPressed,
+                navigate = navigate,
+                navigateNew = navigateNew,
+            )
+        }
+
+        animatedComposable(route = domainRuleAppPickerRoute) {
+            DomainRuleAppPickerRoute(onBackPressed = onBackPressed)
         }
 
         animatedComposable(route = linksSettingsRoute) {

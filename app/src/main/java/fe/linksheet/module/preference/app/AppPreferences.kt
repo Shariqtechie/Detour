@@ -61,7 +61,7 @@ object AppPreferences : LinkSheetPreferenceDefinition(
 
     val browserMode = BrowserMode(registry)
     val bottomSheet = BottomSheet(registry)
-    val preferredApps = PreferredApps(registry)
+    val domainRules = DomainRules(registry)
     val notifications = Notifications(registry)
     val amp2Html = Amp2Html(registry)
     val downloader = downloaderPreferences(registry)

@@ -48,16 +48,9 @@ class PreferredAppRepository(
 
     fun getAllAlwaysPreferred() = dao.getAllAlwaysPreferred()
 
-    suspend fun getByHost(uri: Uri?, matchSubdomains: Boolean = false): PreferredApp? {
+    suspend fun getByHost(uri: Uri?): PreferredApp? {
         val host = uri?.host?.lowercase() ?: return null
-        dao.getByHost(host).firstOrNull()?.let { return it }
-        if (!matchSubdomains) return null
-
-        for (parent in parentDomains(host)) {
-            dao.getByHost(parent).firstOrNull()?.let { return it }
-        }
-
-        return null
+        return dao.getByHost(host).firstOrNull()
     }
 
 
@@ -117,20 +110,5 @@ class PreferredAppRepository(
 
     suspend fun getPreferredHostSet(packageName: String): Set<String> {
         return getByPackageName(packageName).mapToSet { it.host }
-    }
-}
-
-/**
- * Parent domains of [host], from the closest parent to the registrable domain.
- * A preferred app saved for one of these also applies to [host] when subdomain matching is enabled.
- */
-internal fun parentDomains(host: String): List<String> {
-    if (host.isEmpty() || host.all { it.isDigit() || it == '.' }) return emptyList()
-
-    val labels = host.split('.')
-    if (labels.size <= 2) return emptyList()
-
-    return (1 until labels.lastIndex).map { index ->
-        labels.subList(index, labels.size).joinToString(".")
     }
 }
