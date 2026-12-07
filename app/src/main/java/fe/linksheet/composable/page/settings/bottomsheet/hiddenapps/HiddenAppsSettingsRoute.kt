@@ -1,9 +1,19 @@
 package fe.linksheet.composable.page.settings.bottomsheet.hiddenapps
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import app.linksheet.feature.app.ui.AppInfoIcon
 import app.linksheet.feature.app.ui.AppListPage
 import fe.android.compose.text.ComposableTextContent.Companion.content
@@ -21,11 +31,32 @@ fun HiddenAppsSettingsRoute(
     viewModel: HiddenAppsSettingsViewModel = koinViewModel(),
 ) {
     val hiddenPackages by viewModel.hiddenPackages.collectAsStateWithLifecycle()
+    val hiddenAtOpen = remember { hiddenPackages }
+    var filter by remember { mutableStateOf(HiddenAppsFilter.All) }
 
     AppListPage(
         titleContent = textContent(R.string.hidden_apps_title),
         appListModel = viewModel.appListModel,
         onBackPressed = onBackPressed,
+        header = {
+            item(key = "hidden_apps_filters") {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    HiddenAppsFilter.entries.forEach { entry ->
+                        FilterChip(
+                            selected = filter == entry,
+                            onClick = { filter = entry },
+                            label = { Text(text = stringResource(entry.labelRes)) },
+                        )
+                    }
+                }
+            }
+        },
+        itemsTransform = { apps ->
+            hiddenAppsFirst(filterHiddenAppsByType(apps, filter), hiddenAtOpen)
+        },
     ) { item, padding, shape ->
         SwitchListItem(
             shape = shape,
