@@ -65,7 +65,7 @@ internal fun List<DomainRule>.matching(host: String): List<DomainRule> {
     if (host.isBlank()) return emptyList()
     val normalized = host.lowercase().removeSuffix(".")
 
-    return filter { matchesHost(it.normalizedPattern(), normalized) }
+    return filter { matchesHost(it.pattern.trim().lowercase(), normalized) }
         .sortedByDescending { it.normalizedPattern().length }
 }
 

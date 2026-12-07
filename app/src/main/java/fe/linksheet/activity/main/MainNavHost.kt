@@ -203,7 +203,7 @@ fun MainNavHost(
             HiddenAppsSettingsRoute(onBackPressed = onBackPressed)
         }
 
-        animatedComposable(route = domainRulesSettingsRoute) {
+        animatedComposable<fe.linksheet.navigation.DomainRulesSettingsRoute> { _, _ ->
             DomainRulesSettingsRoute(
                 onBackPressed = onBackPressed,
                 navigate = navigate,

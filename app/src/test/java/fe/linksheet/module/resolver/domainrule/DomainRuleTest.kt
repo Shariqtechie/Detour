@@ -51,6 +51,11 @@ class DomainRuleTest {
     }
 
     @Test
+    fun `a wildcard rule does not match the bare domain`() {
+        assertThat(listOf(DomainRule("*.example.com", "a")).matching("example.com")).isEmpty()
+    }
+
+    @Test
     fun `a www rule matches that host and its subdomains`() {
         assertThat(matchesHost("www.example.com", "www.example.com")).isTrue()
         assertThat(matchesHost("www.example.com", "a.www.example.com")).isTrue()
