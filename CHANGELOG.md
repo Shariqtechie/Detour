@@ -13,7 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Release notes of every GitHub release are taken from this changelog.
 - The Shizuku settings can use a renamed Shizuku manager, such as Shevery or Shizuku's stealth mode, without the compatibility stub (upstream LinkSheet#774).
 - Apps can be hidden from the bottom sheet in Settings → Bottom sheet → Hidden apps, where the list can be filtered to installed or system apps and already-hidden apps are listed first (upstream LinkSheet#606).
-- A new switch in Settings → Verified link handlers makes a preferred app saved for a domain also apply to its subdomains (upstream LinkSheet#591).
+- Domain rules in Settings → Domain rules always open links for a domain and its subdomains in a chosen app (upstream LinkSheet#591).
+- Download detection is faster and more reliable: Detour now recognises far more file types directly from the link, asks the server with a HEAD request instead of downloading it, and gives up after about two seconds.
+- A preferred download manager can be chosen in Settings → Links → Downloader, and detected download links are handed to it instead of Detour downloading them (upstream LinkSheet#332).
 
 ### Changed
 
