@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - In-app update check: Settings → About → "Check for updates" shows the latest release with its release notes and can download and install it.
 - Release notes of every GitHub release are taken from this changelog.
+- The Shizuku settings can use a renamed Shizuku manager, such as Shevery or Shizuku's stealth mode, without the compatibility stub (upstream LinkSheet#774).
 
 ### Changed
 
