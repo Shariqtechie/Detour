@@ -563,4 +563,29 @@
     <string name="settings_privacy_incognito__toast_text_deleted">Data deleted</string>
     <string name="settings_privacy_incognito_delete_dialog__title_delete_data">Delete data?</string>
     <string name="settings_privacy_incognito_delete_dialog__subtitle_delete_data">This can not be undone!</string>
+
+    <string name="update_check">Check for updates</string>
+    <string name="update_check_explainer">See the latest release and its release notes</string>
+    <string name="update_check_title">Check for updates</string>
+    <string name="update_checking">Checking for updates...</string>
+    <string name="update_up_to_date">You are up to date (%s).</string>
+    <string name="update_available">Version %s is available</string>
+    <string name="update_published">Published %s</string>
+    <string name="update_release_notes">Release notes</string>
+    <string name="update_no_release_notes">This release has no release notes.</string>
+    <string name="update_download_and_install">Download and install</string>
+    <string name="update_downloading">Downloading update...</string>
+    <string name="update_ready">The update was downloaded. Starting the installer...</string>
+    <string name="update_install">Install</string>
+    <string name="update_view_on_github">View on GitHub</string>
+    <string name="update_close">Close</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_permission_hint">Allow Detour to install unknown apps, then tap Download and install again.</string>
+    <string name="update_error_network">Could not reach GitHub. Check your connection and try again.</string>
+    <string name="update_error_invalid_release">GitHub returned a release that Detour could not read.</string>
+    <string name="update_error_invalid_version">Could not compare versions. The release tag or the installed version is not a valid version number.</string>
+    <string name="update_error_no_apk">This release does not contain an APK.</string>
+    <string name="update_error_download">The update could not be downloaded.</string>
+    <string name="update_error_size">The downloaded file has the wrong size and was discarded.</string>
+    <string name="update_error_digest">The downloaded file failed its integrity check and was discarded.</string>
 </resources>

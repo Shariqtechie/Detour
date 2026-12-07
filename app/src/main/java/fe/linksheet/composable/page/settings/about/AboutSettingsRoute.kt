@@ -7,10 +7,12 @@ import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -36,6 +38,7 @@ import fe.composekit.component.list.item.default.DefaultTwoLineIconClickableShap
 import fe.composekit.layout.column.group
 import fe.fastforwardkt.FastForwardRules
 import fe.libredirectkt.LibRedirectMetadata
+import fe.linksheet.BuildConfig
 import fe.linksheet.R
 import fe.linksheet.module.viewmodel.AboutSettingsViewModel
 import fe.linksheet.navigation.creditsSettingsRoute
@@ -75,6 +78,7 @@ fun AboutSettingsRoute(
 //    val buildType = AppSignature.checkSignature(activity)
 
     var devClicks by remember { mutableIntStateOf(0) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
 
 //    LaunchedEffect(Unit) {
 //        while (true) {
@@ -101,7 +105,7 @@ fun AboutSettingsRoute(
 
         divider(id = R.string.links)
 
-        group(size = 2) {
+        group(size = if (BuildConfig.SELF_UPDATE) 3 else 2) {
             item(key = R.string.credits) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(
                     shape = shape,
@@ -122,6 +126,19 @@ fun AboutSettingsRoute(
                     icon = Icons.Outlined.Code.iconPainter,
                     onClick = { uriHandler.openUri(LinkSheet.Repo) }
                 )
+            }
+
+            if (BuildConfig.SELF_UPDATE) {
+                item(key = R.string.update_check) { padding, shape ->
+                    DefaultTwoLineIconClickableShapeListItem(
+                        shape = shape,
+                        padding = padding,
+                        headlineContent = textContent(R.string.update_check),
+                        supportingContent = textContent(R.string.update_check_explainer),
+                        icon = Icons.Outlined.Refresh.iconPainter,
+                        onClick = { showUpdateDialog = true }
+                    )
+                }
             }
         }
 
@@ -174,6 +191,10 @@ fun AboutSettingsRoute(
                 timestamp = data.additional!!
             )
         }
+    }
+
+    if (showUpdateDialog) {
+        UpdateCheckDialog(onDismiss = { showUpdateDialog = false })
     }
 }
 
