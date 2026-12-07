@@ -114,6 +114,7 @@ data class IntentResolverSettings(
 data class BottomSheetSettings(
     val dontShowFilteredItem: () -> Boolean,
     val hideReferringApp: () -> Boolean,
+    val hiddenPackages: () -> Set<String>,
 )
 
 data class BrowserSettings(
@@ -182,6 +183,7 @@ fun createSettings(
         bottomSheetSettings = BottomSheetSettings(
             dontShowFilteredItem = prefRepo.asFunction(AppPreferences.bottomSheet.dontShowFilteredItem),
             hideReferringApp = prefRepo.asFunction(AppPreferences.bottomSheet.hideReferringApp),
+            hiddenPackages = prefRepo.asFunction(AppPreferences.bottomSheet.hiddenPackages),
         ),
         browserSettings = BrowserSettings(
             autoLaunchSingleBrowser = prefRepo.asFunction(AppPreferences.browserMode.autoLaunchSingleBrowser),

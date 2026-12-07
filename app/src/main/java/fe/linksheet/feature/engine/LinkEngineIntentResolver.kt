@@ -34,6 +34,7 @@ import fe.linksheet.module.resolver.util.AppSorter
 import fe.linksheet.module.resolver.util.CustomTabHandler
 import fe.linksheet.module.resolver.util.CustomTabInfo2
 import fe.linksheet.module.resolver.util.IntentSanitizer
+import fe.linksheet.module.resolver.util.filterHiddenApps
 import fe.linksheet.util.intent.parser.IntentParser
 import fe.linksheet.util.intent.parser.UriException
 import fe.linksheet.util.intent.parser.UriParseException
@@ -224,11 +225,16 @@ class LinkEngineIntentResolver(
         )
 
         emitEvent(ResolveEvent.SortingApps)
-        val (sorted, filtered) = appSorter.sort(
+        val (sortedApps, filtered) = appSorter.sort(
             appList = appList,
             lastChosen = app,
             historyMap = lastUsedApps,
             returnLastChosen = !settings.bottomSheetSettings.dontShowFilteredItem()
+        )
+        val sorted = filterHiddenApps(
+            apps = sortedApps,
+            hiddenPackages = settings.bottomSheetSettings.hiddenPackages(),
+            preferredPackageName = app?.pkg,
         )
 
         val isRegularPreferredApp = app?.alwaysPreferred == true && filtered != null

@@ -66,6 +66,7 @@ const val generalSettingsRoute = "general_settings_route"
 const val privacySettingsRoute = "privacy_settings_route"
 const val notificationSettingsRoute = "notification_settings_route"
 const val bottomSheetSettingsRoute = "bottom_sheet_settings_route"
+const val hiddenAppsSettingsRoute = "hidden_apps_settings_route"
 
 @Keep
 @Serializable

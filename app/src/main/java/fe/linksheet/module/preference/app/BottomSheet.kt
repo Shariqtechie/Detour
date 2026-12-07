@@ -2,6 +2,9 @@ package fe.linksheet.module.preference.app
 
 import app.linksheet.api.PreferenceRegistry
 import app.linksheet.api.mapped
+import fe.android.preference.helper.Mapper
+import fe.android.preference.helper.TypeMapper
+import fe.android.preference.helper.Unmapper
 import fe.linksheet.activity.bottomsheet.TapConfig
 
 class BottomSheet(registry: PreferenceRegistry) {
@@ -13,6 +16,11 @@ class BottomSheet(registry: PreferenceRegistry) {
     val bottomSheetNativeLabel = registry.boolean("bottom_sheet_native_label", true)
     val hideReferringApp = registry.boolean("hide_referrer_from_sheet")
     val expandFully = registry.boolean("expand_fully")
+    val hiddenPackages = registry.mapped(
+        key = "hidden_apps",
+        default = emptySet<String>(),
+        mapper = HiddenAppsTypeMapper,
+    )
 
     val openGraphPreview = OpenGraphPreview(registry)
     val tapConfig = TapConfig(registry)
@@ -35,4 +43,18 @@ class ActionBar(registry: PreferenceRegistry) {
     val enableOpenExternallyButton = registry.boolean("enable_open_externally_button", false)
     val doubleTapUrl = registry.boolean("double_tap_url")
     val hideAfterCopying = registry.boolean("hide_after_copying", false)
+}
+
+private object HiddenAppsTypeMapper : TypeMapper<Set<String>, String> {
+    private const val Separator = "\n"
+
+    override val map: Mapper<Set<String>, String> = { packages ->
+        packages.joinToString(separator = Separator)
+    }
+
+    override val unmap: Unmapper<String, Set<String>> = { value ->
+        value.split(Separator)
+            .filter { it.isNotBlank() }
+            .toSet()
+    }
 }

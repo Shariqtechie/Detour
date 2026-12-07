@@ -27,6 +27,7 @@ import fe.linksheet.module.viewmodel.ExperimentsViewModel
 import fe.linksheet.module.viewmodel.FeatureFlagViewModel
 import fe.linksheet.module.viewmodel.FollowRedirectsSettingsViewModel
 import fe.linksheet.module.viewmodel.GeneralSettingsViewModel
+import fe.linksheet.module.viewmodel.HiddenAppsSettingsViewModel
 import fe.linksheet.module.viewmodel.InAppBrowserSettingsViewModel
 import fe.linksheet.module.viewmodel.LanguageSettingsViewModel
 import fe.linksheet.module.viewmodel.LinksSettingsViewModel
@@ -109,6 +110,7 @@ val ViewModelModule = module {
         )
     }
     viewModelOf(::InAppBrowserSettingsViewModel)
+    viewModelOf(::HiddenAppsSettingsViewModel)
     viewModelOf(::PreferredBrowserViewModel)
     viewModelOf(::BottomSheetSettingsViewModel)
     viewModelOf(::BottomSheetActionBarSettingsViewModel)
