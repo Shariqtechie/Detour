@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -35,6 +36,7 @@ import fe.android.preference.helper.Preference
 import fe.composekit.component.icon.FilledIcon
 import fe.composekit.component.list.column.shape.ClickableShapeListItem
 import fe.composekit.component.list.item.ContentPosition
+import fe.composekit.component.list.item.default.DefaultTwoLineIconClickableShapeListItem
 import fe.composekit.component.list.item.type.SwitchListItem
 import fe.composekit.core.AndroidVersion
 import fe.composekit.layout.column.GroupValueProvider
@@ -46,6 +48,7 @@ import fe.linksheet.activity.bottomsheet.TapConfig
 import fe.linksheet.extension.compose.ObserveStateChange
 import fe.linksheet.module.viewmodel.BottomSheetSettingsViewModel
 import fe.linksheet.navigation.BottomSheetActionBarRoute
+import fe.linksheet.navigation.hiddenAppsSettingsRoute
 import org.koin.androidx.compose.koinViewModel
 
 
@@ -99,7 +102,7 @@ fun BottomSheetSettingsRoute(
     }
 
     SaneScaffoldSettingsPage(headline = stringResource(id = R.string.bottom_sheet), onBackPressed = onBackPressed) {
-        group(size = 2) {
+        group(size = 3) {
             item(key = R.string.display_grid_layout) { padding, shape ->
                 PreferenceSwitchListItem(
                     shape = shape,
@@ -119,6 +122,16 @@ fun BottomSheetSettingsRoute(
                     supportingContent = textContent(
                         id = R.string.settings_bottom_sheet_action_bar__subtitle_enable_action_bar
                     )
+                )
+            }
+            item(key = R.string.hidden_apps_title) { padding, shape ->
+                DefaultTwoLineIconClickableShapeListItem(
+                    shape = shape,
+                    padding = padding,
+                    headlineContent = textContent(R.string.hidden_apps_title),
+                    supportingContent = textContent(R.string.hidden_apps_explainer),
+                    icon = Icons.Outlined.VisibilityOff.iconPainter,
+                    onClick = { navigate(hiddenAppsSettingsRoute) }
                 )
             }
         }

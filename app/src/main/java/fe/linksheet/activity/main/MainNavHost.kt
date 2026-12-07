@@ -38,6 +38,7 @@ import fe.linksheet.composable.page.settings.apps.verifiedlinkhandlers.VerifiedL
 import fe.linksheet.composable.page.settings.apps.verifiedlinkhandlers.VlhAppRoute
 import fe.linksheet.composable.page.settings.bottomsheet.BottomSheetActionBarSettingsRoute
 import fe.linksheet.composable.page.settings.bottomsheet.BottomSheetSettingsRoute
+import fe.linksheet.composable.page.settings.bottomsheet.hiddenapps.HiddenAppsSettingsRoute
 import fe.linksheet.composable.page.settings.browser.BrowserSettingsRoute
 import fe.linksheet.composable.page.settings.browser.inapp.InAppBrowserSettingsDisableInSelectedRoute
 import fe.linksheet.composable.page.settings.browser.inapp.InAppBrowserSettingsRoute
@@ -80,6 +81,7 @@ import fe.linksheet.navigation.creditsSettingsRoute
 import fe.linksheet.navigation.devModeRoute
 import fe.linksheet.navigation.followRedirectsSettingsRoute
 import fe.linksheet.navigation.generalSettingsRoute
+import fe.linksheet.navigation.hiddenAppsSettingsRoute
 import fe.linksheet.navigation.inAppBrowserSettingsDisableInSelectedRoute
 import fe.linksheet.navigation.inAppBrowserSettingsRoute
 import fe.linksheet.navigation.linksSettingsRoute
@@ -191,6 +193,10 @@ fun MainNavHost(
                 navigate = navigate,
                 navigateNew = navigateNew
             )
+        }
+
+        animatedComposable(route = hiddenAppsSettingsRoute) {
+            HiddenAppsSettingsRoute(onBackPressed = onBackPressed)
         }
 
         animatedComposable(route = linksSettingsRoute) {

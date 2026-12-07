@@ -42,6 +42,7 @@ import fe.linksheet.module.resolver.urlresolver.base.UrlResolver
 import fe.linksheet.module.resolver.util.AppSorter
 import fe.linksheet.module.resolver.util.CustomTabHandler
 import fe.linksheet.module.resolver.util.IntentSanitizer
+import fe.linksheet.module.resolver.util.filterHiddenApps
 import fe.linksheet.util.intent.cloneIntent
 import fe.linksheet.util.intent.parser.IntentParser
 import fe.linksheet.util.intent.parser.UriException
@@ -310,11 +311,16 @@ class ImprovedIntentResolver(
         )
 
         emitEvent(ResolveEvent.SortingApps)
-        val (sorted, filtered) = appSorter.sort(
+        val (sortedApps, filtered) = appSorter.sort(
             appList,
             app,
             lastUsedApps,
             returnLastChosen = !settings.bottomSheetSettings.dontShowFilteredItem()
+        )
+        val sorted = filterHiddenApps(
+            apps = sortedApps,
+            hiddenPackages = settings.bottomSheetSettings.hiddenPackages(),
+            preferredPackageName = app?.pkg,
         )
 
         val isRegularPreferredApp = app?.alwaysPreferred == true && filtered != null
@@ -437,9 +443,13 @@ class ImprovedIntentResolver(
             .cloneIntent(Intent.ACTION_WEB_SEARCH, null, true)
             .putExtra(SearchManager.QUERY, query)
 
-        val resolvedList = packageIntentHandler.findHandlers(newIntent)
-            .map { appInfoCreator.toActivityAppInfo(it, null) }
-            .labelSorted()
+        val resolvedList = filterHiddenApps(
+            apps = packageIntentHandler.findHandlers(newIntent)
+                .map { appInfoCreator.toActivityAppInfo(it, null) }
+                .labelSorted(),
+            hiddenPackages = settings.bottomSheetSettings.hiddenPackages(),
+            preferredPackageName = null,
+        )
 
         return IntentResolveResult.WebSearch(query, newIntent, resolvedList)
     }
