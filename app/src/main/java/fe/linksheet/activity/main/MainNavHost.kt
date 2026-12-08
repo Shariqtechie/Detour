@@ -3,6 +3,7 @@ package fe.linksheet.activity.main
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -210,8 +211,12 @@ fun MainNavHost(
             )
         }
 
-        animatedComposable(route = domainRuleAppPickerRoute) {
-            DomainRuleAppPickerRoute(onBackPressed = onBackPressed)
+        animatedComposable(route = domainRuleAppPickerRoute) { entry ->
+            val parentEntry = remember(entry) { navController.previousBackStackEntry }
+            DomainRuleAppPickerRoute(
+                onBackPressed = onBackPressed,
+                viewModelStoreOwner = parentEntry ?: entry,
+            )
         }
 
         animatedComposable(route = linksSettingsRoute) {

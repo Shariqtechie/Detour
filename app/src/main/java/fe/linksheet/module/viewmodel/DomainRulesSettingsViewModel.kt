@@ -1,5 +1,6 @@
 package fe.linksheet.module.viewmodel
 
+import android.content.ComponentName
 import androidx.lifecycle.viewModelScope
 import app.linksheet.api.preference.AppPreferenceRepository
 import app.linksheet.feature.app.applist.AppListModel
@@ -42,8 +43,11 @@ class DomainRulesSettingsViewModel(
         AppListModel(
             queryApps = {
                 val apps = allAppsUseCase.queryAllApps()
-                val withLauncher = launcherService.hasLauncher(apps.mapToSet { it.packageName }).first
-                apps.filter { it.packageName in withLauncher }
+                val launcherComponents = launcherService.hasLauncher(apps.mapToSet { it.packageName }).first
+                val launcherPackages = launcherComponents.mapToSet {
+                    ComponentName.unflattenFromString(it)?.packageName ?: it
+                }
+                apps.filter { it.packageName in launcherPackages }
             },
             scope = viewModelScope
         )

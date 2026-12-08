@@ -4,6 +4,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.ViewModelStoreOwner
 import app.linksheet.feature.app.ui.AppListPage
 import fe.android.compose.text.ComposableTextContent.Companion.content
 import fe.android.compose.text.StringResourceContent.Companion.textContent
@@ -18,7 +19,8 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun DomainRuleAppPickerRoute(
     onBackPressed: () -> Unit,
-    viewModel: DomainRulesSettingsViewModel = koinViewModel(),
+    viewModelStoreOwner: ViewModelStoreOwner,
+    viewModel: DomainRulesSettingsViewModel = koinViewModel(viewModelStoreOwner = viewModelStoreOwner),
 ) {
     val draft = viewModel.draft.collectAsStateWithLifecycle().value
 
