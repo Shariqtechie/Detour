@@ -359,6 +359,25 @@ class ImprovedIntentResolver(
             unfurl = cancelable(ResolveEvent.GeneratingPreview) { tryUnfurl(uri = uri) }
         }
 
+        val fallbackBrowserPackage = browserSettings.fallbackBrowserPackage()
+        if (shouldUseFallbackBrowser(
+                enabled = browserSettings.enableFallbackBrowser(),
+                fallbackPackage = fallbackBrowserPackage,
+                uri = uri,
+                hasPreferredApp = preferredApp != null,
+                downloadable = downloadable,
+                referringPackageName = referringPackage?.packageName,
+                availablePackages = resolveList.map { it.activityInfo.packageName }.toSet(),
+            )
+        ) {
+            logger.debug("Launching fallback browser $fallbackBrowserPackage")
+            return@scope IntentResolveResult.IntentResult(
+                Intent(newIntent)
+                    .setPackage(fallbackBrowserPackage)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+
         return@scope IntentResolveResult.Default(
             intent = newIntent,
             uri = uri,
@@ -536,6 +555,31 @@ class ImprovedIntentResolver(
                 is DownloaderMode.Auto -> true
                 is DownloaderMode.Manual -> hasManualFlag
             }
+        }
+
+        /**
+         * Decides whether a link should bypass the bottom sheet and open in the configured fallback
+         * browser. Only plain web links are considered, and any existing rule for the host
+         * (a domain rule or a per-host preferred app) wins over the fallback browser.
+         */
+        internal fun shouldUseFallbackBrowser(
+            enabled: Boolean,
+            fallbackPackage: String?,
+            uri: Uri?,
+            hasPreferredApp: Boolean,
+            downloadable: DownloadCheckResult?,
+            referringPackageName: String?,
+            availablePackages: Set<String>,
+        ): Boolean {
+            if (!enabled) return false
+            if (fallbackPackage.isNullOrBlank()) return false
+            if (hasPreferredApp) return false
+            if (downloadable is DownloadCheckResult.Downloadable) return false
+            if (referringPackageName == fallbackPackage) return false
+            if (fallbackPackage !in availablePackages) return false
+
+            val scheme = uri?.scheme?.lowercase() ?: return false
+            return scheme == "http" || scheme == "https"
         }
 
         internal fun shouldRunPreviewUrl(

@@ -131,6 +131,8 @@ data class BrowserSettings(
     val inAppBrowserMode: () -> BrowserMode,
     val selectedInAppBrowser: () -> String?,
     val unifiedPreferredBrowser: () -> Boolean,
+    val enableFallbackBrowser: () -> Boolean,
+    val fallbackBrowserPackage: () -> String?,
     val whitelistedInAppBrowserPackages: suspend () -> Set<String>?,
     val whitelistedNormalBrowserPackages: suspend () -> Set<String>?,
 )
@@ -199,6 +201,8 @@ fun createSettings(
             inAppBrowserMode = prefRepo.asFunction(AppPreferences.browserMode.inAppBrowserMode),
             selectedInAppBrowser = prefRepo.asFunction(AppPreferences.browserMode.selectedInAppBrowser),
             unifiedPreferredBrowser = prefRepo.asFunction(AppPreferences.browserMode.unifiedPreferredBrowser),
+            enableFallbackBrowser = prefRepo.asFunction(AppPreferences.browser.enableFallbackBrowser),
+            fallbackBrowserPackage = prefRepo.asFunction(AppPreferences.browser.fallbackBrowserPackage),
             whitelistedInAppBrowserPackages = {
                 inAppBrowsersRepository.getAll().firstOrNull()?.mapToSet { it.packageName }
             },
