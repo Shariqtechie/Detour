@@ -24,6 +24,7 @@ class PrivacySettingsViewModel(
     private val remoteConfigPreferences: RemoteConfigPreferences,
 ) : BaseViewModel(preferenceRepository) {
     val showAsReferrer = preferenceRepository.asViewModelState(AppPreferences.privacy.showLinkSheetAsReferrer)
+    val disableLogPersistence = preferenceRepository.asViewModelState(AppPreferences.privacy.disableLogPersistence)
     val enableIncognito = preferenceRepository.asViewModelState(AppPreferences.privacy.incognito.enable)
     val enableAnalytics = experimentsRepository.asViewModelState(Experiments.enableAnalytics)
     val remoteConfig = preferenceRepository.asViewModelState(remoteConfigPreferences.enable)

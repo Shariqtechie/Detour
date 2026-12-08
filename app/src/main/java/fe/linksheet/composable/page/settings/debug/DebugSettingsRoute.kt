@@ -23,7 +23,6 @@ import fe.android.compose.text.StringResourceContent.Companion.textContent
 import fe.composekit.component.list.item.default.DefaultTwoLineIconClickableShapeListItem
 import fe.composekit.core.AndroidVersion
 import fe.composekit.lifecycle.collectRefreshableAsStateWithLifecycle
-import fe.composekit.preference.collectAsStateWithLifecycle
 import fe.linksheet.R
 import fe.linksheet.extension.android.showToast
 import fe.linksheet.module.viewmodel.DevSettingsViewModel
@@ -46,16 +45,14 @@ fun DebugSettingsRoute(
 
     val feedback = LocalHapticFeedbackInteraction.current
 
-    val disableLogging by viewModel.disableLogging.collectAsStateWithLifecycle()
     SaneScaffoldSettingsPage(
         headline = stringResource(id = R.string.debug),
         onBackPressed = onBackPressed
     ) {
         group(
-            base = 2,
+            base = 3,
             viewModel.miuiCompatRequired,
             AndroidVersion.isAtLeastApi31S(),
-            disableLogging
         ) {
             item(key = R.string.logs) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(
@@ -102,21 +99,19 @@ fun DebugSettingsRoute(
                 }
             }
 
-            if (disableLogging) {
-                item(key = "Delete all stored logs") { padding, shape ->
-                    DefaultTwoLineIconClickableShapeListItem(
-                        headlineContent = text("Delete all stored logs"),
-                        icon = Icons.Rounded.DeleteForever.iconPainter,
-                        shape = shape,
-                        padding = padding,
-                        onClick = {
-                            coroutineScope.launch {
-                                val counter = viewModel.deleteAllLogs()
-                                activity?.showToast("Deleted $counter log sessions")
-                            }
+            item(key = "Delete all stored logs") { padding, shape ->
+                DefaultTwoLineIconClickableShapeListItem(
+                    headlineContent = text("Delete all stored logs"),
+                    icon = Icons.Rounded.DeleteForever.iconPainter,
+                    shape = shape,
+                    padding = padding,
+                    onClick = {
+                        coroutineScope.launch {
+                            val counter = viewModel.deleteAllLogs()
+                            activity?.showToast("Deleted $counter log sessions")
                         }
-                    )
-                }
+                    }
+                )
             }
 
             item(key = "test") { padding, shape ->

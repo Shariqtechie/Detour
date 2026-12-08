@@ -186,6 +186,8 @@
     <string name="show_linksheet_referrer">Show Detour referrer</string>
     <string name="show_linksheet_referrer_explainer">When an app is launched, it can check to see which app launched, or \"referred\" to it. By default, when Detour launches an app, it hides itself, saying that the app that launched Detour is the launched target. Enable this to reinsert Detour as the referrer for apps it opens.</string>
     <string name="privacy_settings_explainer">Referrer privacy, Incognito-Mode, Remote config</string>
+    <string name="settings_privacy__title_disable_log_persistence">Disable log persistence</string>
+    <string name="settings_privacy__subtitle_disable_log_persistence">Keep logs in memory only and never write them to disk</string>
     <string name="thanks_for_donating">Thank you for donating!</string>
     <string name="discord">Discord</string>
     <string name="discord_explainer">Chat about Detour on Discord</string>

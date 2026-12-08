@@ -17,17 +17,18 @@ val DefaultLogModule = module {
     service<LogPersistService, AppPreferenceRepository> { _, appPreferenceRepository ->
         val logDir = LogFileService.getLogDir(applicationContext)
         val incognitoEnabledFlow = appPreferenceRepository.asFlow(AppPreferences.privacy.incognito.enable)
+        val disableLogPersistenceFlow = appPreferenceRepository.asFlow(AppPreferences.privacy.disableLogPersistence)
         LogFileService(
             logDir = logDir,
             disableLogs = incognitoEnabledFlow.combine(appPreferenceRepository.asFlow(AppPreferences.privacy.incognito.disableLogs)) { enabled, disableLogs ->
                 enabled && disableLogs
             },
-            persistenceDisabled = incognitoEnabledFlow.combine(
-                appPreferenceRepository.asFlow(
-                    AppPreferences.privacy.incognito.disableLogsPersistence
-                )
-            ) { enabled, disableLogsPersistence ->
-                enabled && disableLogsPersistence
+            persistenceDisabled = combine(
+                disableLogPersistenceFlow,
+                incognitoEnabledFlow,
+                appPreferenceRepository.asFlow(AppPreferences.privacy.incognito.disableLogsPersistence)
+            ) { disableLogPersistence, incognitoEnabled, incognitoDisableLogPersistence ->
+                disableLogPersistence || (incognitoEnabled && incognitoDisableLogPersistence)
             },
             startupTime = scope.get<LinkSheetApp>().startupTime
         )
