@@ -128,10 +128,43 @@ jobs:
             src=$(ls "$dir"/Detour-*-foss-${abi}-release*.apk | head -n1)
             cp "$src" "release-assets/detour-${abi}-${VERSION_TAG}.apk"
           done
-      - uses: actions/upload-artifact@v4
+      - name: Upload arm64-v8a APK
+        uses: actions/upload-artifact@v4
         with:
-          name: release-assets
-          path: release-assets/*.apk
+          name: detour-arm64-v8a-${{ needs.prepare.outputs.version_tag }}
+          path: release-assets/detour-arm64-v8a-${{ needs.prepare.outputs.version_tag }}.apk
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Upload armeabi-v7a APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: detour-armeabi-v7a-${{ needs.prepare.outputs.version_tag }}
+          path: release-assets/detour-armeabi-v7a-${{ needs.prepare.outputs.version_tag }}.apk
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Upload x86 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: detour-x86-${{ needs.prepare.outputs.version_tag }}
+          path: release-assets/detour-x86-${{ needs.prepare.outputs.version_tag }}.apk
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Upload x86_64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: detour-x86_64-${{ needs.prepare.outputs.version_tag }}
+          path: release-assets/detour-x86_64-${{ needs.prepare.outputs.version_tag }}.apk
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Upload universal APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: detour-universal-${{ needs.prepare.outputs.version_tag }}
+          path: release-assets/detour-universal-${{ needs.prepare.outputs.version_tag }}.apk
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -152,8 +185,9 @@ jobs:
           ref: ${{ needs.prepare.outputs.source_sha }}
       - uses: actions/download-artifact@v4
         with:
-          name: release-assets
+          pattern: detour-*
           path: release-assets
+          merge-multiple: true
       - name: Build checksums and release notes from CHANGELOG section
         shell: bash
         run: |

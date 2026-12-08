@@ -91,10 +91,43 @@ jobs:
             src=$(ls "$dir"/Detour-*-foss-${abi}-release*.apk | head -n1)
             cp "$src" "dist/detour-${abi}-${SHORT_SHA}.apk"
           done
-      - uses: actions/upload-artifact@v4
+      - name: Upload arm64-v8a APK
+        uses: actions/upload-artifact@v4
         with:
-          name: detour-apks-${{ needs.prepare.outputs.short_sha }}
-          path: dist/*.apk
+          name: detour-arm64-v8a-${{ needs.prepare.outputs.short_sha }}
+          path: dist/detour-arm64-v8a-${{ needs.prepare.outputs.short_sha }}.apk
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Upload armeabi-v7a APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: detour-armeabi-v7a-${{ needs.prepare.outputs.short_sha }}
+          path: dist/detour-armeabi-v7a-${{ needs.prepare.outputs.short_sha }}.apk
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Upload x86 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: detour-x86-${{ needs.prepare.outputs.short_sha }}
+          path: dist/detour-x86-${{ needs.prepare.outputs.short_sha }}.apk
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Upload x86_64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: detour-x86_64-${{ needs.prepare.outputs.short_sha }}
+          path: dist/detour-x86_64-${{ needs.prepare.outputs.short_sha }}.apk
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Upload universal APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: detour-universal-${{ needs.prepare.outputs.short_sha }}
+          path: dist/detour-universal-${{ needs.prepare.outputs.short_sha }}.apk
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
