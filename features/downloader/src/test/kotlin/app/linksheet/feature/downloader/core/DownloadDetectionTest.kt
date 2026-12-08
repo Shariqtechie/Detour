@@ -64,6 +64,15 @@ class DownloadDetectionTest {
     }
 
     @Test
+    fun `download mime type is derived from the file name`() {
+        assertThat(downloadMimeTypeForFileName("report.pdf")).isEqualTo("application/pdf")
+        assertThat(downloadMimeTypeForFileName("archive.zip")).isEqualTo("application/zip")
+        assertThat(downloadMimeTypeForFileName("page.html")).isEqualTo("application/octet-stream")
+        assertThat(downloadMimeTypeForFileName("file.unknown-ext")).isEqualTo("application/octet-stream")
+        assertThat(downloadMimeTypeForFileName(null)).isEqualTo("application/octet-stream")
+    }
+
+    @Test
     fun `extension extraction ignores query and fragment`() {
         assertThat("https://example.com/a.zip?token=x".toStdUrlOrThrow().fileExtension())
             .isEqualTo("zip")

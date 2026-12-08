@@ -60,6 +60,7 @@ class DomainRulesSettingsViewModel(
     }
 
     fun startDraft() {
+        appListModel.search(null)
         draft.value = DomainRuleDraft.Editing(pattern = "", packageName = null)
     }
 

@@ -1,9 +1,14 @@
 package app.linksheet.feature.downloader.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import app.linksheet.feature.app.ui.AppListPage
 import app.linksheet.feature.downloader.R
 import app.linksheet.feature.downloader.viewmodel.DownloaderManagerViewModel
@@ -33,9 +38,9 @@ fun DownloaderManagerSettings(
         RadioButtonListItem(
             shape = shape,
             padding = padding,
-            selected = item.packageName == selected,
+            selected = item.flatComponentName == selected || item.packageName == selected,
             onSelect = {
-                viewModel.selectManager(item.packageName)
+                viewModel.selectManager(item.flatComponentName)
                 onBackPressed()
             },
             position = ContentPosition.Trailing,
@@ -52,13 +57,16 @@ fun DownloaderManagerSettings(
 
 private fun SaneLazyListScope.noManagerItem(selected: Boolean, onSelect: () -> Unit) {
     item(key = "no_manager") {
-        RadioButtonListItem(
-            selected = selected,
-            onSelect = onSelect,
-            position = ContentPosition.Trailing,
-            headlineContent = textContent(R.string.downloader_preferred_manager_none),
-            supportingContent = textContent(R.string.downloader_preferred_manager_none_explainer),
-            otherContent = null,
-        )
+        Column {
+            RadioButtonListItem(
+                selected = selected,
+                onSelect = onSelect,
+                position = ContentPosition.Trailing,
+                headlineContent = textContent(R.string.downloader_preferred_manager_none),
+                supportingContent = textContent(R.string.downloader_preferred_manager_none_explainer),
+                otherContent = null,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
     }
 }

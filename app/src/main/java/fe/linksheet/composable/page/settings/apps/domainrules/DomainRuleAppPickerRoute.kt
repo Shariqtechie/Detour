@@ -2,6 +2,7 @@ package fe.linksheet.composable.page.settings.apps.domainrules
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.ViewModelStoreOwner
@@ -23,6 +24,11 @@ fun DomainRuleAppPickerRoute(
     viewModel: DomainRulesSettingsViewModel = koinViewModel(viewModelStoreOwner = viewModelStoreOwner),
 ) {
     val draft = viewModel.draft.collectAsStateWithLifecycle().value
+
+    // Every visit starts with a clean search so a previous filter never hides the apps.
+    LaunchedEffect(Unit) {
+        viewModel.appListModel.search(null)
+    }
 
     AppListPage(
         titleContent = textContent(R.string.domain_rules_choose_app),

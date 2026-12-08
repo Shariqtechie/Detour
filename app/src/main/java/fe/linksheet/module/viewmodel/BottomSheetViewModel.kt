@@ -21,6 +21,9 @@ import app.linksheet.feature.app.core.MetaDataHandler
 import app.linksheet.feature.browser.core.Browser
 import app.linksheet.feature.browser.usecase.PrivateBrowserUseCase
 import app.linksheet.feature.downloader.core.DownloadCheckResult
+import app.linksheet.feature.downloader.core.DownloadManagerActivity
+import app.linksheet.feature.downloader.core.downloadMimeTypeForFileName
+import app.linksheet.feature.downloader.core.pickDownloadActivity
 import app.linksheet.feature.profile.core.ProfileSwitcher
 import app.linksheet.mozilla.components.support.utils.SafeIntent
 import coil3.ImageLoader
@@ -206,7 +209,7 @@ class BottomSheetViewModel(
 
     fun startDownload(resources: Resources, uri: String, downloadable: DownloadCheckResult.Downloadable) {
         val preferredManager = preferredDownloadManager.value
-        if (preferredManager != null && tryStartInPreferredManager(uri, preferredManager)) {
+        if (preferredManager != null && tryStartInPreferredManager(uri, preferredManager, downloadable.fileName)) {
             if (downloadStartedToast()) Toast.makeText(context, R.string.download_started_toast, Toast.LENGTH_LONG).show()
             return
         }
@@ -225,21 +228,46 @@ class BottomSheetViewModel(
      * Hands a downloadable link to the user's preferred download manager.
      * Returns false when the app is not installed, cannot handle the link or cannot be started.
      */
-    private fun tryStartInPreferredManager(uri: String, packageName: String): Boolean {
-        val candidates = context.packageManager.queryIntentActivities(
-            Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri.toUri(), null)
-                addCategory(Intent.CATEGORY_BROWSABLE)
-            },
-            PackageManager.MATCH_ALL
-        )
+    private fun tryStartInPreferredManager(uri: String, savedValue: String, fileName: String?): Boolean {
+        val data = uri.toUri()
+        val mimeType = downloadMimeTypeForFileName(fileName)
 
-        val canHandle = candidates.any { it.activityInfo.packageName == packageName }
-        if (!canHandle) return false
+        val savedComponent = savedValue
+            .takeIf { it.contains('/') }
+            ?.let(ComponentName::unflattenFromString)
+        val packageName = savedComponent?.packageName ?: savedValue
+
+        val queryIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(data, mimeType)
+            `package` = packageName
+        }
+        val candidates = context.packageManager
+            .queryIntentActivities(queryIntent, PackageManager.MATCH_ALL)
+            .filter { it.activityInfo.packageName == packageName }
+        if (candidates.isEmpty()) return false
+
+        val target = savedComponent?.let { component ->
+            candidates.firstOrNull {
+                it.activityInfo.packageName == component.packageName && it.activityInfo.name == component.className
+            }
+        } ?: pickDownloadActivity(
+            candidates.map {
+                DownloadManagerActivity(
+                    packageName = it.activityInfo.packageName,
+                    activityName = it.activityInfo.name,
+                    label = it.loadLabel(context.packageManager).toString(),
+                )
+            }
+        )?.let { picked ->
+            candidates.firstOrNull {
+                it.activityInfo.packageName == picked.packageName && it.activityInfo.name == picked.activityName
+            }
+        } ?: return false
 
         return runCatching {
-            val intent = Intent(Intent.ACTION_VIEW, uri.toUri()).apply {
-                `package` = packageName
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(data, mimeType)
+                component = ComponentName(target.activityInfo.packageName, target.activityInfo.name)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)

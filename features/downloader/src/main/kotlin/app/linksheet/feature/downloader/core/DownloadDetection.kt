@@ -105,4 +105,13 @@ internal fun downloadMimeType(contentType: String?): String {
     return normalized
 }
 
+/** MIME type for a detected download, derived from its file name. Never null. */
+public fun downloadMimeTypeForFileName(fileName: String?): String {
+    val extension = fileName
+        ?.substringAfterLast('.', "")
+        ?.lowercase()
+        ?.takeIf { it.isNotEmpty() }
+    return downloadMimeType(extension?.let { KnownMimeTypes.getMimeTypeForExtensionOrNull(it) })
+}
+
 private const val OCTET_STREAM = "application/octet-stream"

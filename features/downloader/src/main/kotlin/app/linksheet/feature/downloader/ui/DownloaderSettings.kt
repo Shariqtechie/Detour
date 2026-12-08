@@ -29,14 +29,12 @@ import fe.android.compose.icon.iconPainter
 import fe.android.compose.text.AnnotatedStringResourceContent.Companion.annotatedStringResource
 import fe.android.compose.text.StringResourceContent.Companion.textContent
 import fe.android.preference.helper.compose.StatePreference
-import fe.composekit.component.CommonDefaults
 import fe.composekit.component.ContentType
 import fe.composekit.component.list.item.ContentPosition
 import fe.composekit.component.list.item.default.DefaultTwoLineIconClickableShapeListItem
 import fe.composekit.component.list.item.toEnabledContentSet
 import fe.composekit.component.list.item.type.SliderListItem
 import fe.composekit.component.list.item.type.SwitchListItem
-import fe.composekit.component.shape.CustomShapeDefaults
 import fe.composekit.core.AndroidVersion
 import fe.composekit.preference.collectAsStateWithLifecycle
 import fe.composekit.route.Route
@@ -112,18 +110,18 @@ internal fun DownloaderSettings(
 
         divider(id = CommonR.string.options)
 
-        item(key = R.string.downloader_preferred_manager, contentType = ContentType.SingleGroupItem) {
-            DefaultTwoLineIconClickableShapeListItem(
-                shape = CustomShapeDefaults.SingleShape,
-                padding = CommonDefaults.EmptyPadding,
-                headlineContent = textContent(R.string.downloader_preferred_manager),
-                supportingContent = textContent(R.string.downloader_preferred_manager_explainer),
-                icon = Icons.Outlined.DownloadForOffline.iconPainter,
-                onClick = { navigate(DownloaderManagerRoute) }
-            )
-        }
+        group(size = 3) {
+            item(key = R.string.downloader_preferred_manager) { padding, shape ->
+                DefaultTwoLineIconClickableShapeListItem(
+                    shape = shape,
+                    padding = padding,
+                    headlineContent = textContent(R.string.downloader_preferred_manager),
+                    supportingContent = textContent(R.string.downloader_preferred_manager_explainer),
+                    icon = Icons.Outlined.DownloadForOffline.iconPainter,
+                    onClick = { navigate(DownloaderManagerRoute) }
+                )
+            }
 
-        group(size = 2) {
             item(key = R.string.downloader_url_mime_type) { padding, shape ->
                 PreferenceSwitchListItem(
                     enabled = contentSet,
