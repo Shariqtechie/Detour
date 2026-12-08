@@ -151,11 +151,17 @@ class BottomSheetViewModel(
         return when(resolveResult) {
             is IntentResolveResult.Default -> {
                 val infoState= buildPrivateBrowsingInfoState(resolveResult)
+                val downloadable = resolveResult.downloadable as? DownloadCheckResult.Downloadable
+                val url = resolveResult.uri?.toString()
                 val downloadManagers = if (
-                    resolveResult.downloadable is DownloadCheckResult.Downloadable &&
+                    downloadable != null &&
+                    url != null &&
                     twoStageDownloaderPicker.value
                 ) {
-                    downloadManagerDiscovery.findDownloadManagers()
+                    downloadManagerDiscovery.findDownloadManagers(
+                        url = url,
+                        contentType = downloadable.contentType,
+                    )
                 } else emptyList()
 
                 BottomSheetState.Default(resolveResult, infoState, downloadManagers)

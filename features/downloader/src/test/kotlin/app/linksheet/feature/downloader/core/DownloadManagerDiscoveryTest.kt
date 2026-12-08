@@ -1,8 +1,6 @@
 package app.linksheet.feature.downloader.core
 
 import assertk.assertThat
-import assertk.assertions.containsExactly
-import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
@@ -10,121 +8,69 @@ import org.junit.Test
 
 class DownloadManagerDiscoveryTest {
 
-    private fun activity(packageName: String, activityName: String, label: String? = null) =
-        DownloadManagerActivity(packageName, activityName, label)
-
     @Test
-    fun `system and bluetooth packages are excluded`() {
-        val selected = selectDownloadManagerActivities(
-            activities = listOf(
-                activity("android", "com.android.internal.app.ResolverActivity"),
-                activity("com.android.bluetooth", "com.android.bluetooth.opp.BluetoothOppLauncherActivity"),
-                activity("com.android.packageinstaller", "com.android.packageinstaller.InstallStart"),
-                activity("com.google.android.packageinstaller", "com.google.android.packageinstaller.InstallStart"),
-            ),
-            browserPackages = emptySet(),
-        )
-
-        assertThat(selected).isEmpty()
+    fun `missing content type falls back to octet stream`() {
+        assertThat(downloadIntentMimeType(null)).isEqualTo("application/octet-stream")
+        assertThat(downloadIntentMimeType("")).isEqualTo("application/octet-stream")
+        assertThat(downloadIntentMimeType("   ")).isEqualTo("application/octet-stream")
     }
 
     @Test
-    fun `pure browsers are excluded`() {
-        val selected = selectDownloadManagerActivities(
-            activities = listOf(
-                activity("com.android.chrome", "org.chromium.chrome.browser.ChromeActivity", "Chrome"),
-            ),
-            browserPackages = setOf("com.android.chrome"),
-        )
-
-        assertThat(selected).isEmpty()
+    fun `wildcard content type falls back to octet stream`() {
+        assertThat(downloadIntentMimeType("*/*")).isEqualTo("application/octet-stream")
     }
 
     @Test
-    fun `known download manager keeps its download activity and drops the browser activity`() {
-        val selected = selectDownloadManagerActivities(
-            activities = listOf(
-                activity("idm.internet.download.manager", "idm.internet.download.manager.BrowserActivity", "1DM"),
-                activity("idm.internet.download.manager", "idm.internet.download.manager.DownloadActivity", "1DM"),
-            ),
-            browserPackages = setOf("idm.internet.download.manager"),
-        )
-
-        assertThat(selected.map { it.activityName })
-            .containsExactly("idm.internet.download.manager.DownloadActivity")
+    fun `concrete content types are kept and parameters stripped`() {
+        assertThat(downloadIntentMimeType("application/zip")).isEqualTo("application/zip")
+        assertThat(downloadIntentMimeType("application/pdf; charset=binary")).isEqualTo("application/pdf")
+        assertThat(downloadIntentMimeType("APPLICATION/PDF")).isEqualTo("application/pdf")
     }
 
     @Test
-    fun `only one activity is kept per package`() {
-        val selected = selectDownloadManagerActivities(
-            activities = listOf(
-                activity("com.abdownloadmanager", "com.abdownloadmanager.MainActivity", "AB DM"),
-                activity("com.abdownloadmanager", "com.abdownloadmanager.AddDownloadActivity", "AB DM"),
-                activity("com.abdownloadmanager", "com.abdownloadmanager.download.DownloadServiceActivity", "AB DM"),
-            ),
-            browserPackages = emptySet(),
-        )
+    fun `browser packages are excluded`() {
+        val browsers = setOf("com.android.chrome", "org.mozilla.firefox")
 
-        assertThat(selected.map { it.packageName }).containsExactly("com.abdownloadmanager")
-        assertThat(selected.size).isEqualTo(1)
+        assertThat(isExcludedBrowserPackage("com.android.chrome", browsers)).isTrue()
+        assertThat(isExcludedBrowserPackage("org.mozilla.firefox", browsers)).isTrue()
+        assertThat(isExcludedBrowserPackage("com.example.downloader", browsers)).isFalse()
     }
 
     @Test
-    fun `a browser package with a download activity is kept when it is a known download manager`() {
-        val selected = selectDownloadManagerActivities(
-            activities = listOf(
-                activity("com.dv.adm", "com.dv.adm.BrowserActivity", "ADM"),
-                activity("com.dv.adm", "com.dv.adm.DownloadActivity", "ADM"),
-            ),
-            browserPackages = setOf("com.dv.adm"),
-        )
+    fun `known download managers are kept even when they open web links`() {
+        val browsers = setOf("idm.internet.download.manager", "com.dv.adm")
 
-        assertThat(selected.single().activityName).isEqualTo("com.dv.adm.DownloadActivity")
+        assertThat(isExcludedBrowserPackage("idm.internet.download.manager", browsers)).isFalse()
+        assertThat(isExcludedBrowserPackage("com.dv.adm", browsers)).isFalse()
     }
 
     @Test
-    fun `unknown browser packages are dropped even if they handle downloads`() {
-        val selected = selectDownloadManagerActivities(
-            activities = listOf(
-                activity("com.example.shop", "com.example.shop.MainActivity", "Shop"),
-            ),
-            browserPackages = setOf("com.example.shop"),
-        )
-
-        assertThat(selected).isEmpty()
+    fun `system and installer packages are excluded`() {
+        assertThat(isExcludedBrowserPackage("android", emptySet())).isTrue()
+        assertThat(isExcludedBrowserPackage("com.android.bluetooth", emptySet())).isTrue()
+        assertThat(isExcludedBrowserPackage("com.android.packageinstaller", emptySet())).isTrue()
+        assertThat(isExcludedBrowserPackage("com.google.android.packageinstaller", emptySet())).isTrue()
     }
 
     @Test
-    fun `download activities are preferred over add and main activities`() {
+    fun `legacy selection prefers download activities over browser activities`() {
         val best = pickDownloadActivity(
-            packageName = "com.example.dm",
-            activities = listOf(
-                activity("com.example.dm", "com.example.dm.MainActivity", "DM"),
-                activity("com.example.dm", "com.example.dm.AddActivity", "DM"),
-                activity("com.example.dm", "com.example.dm.DownloadActivity", "DM"),
-            ),
-            browserPackages = emptySet(),
+            listOf(
+                DownloadManagerActivity("com.example.dm", "com.example.dm.BrowserActivity", "DM"),
+                DownloadManagerActivity("com.example.dm", "com.example.dm.DownloadActivity", "DM"),
+                DownloadManagerActivity("com.example.dm", "com.example.dm.MainActivity", "DM"),
+            )
         )
 
         assertThat(best?.activityName).isEqualTo("com.example.dm.DownloadActivity")
     }
 
     @Test
-    fun `legacy package selection picks a non browser activity`() {
+    fun `legacy selection falls back to the only available activity`() {
         val best = pickDownloadActivity(
-            listOf(
-                activity("com.example.dm", "com.example.dm.BrowserActivity", "DM"),
-                activity("com.example.dm", "com.example.dm.HandlerActivity", "DM"),
-            )
+            listOf(DownloadManagerActivity("com.example.dm", "com.example.dm.LauncherActivity", "DM"))
         )
 
-        assertThat(best?.activityName).isEqualTo("com.example.dm.HandlerActivity")
-    }
-
-    @Test
-    fun `browser and webview activity names are recognised case insensitively`() {
-        assertThat(isBrowserActivity("com.example.WebViewActivity", null)).isTrue()
-        assertThat(isBrowserActivity("com.example.BrowserActivity", null)).isTrue()
-        assertThat(isBrowserActivity("com.example.DownloadActivity", "Downloader")).isFalse()
+        assertThat(best?.activityName).isEqualTo("com.example.dm.LauncherActivity")
     }
 }

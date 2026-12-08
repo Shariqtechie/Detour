@@ -21,7 +21,6 @@ import fe.linksheet.module.viewmodel.BottomSheetActionBarSettingsViewModel
 import fe.linksheet.module.viewmodel.BottomSheetSettingsViewModel
 import fe.linksheet.module.viewmodel.BottomSheetViewModel
 import fe.linksheet.module.viewmodel.BrowserSettingsViewModel
-import fe.linksheet.module.viewmodel.FallbackBrowserSettingsViewModel
 import fe.linksheet.module.viewmodel.ClipboardProxyViewModel
 import fe.linksheet.module.viewmodel.CrashHandlerViewerViewModel
 import fe.linksheet.module.viewmodel.DevSettingsViewModel
@@ -122,7 +121,6 @@ val ViewModelModule = module {
     single { SelfIntentUseCase(selfPackage = get<SystemInfoService>().getApplicationId()) }
     viewModelOf(::BottomSheetViewModel)
     viewModelOf(::BrowserSettingsViewModel)
-    viewModelOf(::FallbackBrowserSettingsViewModel)
     viewModelOf(::ClipboardProxyViewModel)
     viewModelOf(::ThemeSettingsViewModel).bind<RootViewModel>()
     viewModelOf(::LanguageSettingsViewModel)

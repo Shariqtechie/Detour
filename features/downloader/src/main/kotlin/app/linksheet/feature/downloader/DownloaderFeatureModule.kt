@@ -13,9 +13,9 @@ val DownloaderFeatureModule = module {
     }
     single {
         DownloadManagerDiscovery(
-            context = get(),
             appInfoCreator = get(),
             packageIntentHandler = get(),
+            browsersUseCase = get(),
         )
     }
     viewModelOf(::DownloaderSettingsViewModel)

@@ -43,11 +43,8 @@
     <string name="app_browsers">Apps &amp; Browsers</string>
     <string name="hide_from_browser_chooser">Hide from browser chooser</string>
     <string name="hide_from_browser_chooser_explainer">Don\'t enable while Detour is your default browser.</string>
-    <string name="enable_fallback_browser">Use fallback browser</string>
-    <string name="enable_fallback_browser_explainer">Open links in the fallback browser unless a domain rule matches the host</string>
-    <string name="fallback_browser">Fallback browser</string>
-    <string name="fallback_browser_none">Not selected</string>
-    <string name="fallback_browser_chooser_title">Fallback browser</string>
+    <string name="bypass_sheet_for_default_browser">Open unruled links directly</string>
+    <string name="bypass_sheet_for_default_browser_explainer">If no domain rule matches, open the link in the default browser without showing the bottom sheet.</string>
     <string name="bottom_sheet">Bottom sheet</string>
     <string name="settings">Settings</string>
     <string name="selected_browser_explainer">This browser will automatically be opened if no native app can handle the clicked link</string>

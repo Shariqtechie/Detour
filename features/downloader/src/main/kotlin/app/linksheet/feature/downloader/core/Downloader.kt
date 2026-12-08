@@ -20,7 +20,7 @@ import io.ktor.http.isSuccess
 import kotlinx.coroutines.withTimeoutOrNull
 
 sealed interface DownloadCheckResult {
-    class Downloadable(val fileName: String) : DownloadCheckResult
+    class Downloadable(val fileName: String, val contentType: String? = null) : DownloadCheckResult
 
     data object NonDownloadable : DownloadCheckResult
     data object MimeTypeDetectionFailed : DownloadCheckResult
@@ -39,7 +39,7 @@ class Downloader(
         val mimeType = KnownMimeTypes.getMimeTypeForExtensionOrNull(extension)
             ?: return DownloadCheckResult.MimeTypeDetectionFailed
         if (mimeType == MimeType.TEXT_HTML) return DownloadCheckResult.NonDownloadable
-        return Downloadable("$fileNameOnly.$extension")
+        return Downloadable("$fileNameOnly.$extension", mimeType)
     }
 
     suspend fun isNonHtmlContentUri(url: StdUrl): DownloadCheckResult {
@@ -60,7 +60,7 @@ class Downloader(
     suspend fun checkIsDownloadable(url: StdUrl): DownloadCheckResult {
         if (isDownloadUrlPath(url)) {
             val fileName = url.pathSegments.lastOrNull() ?: "download"
-            return Downloadable(fileName)
+            return Downloadable(fileName, downloadMimeTypeForFileName(fileName))
         }
 
         return withTimeoutOrNull(NETWORK_BUDGET_MS) {
@@ -77,7 +77,7 @@ class Downloader(
                 return@withTimeoutOrNull DownloadCheckResult.NonDownloadable
             }
 
-            Downloadable(fileNameFromHeaders(fileName, contentType, url))
+            Downloadable(fileNameFromHeaders(fileName, contentType, url), contentType)
         } ?: DownloadCheckResult.NonDownloadable
     }
 
@@ -111,12 +111,12 @@ class Downloader(
     }
 
     internal fun HttpResponse.findFileName(): Downloadable? {
+        val contentType = contentType()?.withoutParameters()?.toString()
         val contentDispositionFileName = contentDisposition()?.let { ContentDispositionHelper.getFileName(it) }
         if (contentDispositionFileName != null) {
-            return Downloadable(contentDispositionFileName)
+            return Downloadable(contentDispositionFileName, contentType)
         }
 
-        val contentType = contentType()?.withoutParameters()?.toString()
         if (contentType == MimeType.TEXT_HTML) return null
 
         val contentTypeExtension = contentType?.let {
@@ -127,17 +127,17 @@ class Downloader(
         val (fileNameOnly, segmentExtension) = getFileNameAndExtension(lastSegment)
         if (segmentExtension != null) {
             if (contentTypeExtension != null && contentTypeExtension != segmentExtension) {
-                return Downloadable("$fileNameOnly.$contentTypeExtension")
+                return Downloadable("$fileNameOnly.$contentTypeExtension", contentType)
             }
 
-            return Downloadable("$fileNameOnly.$segmentExtension")
+            return Downloadable("$fileNameOnly.$segmentExtension", contentType)
         }
 
         if (contentTypeExtension != null) {
-            return Downloadable("$lastSegment.$contentTypeExtension")
+            return Downloadable("$lastSegment.$contentTypeExtension", contentType)
         }
 
-        return Downloadable(lastSegment)
+        return Downloadable(lastSegment, contentType)
     }
 
     private companion object {

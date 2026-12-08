@@ -4,23 +4,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import app.linksheet.compose.list.item.PreferenceSwitchListItem
 import app.linksheet.compose.page.SaneScaffoldSettingsPage
 import fe.android.compose.icon.iconPainter
-import fe.android.compose.text.DefaultContent.Companion.text
 import fe.android.compose.text.StringResourceContent.Companion.textContent
 import fe.composekit.component.list.item.default.DefaultTwoLineIconClickableShapeListItem
-import fe.composekit.preference.collectAsStateWithLifecycle
 import fe.composekit.route.Route
 import fe.linksheet.R
-import fe.linksheet.navigation.FallbackBrowserSettingsRoute
 import fe.linksheet.navigation.PreferredBrowserSettingsRoute
 import fe.linksheet.navigation.inAppBrowserSettingsRoute
 import fe.linksheet.module.viewmodel.BrowserSettingsViewModel
 import org.koin.androidx.compose.koinViewModel
+import app.linksheet.compose.R as CommonR
 
 @Composable
 fun BrowserSettingsRoute(
@@ -64,29 +60,16 @@ fun BrowserSettingsRoute(
             }
         }
 
-        group(size = 2) {
-            item(key = R.string.enable_fallback_browser) { padding, shape ->
+        divider(id = CommonR.string.options)
+
+        group(size = 1) {
+            item(key = R.string.bypass_sheet_for_default_browser) { padding, shape ->
                 PreferenceSwitchListItem(
                     shape = shape,
                     padding = padding,
-                    statePreference = viewModel.enableFallbackBrowser,
-                    headlineContent = textContent(R.string.enable_fallback_browser),
-                    supportingContent = textContent(R.string.enable_fallback_browser_explainer),
-                )
-            }
-
-            item(key = R.string.fallback_browser) { padding, shape ->
-                val selectedBrowser by viewModel.fallbackBrowserPackage.collectAsStateWithLifecycle()
-                val appInfo = remember(selectedBrowser) { viewModel.getAppInfo(selectedBrowser) }
-
-                DefaultTwoLineIconClickableShapeListItem(
-                    headlineContent = textContent(R.string.fallback_browser),
-                    supportingContent = appInfo?.let { text(it.appInfo.label) }
-                        ?: textContent(R.string.fallback_browser_none),
-                    icon = Icons.Outlined.OpenInBrowser.iconPainter,
-                    shape = shape,
-                    padding = padding,
-                    onClick = { navigateNew(FallbackBrowserSettingsRoute) }
+                    statePreference = viewModel.bypassSheetForDefaultBrowser,
+                    headlineContent = textContent(R.string.bypass_sheet_for_default_browser),
+                    supportingContent = textContent(R.string.bypass_sheet_for_default_browser_explainer),
                 )
             }
         }

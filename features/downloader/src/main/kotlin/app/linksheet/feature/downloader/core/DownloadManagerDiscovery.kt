@@ -1,108 +1,80 @@
 package app.linksheet.feature.downloader.core
 
-import android.content.Context
 import android.content.Intent
-import android.content.pm.ResolveInfo
 import android.net.Uri
 import app.linksheet.feature.app.core.ActivityAppInfo
 import app.linksheet.feature.app.core.AppInfoCreator
 import app.linksheet.feature.app.core.PackageIntentHandler
+import app.linksheet.feature.app.usecase.BrowsersUseCase
 
 /**
- * Finds installed apps which register as handlers for actual download MIME types.
- * Share targets (ACTION_SEND with a file URI) are deliberately not queried, since they also match
- * apps like messengers and shops which are not download managers.
+ * Finds installed apps which can handle a specific download link, the same way Firefox does it:
+ * query the package manager for `ACTION_VIEW` with the real URL and content type, then drop every
+ * package which is a known browser.
  *
- * The query is intentionally strict, similar to Firefox: only generic binary downloads
- * (`application/octet-stream`) and common download file types (archives, APKs, PDFs) are probed.
- * Video/audio MIME types are not probed, and apps which identify as media players are filtered out
- * unless they are a known download manager, explicitly handle generic binary downloads, or expose a
- * download-looking activity (so recently updated custom managers keep working).
+ * No MIME type probing lists or name heuristics are used: only the link that is actually being
+ * downloaded matters. When the content type is unknown or a wildcard it falls back to
+ * `application/octet-stream`, which is what servers use for unknown binary files.
  */
 class DownloadManagerDiscovery(
-    private val context: Context,
     private val appInfoCreator: AppInfoCreator,
     private val packageIntentHandler: PackageIntentHandler,
+    private val browsersUseCase: BrowsersUseCase,
 ) {
+    /**
+     * Returns the apps which can open [url] as [contentType], excluding browsers and system
+     * packages. At most one activity per package is returned.
+     */
+    fun findDownloadManagers(url: String, contentType: String?): List<ActivityAppInfo> {
+        val mimeType = downloadIntentMimeType(contentType)
+        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), mimeType)
+
+        val browserPackages = browsersUseCase.queryBrowsers()
+            .mapTo(mutableSetOf()) { it.appInfo.packageName }
+
+        return packageIntentHandler.findHandlers(intent)
+            .filterNot { isExcludedBrowserPackage(it.activityInfo.packageName, browserPackages) }
+            .distinctBy { it.activityInfo.packageName }
+            .map { appInfoCreator.toActivityAppInfo(it, null) }
+    }
+
+    /**
+     * Discovery for settings screens where no link is being downloaded yet.
+     */
     fun findDownloadManagers(): List<ActivityAppInfo> {
-        val packageManager = context.packageManager
-
-        val browserPackages = packageIntentHandler.findHandlers(
-            Intent(Intent.ACTION_VIEW, BROWSER_PROBE_URI).addCategory(Intent.CATEGORY_BROWSABLE)
-        ).mapTo(mutableSetOf()) { it.activityInfo.packageName }
-
-        val mediaPlayerPackages = findHandlerPackages(MEDIA_PROBE_MIME_TYPES)
-        val genericDownloadPackages = findHandlerPackages(listOf(GENERIC_DOWNLOAD_MIME_TYPE))
-
-        val resolveInfoByActivity = mutableMapOf<Pair<String, String>, ResolveInfo>()
-        val activities = DOWNLOAD_MIME_TYPES.flatMap { mimeType ->
-            packageIntentHandler.findHandlers(
-                Intent(Intent.ACTION_VIEW).setDataAndType(DOWNLOAD_PROBE_URI, mimeType)
-            )
-        }.map { resolveInfo ->
-            val activityInfo = resolveInfo.activityInfo
-            resolveInfoByActivity[activityInfo.packageName to activityInfo.name] = resolveInfo
-            DownloadManagerActivity(
-                packageName = activityInfo.packageName,
-                activityName = activityInfo.name,
-                label = resolveInfo.loadLabel(packageManager).toString(),
-            )
-        }.filterNot { activity ->
-            activity.isMediaPlayerOnly(mediaPlayerPackages, genericDownloadPackages)
-        }
-
-        return selectDownloadManagerActivities(activities, browserPackages).mapNotNull { activity ->
-            resolveInfoByActivity[activity.packageName to activity.activityName]
-                ?.let { appInfoCreator.toActivityAppInfo(it, null) }
-        }
-    }
-
-    private fun findHandlerPackages(mimeTypes: List<String>): Set<String> {
-        return mimeTypes.flatMap { mimeType ->
-            packageIntentHandler.findHandlers(
-                Intent(Intent.ACTION_VIEW).setDataAndType(DOWNLOAD_PROBE_URI, mimeType)
-            )
-        }.mapTo(mutableSetOf()) { it.activityInfo.packageName }
-    }
-
-    private fun DownloadManagerActivity.isMediaPlayerOnly(
-        mediaPlayerPackages: Set<String>,
-        genericDownloadPackages: Set<String>,
-    ): Boolean {
-        if (packageName !in mediaPlayerPackages) return false
-        if (packageName in knownDownloadManagerPackages) return false
-        if (packageName in genericDownloadPackages) return false
-        return !isLikelyDownloadActivity(activityName, label)
+        return findDownloadManagers(url = DEFAULT_PROBE_URL, contentType = null)
     }
 
     private companion object {
-        private val BROWSER_PROBE_URI: Uri = Uri.parse("https://example.com/")
-        private val DOWNLOAD_PROBE_URI: Uri = Uri.parse("https://example.com/file.bin")
-
-        private const val GENERIC_DOWNLOAD_MIME_TYPE = "application/octet-stream"
-
-        /**
-         * Generic binary plus common download file types. Media MIME types are deliberately omitted so
-         * media players are not discovered as download managers.
-         */
-        private val DOWNLOAD_MIME_TYPES = listOf(
-            GENERIC_DOWNLOAD_MIME_TYPE,
-            "application/zip",
-            "application/x-zip-compressed",
-            "application/vnd.android.package-archive",
-            "application/pdf",
-            "application/x-7z-compressed",
-            "application/x-rar-compressed",
-            "application/x-rar",
-            "application/vnd.rar",
-            "application/gzip",
-            "application/x-tar",
-            "application/x-bzip2",
-        )
-
-        private val MEDIA_PROBE_MIME_TYPES = listOf("video/*")
+        private const val DEFAULT_PROBE_URL = "https://example.com/file.bin"
     }
 }
+
+/**
+ * Normalizes the content type used for the discovery intent. Unknown, empty and wildcard types map
+ * to `application/octet-stream`; parameters such as `charset` are stripped.
+ */
+internal fun downloadIntentMimeType(contentType: String?): String {
+    val normalized = contentType
+        ?.substringBefore(';')
+        ?.trim()
+        ?.lowercase()
+    if (normalized.isNullOrEmpty() || normalized == "*/*") return GENERIC_DOWNLOAD_MIME_TYPE
+    return downloadMimeType(normalized)
+}
+
+/**
+ * True when [packageName] must not be offered as a download manager: system packages, and packages
+ * which are known browsers. Known download managers are kept, since they also expose browser
+ * activities for normal web links.
+ */
+internal fun isExcludedBrowserPackage(packageName: String, browserPackages: Set<String>): Boolean {
+    if (packageName in excludedDownloadManagerPackages) return true
+    if (packageName !in browserPackages) return false
+    return packageName !in knownDownloadManagerPackages
+}
+
+private const val GENERIC_DOWNLOAD_MIME_TYPE = "application/octet-stream"
 
 /**
  * A launchable activity which can receive a download intent.
@@ -167,46 +139,14 @@ private fun downloadPriority(activityName: String, label: String?): Int {
 }
 
 /**
- * Keeps at most one activity per package: drops system and package installer packages, removes browser
- * activities from hybrid apps (like 1DM) and picks the activity most likely to handle downloads.
- * Pure browser packages are dropped unless they are a known download manager or expose a download activity.
+ * For an explicitly selected package (legacy preference value) picks the activity most likely to
+ * handle downloads, preferring non-browser activities.
  */
-fun selectDownloadManagerActivities(
-    activities: List<DownloadManagerActivity>,
-    browserPackages: Set<String>,
-): List<DownloadManagerActivity> {
-    return activities
-        .filterNot { it.packageName in excludedDownloadManagerPackages }
-        .distinctBy { it.packageName to it.activityName }
-        .groupBy { it.packageName }
-        .mapNotNull { (packageName, packageActivities) ->
-            pickDownloadActivity(packageName, packageActivities, browserPackages)
-        }
-}
-
-/**
- * Picks the best download activity for one package. Returns null when the package is only a browser.
- */
-fun pickDownloadActivity(
-    packageName: String,
-    activities: List<DownloadManagerActivity>,
-    browserPackages: Set<String>,
-): DownloadManagerActivity? {
+fun pickDownloadActivity(activities: List<DownloadManagerActivity>): DownloadManagerActivity? {
     if (activities.isEmpty()) return null
 
-    val known = packageName in knownDownloadManagerPackages
     val nonBrowser = activities.filterNot { isBrowserActivity(it.activityName, it.label) }
-    val candidates = when {
-        nonBrowser.isNotEmpty() -> nonBrowser
-        known -> activities
-        else -> return null
-    }
-
-    if (packageName in browserPackages && !known &&
-        candidates.none { isLikelyDownloadActivity(it.activityName, it.label) }
-    ) {
-        return null
-    }
+    val candidates = nonBrowser.ifEmpty { activities }
 
     return candidates.minWithOrNull(
         compareBy<DownloadManagerActivity>(
@@ -214,12 +154,4 @@ fun pickDownloadActivity(
             { it.activityName },
         )
     )
-}
-
-/**
- * For an explicitly selected package (legacy preference value) picks the best matching activity.
- */
-fun pickDownloadActivity(activities: List<DownloadManagerActivity>): DownloadManagerActivity? {
-    if (activities.isEmpty()) return null
-    return pickDownloadActivity(activities.first().packageName, activities, emptySet())
 }
