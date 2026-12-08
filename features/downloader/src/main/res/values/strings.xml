@@ -10,6 +10,8 @@
     <string name="downloader_preferred_manager_none_explainer">Let Detour download the file itself, as before</string>
     <string name="downloader_url_mime_type_explainer">Checks if the URL ends with a file extension (e.g. \".jpg\"); If it does, this type is used for the downloaded file.</string>
     <string name="downloader_hide_after_downloading">Close sheet after starting download</string>
+    <string name="downloader_two_stage_picker">Two-stage download picker</string>
+    <string name="downloader_two_stage_picker_explainer">Show a picker sheet when tapping Download</string>
     <string name="action_downloader__try_to_download">Check downloadable</string>
     <string name="settings_downloader__title_mode_auto">Auto</string>
     <string name="settings_downloader__subtitle_mode_auto">Automatically check if URL has downloadable content</string>

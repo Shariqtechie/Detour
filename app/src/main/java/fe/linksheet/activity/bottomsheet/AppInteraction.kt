@@ -20,6 +20,12 @@ data class StartDownloadInteraction(
     val downloadable: DownloadCheckResult.Downloadable
 ) : BottomSheetInteraction
 
+data class StartDownloadWithManagerInteraction(
+    val url: String,
+    val downloadable: DownloadCheckResult.Downloadable,
+    val manager: ActivityAppInfo,
+) : BottomSheetInteraction
+
 data class CopyUrlInteraction(val url: String) : BottomSheetInteraction
 data class ShareUrlInteraction(val url: String) : BottomSheetInteraction
 

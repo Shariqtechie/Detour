@@ -16,4 +16,5 @@ class DownloaderSettingsViewModel(
     val downloaderCheckUrlMimeType = preferenceRepository.asViewModelState(downloaderPreferences.checkUrlMimeType)
     val requestTimeout = preferenceRepository.asViewModelState(downloaderPreferences.requestTimeout)
     val hideAfterDownloading = preferenceRepository.asViewModelState(downloaderPreferences.hideAfterDownloading)
+    val twoStagePicker = preferenceRepository.asViewModelState(downloaderPreferences.twoStagePicker)
 }

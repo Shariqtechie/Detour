@@ -1,6 +1,7 @@
 package fe.linksheet.activity
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
@@ -24,6 +25,7 @@ import app.linksheet.feature.downloader.core.DownloaderMode
 import app.linksheet.feature.libredirect.database.entity.LibRedirectDefault
 import app.linksheet.feature.profile.core.switchTo
 import app.linksheet.m3sheet.androidx.compose.material3_1_5_0_rc01.ComposeMaterial3Flags
+import app.linksheet.mozilla.components.support.utils.WebURLFinder
 import app.linksheet.mozilla.components.support.utils.toSafeIntent
 import fe.android.compose.extension.thenIf
 import fe.composekit.extension.setText
@@ -35,6 +37,7 @@ import fe.linksheet.activity.bottomsheet.compat.m3fix.M3FixModalBottomSheet
 import fe.linksheet.activity.bottomsheet.compat.m3fix.rememberM3FixModalBottomSheetState
 import fe.linksheet.activity.bottomsheet.content.failure.FailureSheetContentWrapper
 import fe.linksheet.activity.bottomsheet.content.pending.LoadingIndicatorWrapper
+import fe.linksheet.activity.bottomsheet.content.success.download.DownloadPickerSheet
 import fe.linksheet.composable.ui.AppTheme
 import fe.linksheet.extension.android.showToast
 import fe.linksheet.module.resolver.*
@@ -285,15 +288,30 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                 )
             }
 
+            is BottomSheetState.DownloadPicker -> {
+                DownloadPickerSheet(
+                    modifier = modifier,
+                    state = state,
+                    onSelect = { manager ->
+                        controller.dispatch(
+                            StartDownloadWithManagerInteraction(
+                                url = state.uri,
+                                downloadable = state.downloadable,
+                                manager = manager,
+                            )
+                        )
+                    },
+                )
+            }
+
             is BottomSheetState.IntentParseFailed -> {
                 FailureSheetContentWrapper(
                     modifier = modifier,
                     exception = state.result.exception,
                     onShareClick = {},
                     onCopyClick = {},
-                    onSearchClick = {
-
-                    }
+                    onSearchClick = { data -> searchOnWeb(data) },
+                    onRetryClick = { data -> retryParsing(data) }
                 )
             }
 
@@ -378,7 +396,33 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
             }
 
             is StartDownloadInteraction -> {
-                viewModel.startDownload(resources, interaction.url, interaction.downloadable)
+                val pickerState = resolveResult as? BottomSheetState.Default
+                if (
+                    viewModel.twoStageDownloaderPicker.value &&
+                    pickerState != null &&
+                    pickerState.downloadManagers.isNotEmpty()
+                ) {
+                    viewModel.showDownloadPicker(interaction.url, interaction.downloadable)
+                } else {
+                    viewModel.startDownload(resources, interaction.url, interaction.downloadable)
+                    if (viewModel.downloadStartedToast()) {
+                        lifecycleScope.launch { showToast(R.string.download_started, Toast.LENGTH_SHORT) }
+                    }
+
+                    if (viewModel.hideAfterDownloading()) {
+                        hideAndFinish(hideSheet)
+                    }
+                }
+            }
+
+            is StartDownloadWithManagerInteraction -> {
+                viewModel.startDownload(
+                    resources = resources,
+                    uri = interaction.url,
+                    downloadable = interaction.downloadable,
+                    manager = interaction.manager,
+                )
+
                 if (viewModel.downloadStartedToast()) {
                     lifecycleScope.launch { showToast(R.string.download_started, Toast.LENGTH_SHORT) }
                 }
@@ -424,6 +468,22 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                 showToast(textId)
             }
         }
+    }
+
+    private fun searchOnWeb(text: String) {
+        val searchUri = "https://www.google.com/search?q=${Uri.encode(text)}".toUri()
+        onNewIntent(StandardIntents.createSelfIntent(searchUri))
+    }
+
+    private fun retryParsing(text: String) {
+        val url = WebURLFinder(text).bestWebURL()
+        if (url.isNullOrBlank()) {
+            lifecycleScope.launch { showToast(R.string.something_went_wrong, Toast.LENGTH_LONG) }
+            return
+        }
+
+        val normalized = if (url.contains("://")) url else "https://$url"
+        onNewIntent(StandardIntents.createSelfIntent(normalized.toUri()))
     }
 
     override fun onStop() {
