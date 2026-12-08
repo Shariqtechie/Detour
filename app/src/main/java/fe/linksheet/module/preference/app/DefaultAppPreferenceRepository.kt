@@ -1,7 +1,11 @@
+@file:OptIn(SensitivePreference::class)
+
 package fe.linksheet.module.preference.app
 
 import android.content.Context
+import app.linksheet.api.SensitivePreference
 import app.linksheet.api.preference.AppPreferenceRepository
+import app.linksheet.feature.analytics.service.TelemetryLevel
 import fe.composekit.mozilla.components.support.base.log.logger.Logger
 import fe.android.preference.helper.Preference
 import fe.composekit.preference.util.reload
@@ -24,6 +28,14 @@ class DefaultAppPreferenceRepository(val context: Context) : AppPreferenceReposi
         if (!LinkSheetAppConfig.isPro()) {
             put(AppPreferences.followRedirects.externalService, false)
             put(AppPreferences.amp2Html.externalService, false)
+        }
+
+        // Detour: keep telemetry off by default and never ask new users to opt in on first install.
+        if (!hasStoredValue(AppPreferences.analytics.telemetryLevel)) {
+            put(AppPreferences.analytics.telemetryLevel, TelemetryLevel.Disabled)
+        }
+        if (!hasStoredValue(AppPreferences.analytics.telemetryShowInfoDialog)) {
+            put(AppPreferences.analytics.telemetryShowInfoDialog, false)
         }
 
         AppPreferences.runMigrations(this@DefaultAppPreferenceRepository)
