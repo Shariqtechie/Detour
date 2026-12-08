@@ -12,6 +12,12 @@ import app.linksheet.feature.app.core.PackageIntentHandler
  * Finds installed apps which register as handlers for actual download MIME types.
  * Share targets (ACTION_SEND with a file URI) are deliberately not queried, since they also match
  * apps like messengers and shops which are not download managers.
+ *
+ * The query is intentionally strict, similar to Firefox: only generic binary downloads
+ * (`application/octet-stream`) and common download file types (archives, APKs, PDFs) are probed.
+ * Video/audio MIME types are not probed, and apps which identify as media players are filtered out
+ * unless they are a known download manager, explicitly handle generic binary downloads, or expose a
+ * download-looking activity (so recently updated custom managers keep working).
  */
 class DownloadManagerDiscovery(
     private val context: Context,
@@ -24,6 +30,9 @@ class DownloadManagerDiscovery(
         val browserPackages = packageIntentHandler.findHandlers(
             Intent(Intent.ACTION_VIEW, BROWSER_PROBE_URI).addCategory(Intent.CATEGORY_BROWSABLE)
         ).mapTo(mutableSetOf()) { it.activityInfo.packageName }
+
+        val mediaPlayerPackages = findHandlerPackages(MEDIA_PROBE_MIME_TYPES)
+        val genericDownloadPackages = findHandlerPackages(listOf(GENERIC_DOWNLOAD_MIME_TYPE))
 
         val resolveInfoByActivity = mutableMapOf<Pair<String, String>, ResolveInfo>()
         val activities = DOWNLOAD_MIME_TYPES.flatMap { mimeType ->
@@ -38,6 +47,8 @@ class DownloadManagerDiscovery(
                 activityName = activityInfo.name,
                 label = resolveInfo.loadLabel(packageManager).toString(),
             )
+        }.filterNot { activity ->
+            activity.isMediaPlayerOnly(mediaPlayerPackages, genericDownloadPackages)
         }
 
         return selectDownloadManagerActivities(activities, browserPackages).mapNotNull { activity ->
@@ -46,17 +57,50 @@ class DownloadManagerDiscovery(
         }
     }
 
+    private fun findHandlerPackages(mimeTypes: List<String>): Set<String> {
+        return mimeTypes.flatMap { mimeType ->
+            packageIntentHandler.findHandlers(
+                Intent(Intent.ACTION_VIEW).setDataAndType(DOWNLOAD_PROBE_URI, mimeType)
+            )
+        }.mapTo(mutableSetOf()) { it.activityInfo.packageName }
+    }
+
+    private fun DownloadManagerActivity.isMediaPlayerOnly(
+        mediaPlayerPackages: Set<String>,
+        genericDownloadPackages: Set<String>,
+    ): Boolean {
+        if (packageName !in mediaPlayerPackages) return false
+        if (packageName in knownDownloadManagerPackages) return false
+        if (packageName in genericDownloadPackages) return false
+        return !isLikelyDownloadActivity(activityName, label)
+    }
+
     private companion object {
         private val BROWSER_PROBE_URI: Uri = Uri.parse("https://example.com/")
         private val DOWNLOAD_PROBE_URI: Uri = Uri.parse("https://example.com/file.bin")
+
+        private const val GENERIC_DOWNLOAD_MIME_TYPE = "application/octet-stream"
+
+        /**
+         * Generic binary plus common download file types. Media MIME types are deliberately omitted so
+         * media players are not discovered as download managers.
+         */
         private val DOWNLOAD_MIME_TYPES = listOf(
-            "application/octet-stream",
+            GENERIC_DOWNLOAD_MIME_TYPE,
             "application/zip",
             "application/x-zip-compressed",
             "application/vnd.android.package-archive",
             "application/pdf",
-            "video/mp4",
+            "application/x-7z-compressed",
+            "application/x-rar-compressed",
+            "application/x-rar",
+            "application/vnd.rar",
+            "application/gzip",
+            "application/x-tar",
+            "application/x-bzip2",
         )
+
+        private val MEDIA_PROBE_MIME_TYPES = listOf("video/*")
     }
 }
 
