@@ -1,85 +1,236 @@
-name: Release APK
+name: Release
 
 on:
   push:
-    tags: [ 'v*' ]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Tag to release (e.g. v0.2.0)
+        required: true
+        type: string
 
 permissions:
   contents: write
 
-jobs:
-  release:
-    runs-on: ubuntu-latest
+concurrency:
+  group: detour-release-${{ github.ref }}
+  cancel-in-progress: false
 
+jobs:
+  prepare:
+    name: Resolve release tag and changelog
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version_tag: ${{ steps.tag.outputs.version_tag }}
+      version_name: ${{ steps.tag.outputs.version_name }}
+      source_sha: ${{ steps.tag.outputs.source_sha }}
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive
           fetch-depth: 0
-
-      - name: Compute version and release notes (tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
-        id: ver
+      - id: tag
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag_name }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          CORE="${VERSION%%-*}"
-          IFS=. read -r MA MI PA <<< "$CORE"
-          echo "name=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "code=$((MA * 10000 + MI * 100 + PA))" >> "$GITHUB_OUTPUT"
-          awk -v v="$VERSION" '
-            /^## \[/ { if (found) exit; if (index($0, "[" v "]") > 0) { found = 1; next } }
-            found && /^\[[^]]+\]: / { next }
-            found { print }
-          ' CHANGELOG.md > "$RUNNER_TEMP/RELEASE_NOTES.md"
-          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/RELEASE_NOTES.md"; then
-            echo "::error::CHANGELOG.md has no section (or an empty one) for [$VERSION]"
-            exit 1
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            version_tag="${GITHUB_REF#refs/tags/}"
+          else
+            version_tag="$INPUT_TAG"
           fi
-          echo "----- release notes -----"
-          cat "$RUNNER_TEMP/RELEASE_NOTES.md"
+          if [[ ! "$version_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid tag: $version_tag"; exit 1
+          fi
+          version_name="${version_tag#v}"
+          source_sha="$GITHUB_SHA"
+          if git rev-parse --verify --quiet "refs/tags/${version_tag}^{commit}" >/dev/null; then
+            source_sha="$(git rev-parse "refs/tags/${version_tag}^{commit}")"
+          fi
+          # changelog must have a matching section (Keep a Changelog: ## [x.y.z])
+          if ! grep -qE "^##[[:space:]]+\[?${version_name}\]?([[:space:]]|$)" CHANGELOG.md; then
+            echo "CHANGELOG.md is missing section for $version_name"; exit 1
+          fi
+          {
+            echo "version_tag=$version_tag"
+            echo "version_name=$version_name"
+            echo "source_sha=$source_sha"
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+  build:
+    name: Build signed release APKs
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DETOUR_VERSION_NAME: ${{ needs.prepare.outputs.version_name }}
+    steps:
+      - uses: actions/checkout@v4
         with:
-          java-version: "21"
-          distribution: "zulu"
+          ref: ${{ needs.prepare.outputs.source_sha }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
           cache: gradle
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools'
-
+      - name: Make gradle wrapper executable
+        run: chmod +x ./gradlew
       - name: Decode keystore
+        shell: bash
         env:
-          KEYSTORE_FILE: ${{ secrets.KEYSTORE_FILE }}
-        run: echo "$KEYSTORE_FILE" | base64 -d > "$RUNNER_TEMP/keystore.jks"
-
-      - uses: gradle/actions/setup-gradle@v3
-
-      - name: Build signed release APK
-        run: ./gradlew assembleFossRelease
+          KEYSTORE_FILE_B64: ${{ secrets.KEYSTORE_FILE }}
+        run: |
+          set -euo pipefail
+          [[ -n "${KEYSTORE_FILE_B64:-}" ]] || { echo "missing KEYSTORE_FILE"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/keystore"
+          echo "$KEYSTORE_FILE_B64" | base64 -d > "$RUNNER_TEMP/keystore/detour-release.jks"
+          echo "KEYSTORE_FILE_PATH=$RUNNER_TEMP/keystore/detour-release.jks" >> "$GITHUB_ENV"
+      - name: Compute DETOUR_VERSION_CODE
+        shell: bash
         env:
-          KEYSTORE_FILE_PATH: ${{ runner.temp }}/keystore.jks
+          VN: ${{ needs.prepare.outputs.version_name }}
+        run: |
+          set -euo pipefail
+          IFS=. read -r MA MI PA <<< "$VN"
+          echo "DETOUR_VERSION_CODE=$((MA*10000 + MI*100 + PA))" >> "$GITHUB_ENV"
+      - name: Build release APKs (all ABIs)
+        shell: bash
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          GITHUB_WORKFLOW_RUN_ID: ${{ github.run_id }}
-          DETOUR_VERSION_NAME: ${{ steps.ver.outputs.name }}
-          DETOUR_VERSION_CODE: ${{ steps.ver.outputs.code }}
-
-      - name: Upload APK as artifact
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleFossRelease --no-daemon --console=plain --max-workers=2
+      - name: Verify ABI outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="app/build/outputs/apk/foss/release"
+          for abi in arm64-v8a armeabi-v7a x86 x86_64 universal; do
+            if ! compgen -G "$dir/Detour-*-foss-${abi}-release*.apk" >/dev/null; then
+              echo "Missing $abi"; find "$dir" -name '*.apk' || true; exit 1
+            fi
+          done
+      - name: Stage clean-named APKs
+        shell: bash
+        env:
+          VERSION_TAG: ${{ needs.prepare.outputs.version_tag }}
+        run: |
+          set -euo pipefail
+          dir="app/build/outputs/apk/foss/release"
+          mkdir -p release-assets
+          for abi in arm64-v8a armeabi-v7a x86 x86_64 universal; do
+            src=$(ls "$dir"/Detour-*-foss-${abi}-release*.apk | head -n1)
+            cp "$src" "release-assets/detour-${abi}-${VERSION_TAG}.apk"
+          done
+      - name: Upload arm64-v8a APK
         uses: actions/upload-artifact@v4
         with:
-          name: detour-release
-          path: app/build/outputs/apk/foss/release/*.apk
+          name: detour-arm64-v8a-${{ needs.prepare.outputs.version_tag }}
+          path: release-assets/detour-arm64-v8a-${{ needs.prepare.outputs.version_tag }}.apk
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Upload armeabi-v7a APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: detour-armeabi-v7a-${{ needs.prepare.outputs.version_tag }}
+          path: release-assets/detour-armeabi-v7a-${{ needs.prepare.outputs.version_tag }}.apk
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Upload x86 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: detour-x86-${{ needs.prepare.outputs.version_tag }}
+          path: release-assets/detour-x86-${{ needs.prepare.outputs.version_tag }}.apk
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Upload x86_64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: detour-x86_64-${{ needs.prepare.outputs.version_tag }}
+          path: release-assets/detour-x86_64-${{ needs.prepare.outputs.version_tag }}.apk
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Upload universal APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: detour-universal-${{ needs.prepare.outputs.version_tag }}
+          path: release-assets/detour-universal-${{ needs.prepare.outputs.version_tag }}.apk
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
 
-      - name: Create GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
+  publish:
+    name: Publish GitHub release
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSION_TAG: ${{ needs.prepare.outputs.version_tag }}
+      VERSION_NAME: ${{ needs.prepare.outputs.version_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.source_sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: detour-*
+          path: release-assets
+          merge-multiple: true
+      - name: Build checksums and release notes from CHANGELOG section
+        shell: bash
         run: |
-          gh release create "${{ github.ref_name }}" app/build/outputs/apk/foss/release/*.apk \
-            --title "Detour ${{ github.ref_name }}" \
-            --notes-file "$RUNNER_TEMP/RELEASE_NOTES.md"
+          set -euo pipefail
+          (cd release-assets && sha256sum *.apk > ../checksums.txt)
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          v = os.environ['VERSION_NAME']
+          lines = Path('CHANGELOG.md').read_text(encoding='utf-8').splitlines()
+          sec, inside = [], False
+          for line in lines:
+              if line.startswith('## '):
+                  if inside: break
+                  inside = bool(re.match(rf'^##\s+\[?{re.escape(v)}\]?(\s|$)', line))
+              if inside: sec.append(line)
+          body = '\n'.join(sec).strip()
+          if not body: raise SystemExit(f'no changelog for {v}')
+          guide = """
+          ### APK variants
+
+          All variants are the same Detour build, split by architecture. Pick the one matching your device, or use **universal** if unsure.
+
+          - `detour-arm64-v8a-<version>.apk` — most modern phones (recommended)
+          - `detour-armeabi-v7a-<version>.apk` — older 32-bit devices
+          - `detour-x86-<version>.apk` — x86 emulators (older)
+          - `detour-x86_64-<version>.apk` — x86_64 emulators
+          - `detour-universal-<version>.apk` — all ABIs in one file (larger)
+          """.strip()
+          Path('release-notes.md').write_text(
+              body + '\n\n---\n' + guide + '\n\n### SHA-256 checksums\n\n```text\n', encoding='utf-8')
+          PY
+          cat checksums.txt >> release-notes.md
+          printf '%s\n' '```' >> release-notes.md
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.version_tag }}
+          target_commitish: ${{ needs.prepare.outputs.source_sha }}
+          name: Detour ${{ needs.prepare.outputs.version_tag }}
+          body_path: release-notes.md
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/*.apk
+            checksums.txt
