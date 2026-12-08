@@ -1,6 +1,7 @@
 package fe.linksheet.activity
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
@@ -24,6 +25,7 @@ import app.linksheet.feature.downloader.core.DownloaderMode
 import app.linksheet.feature.libredirect.database.entity.LibRedirectDefault
 import app.linksheet.feature.profile.core.switchTo
 import app.linksheet.m3sheet.androidx.compose.material3_1_5_0_rc01.ComposeMaterial3Flags
+import app.linksheet.mozilla.components.support.utils.WebURLFinder
 import app.linksheet.mozilla.components.support.utils.toSafeIntent
 import fe.android.compose.extension.thenIf
 import fe.composekit.extension.setText
@@ -308,9 +310,8 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                     exception = state.result.exception,
                     onShareClick = {},
                     onCopyClick = {},
-                    onSearchClick = {
-
-                    }
+                    onSearchClick = { data -> searchOnWeb(data) },
+                    onRetryClick = { data -> retryParsing(data) }
                 )
             }
 
@@ -467,6 +468,22 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                 showToast(textId)
             }
         }
+    }
+
+    private fun searchOnWeb(text: String) {
+        val searchUri = "https://www.google.com/search?q=${Uri.encode(text)}".toUri()
+        onNewIntent(StandardIntents.createSelfIntent(searchUri))
+    }
+
+    private fun retryParsing(text: String) {
+        val url = WebURLFinder(text).bestWebURL()
+        if (url.isNullOrBlank()) {
+            lifecycleScope.launch { showToast(R.string.something_went_wrong, Toast.LENGTH_LONG) }
+            return
+        }
+
+        val normalized = if (url.contains("://")) url else "https://$url"
+        onNewIntent(StandardIntents.createSelfIntent(normalized.toUri()))
     }
 
     override fun onStop() {

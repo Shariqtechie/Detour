@@ -48,6 +48,7 @@ import app.linksheet.compose.R as CommonR
 fun FailureSheetContentWrapper(
     modifier: Modifier = Modifier,
     onSearchClick: (String) -> Unit,
+    onRetryClick: (String) -> Unit,
     onShareClick: () -> Unit,
     onCopyClick: () -> Unit,
     exception: UriException,
@@ -56,6 +57,7 @@ fun FailureSheetContentWrapper(
         ExperimentalFailureSheetContent(
             modifier = modifier,
             onSearchClick = onSearchClick,
+            onRetryClick = onRetryClick,
             onShareClick = onShareClick,
             onCopyClick = onCopyClick,
             data = exception.recoverable,
@@ -67,6 +69,7 @@ fun FailureSheetContentWrapper(
 fun ExperimentalFailureSheetContent(
     modifier: Modifier = Modifier,
     onSearchClick: (String) -> Unit,
+    onRetryClick: (String) -> Unit,
     onShareClick: () -> Unit,
     onCopyClick: () -> Unit,
     data: String,
@@ -127,7 +130,7 @@ fun ExperimentalFailureSheetContent(
             AlertDialogFlowRow {
                 FilledTonalButton(
                     contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-                    onClick = { }
+                    onClick = { onRetryClick(data) }
                 ) {
                     Icon(
                         modifier = Modifier.size(ButtonDefaults.IconSize),
@@ -194,6 +197,7 @@ private fun ExperimentalFailureSheetColumnPreview() {
 //        ) {
         ExperimentalFailureSheetContent(
             onSearchClick = {},
+            onRetryClick = {},
             onShareClick = {},
             onCopyClick = {},
             data = "https://linksheet.app"
