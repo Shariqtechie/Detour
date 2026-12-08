@@ -48,6 +48,7 @@ import fe.droidkit.koin.androidApplicationContext
 import fe.gson.GlobalGsonModule
 import fe.gson.context.GlobalGsonContext
 import fe.linksheet.activity.CrashHandlerActivity
+import fe.linksheet.module.browserchooser.BrowserChooserVisibility
 import fe.linksheet.module.clock.ClockModule
 import fe.linksheet.module.database.DatabaseModule
 import fe.linksheet.module.http.HttpModule
@@ -100,6 +101,10 @@ open class LinkSheetApp : Application(), DependencyProvider {
 
         StaticBuildInfo.init(BuildConfig.DEBUG, BuildConfig.BUILD_TYPE)
         registerActivityLifecycleCallbacks(currentActivityObserver)
+        BrowserChooserVisibility.sync(
+            context = this,
+            hidden = preferenceRepository.get(AppPreferences.hideFromBrowserChooser),
+        )
         Log.addSink(
             LinkSheetLogSink(
                 logsDebug = StaticBuildInfo.IsDebug,

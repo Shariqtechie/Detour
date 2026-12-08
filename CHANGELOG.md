@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Privacy: log persistence is now disabled by default (logs stay in memory), and Debug settings has a "Delete all stored logs" action to clear existing logs.
+- Fixed the bottom sheet not being clickable in grid layout (upstream LinkSheet #782).
+- Added a "Hide from browser chooser" toggle in Apps & Browsers.
+- Added a "Close sheet after starting download" option in Downloader settings, enabled by default.
+
 ## [0.1.0] - 2026-12-08
 
 First public release of **Detour** — a maintained, bug-fixed fork of [LinkSheet](https://github.com/LinkSheet/LinkSheet) by 1fexd. Installs side-by-side with LinkSheet.
