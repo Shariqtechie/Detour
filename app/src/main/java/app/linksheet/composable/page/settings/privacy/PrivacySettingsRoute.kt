@@ -35,7 +35,7 @@ fun PrivacySettingsRoute(
     val enableAnalytics by viewModel.enableAnalytics.collectAsStateWithLifecycle()
 
     SaneScaffoldSettingsPage(headline = stringResource(id = R.string.privacy), onBackPressed = onBackPressed) {
-        group(3) {
+        group(4) {
             item(key = R.string.show_linksheet_referrer) { padding, shape ->
                 PreferenceSwitchListItem(
                     statePreference = viewModel.showAsReferrer,
@@ -43,6 +43,16 @@ fun PrivacySettingsRoute(
                     padding = padding,
                     headlineContent = textContent(R.string.show_linksheet_referrer),
                     supportingContent = textContent(R.string.show_linksheet_referrer_explainer),
+                )
+            }
+
+            item(key = R.string.settings_privacy__title_disable_log_persistence) { padding, shape ->
+                PreferenceSwitchListItem(
+                    statePreference = viewModel.disableLogPersistence,
+                    shape = shape,
+                    padding = padding,
+                    headlineContent = textContent(R.string.settings_privacy__title_disable_log_persistence),
+                    supportingContent = textContent(R.string.settings_privacy__subtitle_disable_log_persistence),
                 )
             }
 

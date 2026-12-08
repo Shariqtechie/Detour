@@ -81,6 +81,7 @@ class BottomSheetViewModel(
 
     val themeAmoled = preferenceRepository.asViewModelState(AppPreferences.themeV2.amoled)
     val hideAfterCopying = preferenceRepository.asFunction(AppPreferences.bottomSheet.actionBar.hideAfterCopying)
+    val hideAfterDownloading = preferenceRepository.asFunction(AppPreferences.downloader.hideAfterDownloading)
     val urlCopiedToast = preferenceRepository.asFunction(AppPreferences.notifications.urlCopiedToast)
     val downloadStartedToast = preferenceRepository.asFunction(AppPreferences.notifications.downloadStartedToast)
     val gridLayout = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.gridLayout)

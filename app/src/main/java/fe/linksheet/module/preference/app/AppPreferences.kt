@@ -44,6 +44,7 @@ object AppPreferences : LinkSheetPreferenceDefinition(
     val useTimeMs = long("use_time", 0)
 
     val devModeEnabled = boolean("dev_mode_enabled")
+    val hideFromBrowserChooser = boolean("hide_from_browser_chooser")
     val firstRun = boolean("first_run", true)
 
     val resolveEmbeds = boolean("resolve_embeds")

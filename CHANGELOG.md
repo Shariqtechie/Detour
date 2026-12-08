@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Privacy: log persistence is now disabled by default (logs stay in memory), and Debug settings has a "Delete all stored logs" action to clear existing logs.
+- Fixed the bottom sheet not being clickable in grid layout (upstream LinkSheet #782).
+- Added a "Hide from browser chooser" toggle in Apps & Browsers.
+- Added a "Close sheet after starting download" option in Downloader settings, enabled by default.
+
 ### Changed
 - Release and CI workflows now ship signed release APKs split per ABI (arm64-v8a, armeabi-v7a, x86, x86_64, universal) with clean filenames. Debug APKs are no longer produced.
 

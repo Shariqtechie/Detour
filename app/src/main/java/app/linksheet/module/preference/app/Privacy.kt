@@ -4,6 +4,7 @@ import app.linksheet.api.PreferenceRegistry
 
 class PrivacyPreferences(registry: PreferenceRegistry) {
     val showLinkSheetAsReferrer = registry.boolean("show_as_referrer")
+    val disableLogPersistence = registry.boolean("disable_log_persistence", true)
     val incognito = PrivacyIncognitoPreferences(registry)
 }
 
