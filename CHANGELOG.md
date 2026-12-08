@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed the bottom sheet not being clickable in grid layout (upstream LinkSheet #782).
 - Added a "Hide from browser chooser" toggle in Apps & Browsers.
 - Added a "Close sheet after starting download" option in Downloader settings, enabled by default.
+- Added a two-stage download picker: tapping Download now shows a sheet with the detected download managers (1DM, ADM, FDM, etc.) instead of launching one immediately. It can be disabled in Downloader settings.
+- Fixed the Search and Try again buttons on the "link could not be parsed" sheet. Search now runs a web search through the normal chooser, and Try again re-parses the shared text.
 
 ### Changed
 - Release and CI workflows now ship signed release APKs split per ABI (arm64-v8a, armeabi-v7a, x86, x86_64, universal) with clean filenames. Debug APKs are no longer produced.
