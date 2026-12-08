@@ -110,7 +110,7 @@ internal fun DownloaderSettings(
 
         divider(id = CommonR.string.options)
 
-        group(size = 3) {
+        group(size = 4) {
             item(key = R.string.downloader_preferred_manager) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(
                     shape = shape,
@@ -146,6 +146,16 @@ internal fun DownloaderSettings(
                     valueFormatter = { it.toInt().toString() },
                     headlineContent = textContent(CommonR.string.request_timeout),
                     supportingContent = annotatedStringResource(CommonR.string.request_timeout_explainer),
+                )
+            }
+
+            item(key = R.string.downloader_hide_after_downloading) { padding, shape ->
+                PreferenceSwitchListItem(
+                    enabled = contentSet,
+                    shape = shape,
+                    padding = padding,
+                    statePreference = viewModel.hideAfterDownloading,
+                    headlineContent = textContent(R.string.downloader_hide_after_downloading),
                 )
             }
         }

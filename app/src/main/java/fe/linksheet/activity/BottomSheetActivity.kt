@@ -383,7 +383,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                     lifecycleScope.launch { showToast(R.string.download_started, Toast.LENGTH_SHORT) }
                 }
 
-                if (viewModel.hideAfterCopying()) {
+                if (viewModel.hideAfterDownloading()) {
                     hideAndFinish(hideSheet)
                 }
             }
