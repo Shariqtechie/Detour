@@ -22,6 +22,7 @@ import app.linksheet.feature.browser.core.Browser
 import app.linksheet.feature.browser.usecase.PrivateBrowserUseCase
 import app.linksheet.feature.downloader.core.DownloadCheckResult
 import app.linksheet.feature.downloader.core.DownloadManagerActivity
+import app.linksheet.feature.downloader.core.DownloadManagerDiscovery
 import app.linksheet.feature.downloader.core.downloadMimeTypeForFileName
 import app.linksheet.feature.downloader.core.pickDownloadActivity
 import app.linksheet.feature.profile.core.ProfileSwitcher
@@ -73,6 +74,7 @@ class BottomSheetViewModel(
     private val intentLauncher: IntentLauncher,
     private val metaDataHandler: MetaDataHandler,
     private val privateBrowserUseCase: PrivateBrowserUseCase,
+    private val downloadManagerDiscovery: DownloadManagerDiscovery,
     val selfIntentUseCase: SelfIntentUseCase
 ) : BaseViewModel(preferenceRepository), KoinComponent {
     private val logger = Logger("BottomSheetViewModel")
@@ -105,6 +107,7 @@ class BottomSheetViewModel(
     val downloaderEnabled = preferenceRepository.asViewModelState(AppPreferences.downloader.enable)
     val preferredDownloadManager = preferenceRepository.asViewModelState(AppPreferences.downloader.preferredManager)
     val downloaderMode = preferenceRepository.asViewModelState(AppPreferences.downloader.mode)
+    val twoStageDownloaderPicker = preferenceRepository.asViewModelState(AppPreferences.downloader.twoStagePicker)
     val followRedirectsEnabled = preferenceRepository.asViewModelState(AppPreferences.followRedirects.enable)
     val followRedirectsMode = preferenceRepository.asViewModelState(AppPreferences.followRedirects.mode)
     val noBottomSheetStateSave = experimentRepository.asViewModelState(Experiments.noBottomSheetStateSave)
@@ -148,7 +151,14 @@ class BottomSheetViewModel(
         return when(resolveResult) {
             is IntentResolveResult.Default -> {
                 val infoState= buildPrivateBrowsingInfoState(resolveResult)
-                BottomSheetState.Default(resolveResult, infoState)
+                val downloadManagers = if (
+                    resolveResult.downloadable is DownloadCheckResult.Downloadable &&
+                    twoStageDownloaderPicker.value
+                ) {
+                    downloadManagerDiscovery.findDownloadManagers()
+                } else emptyList()
+
+                BottomSheetState.Default(resolveResult, infoState, downloadManagers)
             }
             is IntentResolveResult.IntentParseFailed -> BottomSheetState.IntentParseFailed(resolveResult)
             is IntentResolveResult.IntentResult -> BottomSheetState.IntentResult(resolveResult)
@@ -208,7 +218,17 @@ class BottomSheetViewModel(
         }
     }
 
-    fun startDownload(resources: Resources, uri: String, downloadable: DownloadCheckResult.Downloadable) {
+    fun startDownload(
+        resources: Resources,
+        uri: String,
+        downloadable: DownloadCheckResult.Downloadable,
+        manager: ActivityAppInfo? = null,
+    ) {
+        if (manager != null && tryStartDownloadManager(uri, manager, downloadable.fileName)) {
+            if (downloadStartedToast()) Toast.makeText(context, R.string.download_started_toast, Toast.LENGTH_LONG).show()
+            return
+        }
+
         val preferredManager = preferredDownloadManager.value
         if (preferredManager != null && tryStartInPreferredManager(uri, preferredManager, downloadable.fileName)) {
             if (downloadStartedToast()) Toast.makeText(context, R.string.download_started_toast, Toast.LENGTH_LONG).show()
@@ -223,6 +243,36 @@ class BottomSheetViewModel(
             .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, path)
 
         downloadManager.enqueue(request)
+    }
+
+    /**
+     * Swaps the current sheet content for the download manager picker, reusing the list which was
+     * precomputed while the link was being resolved so the transition is instant.
+     */
+    fun showDownloadPicker(uri: String, downloadable: DownloadCheckResult.Downloadable) {
+        val current = _resolveResultFlow.value as? BottomSheetState.Default ?: return
+        _resolveResultFlow.value = BottomSheetState.DownloadPicker(
+            result = current.result,
+            privateBrowsingInfoState = current.privateBrowsingInfoState,
+            uri = uri,
+            downloadable = downloadable,
+            managers = current.downloadManagers,
+        )
+    }
+
+    /**
+     * Hands a downloadable link to a manager explicitly picked by the user.
+     */
+    private fun tryStartDownloadManager(uri: String, manager: ActivityAppInfo, fileName: String?): Boolean {
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri.toUri(), downloadMimeTypeForFileName(fileName))
+            component = manager.componentName
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+        return runCatching {
+            context.startActivity(intent)
+        }.isSuccess
     }
 
     /**
@@ -450,7 +500,18 @@ sealed interface BottomSheetState {
     data class WebSearch(val result: IntentResolveResult.WebSearch) : BottomSheetState
     class IntentResult(val result: IntentResolveResult.IntentResult) : BottomSheetState
     class OtherProfile(val result: IntentResolveResult.OtherProfile) : BottomSheetState
-    class Default(val result: IntentResolveResult.Default, val privateBrowsingInfoState: PrivateBrowsingInfoState) : BottomSheetState
+    class Default(
+        val result: IntentResolveResult.Default,
+        val privateBrowsingInfoState: PrivateBrowsingInfoState,
+        val downloadManagers: List<ActivityAppInfo> = emptyList(),
+    ) : BottomSheetState
+    class DownloadPicker(
+        val result: IntentResolveResult.Default,
+        val privateBrowsingInfoState: PrivateBrowsingInfoState,
+        val uri: String,
+        val downloadable: DownloadCheckResult.Downloadable,
+        val managers: List<ActivityAppInfo>,
+    ) : BottomSheetState
     data class IntentParseFailed(val result: IntentResolveResult.IntentParseFailed) : BottomSheetState
     data object UrlModificationFailed : BottomSheetState
     data object ResolveUrlFailed : BottomSheetState

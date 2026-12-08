@@ -35,6 +35,7 @@ import fe.linksheet.activity.bottomsheet.compat.m3fix.M3FixModalBottomSheet
 import fe.linksheet.activity.bottomsheet.compat.m3fix.rememberM3FixModalBottomSheetState
 import fe.linksheet.activity.bottomsheet.content.failure.FailureSheetContentWrapper
 import fe.linksheet.activity.bottomsheet.content.pending.LoadingIndicatorWrapper
+import fe.linksheet.activity.bottomsheet.content.success.download.DownloadPickerSheet
 import fe.linksheet.composable.ui.AppTheme
 import fe.linksheet.extension.android.showToast
 import fe.linksheet.module.resolver.*
@@ -285,6 +286,22 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                 )
             }
 
+            is BottomSheetState.DownloadPicker -> {
+                DownloadPickerSheet(
+                    modifier = modifier,
+                    state = state,
+                    onSelect = { manager ->
+                        controller.dispatch(
+                            StartDownloadWithManagerInteraction(
+                                url = state.uri,
+                                downloadable = state.downloadable,
+                                manager = manager,
+                            )
+                        )
+                    },
+                )
+            }
+
             is BottomSheetState.IntentParseFailed -> {
                 FailureSheetContentWrapper(
                     modifier = modifier,
@@ -378,7 +395,33 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
             }
 
             is StartDownloadInteraction -> {
-                viewModel.startDownload(resources, interaction.url, interaction.downloadable)
+                val pickerState = resolveResult as? BottomSheetState.Default
+                if (
+                    viewModel.twoStageDownloaderPicker.value &&
+                    pickerState != null &&
+                    pickerState.downloadManagers.isNotEmpty()
+                ) {
+                    viewModel.showDownloadPicker(interaction.url, interaction.downloadable)
+                } else {
+                    viewModel.startDownload(resources, interaction.url, interaction.downloadable)
+                    if (viewModel.downloadStartedToast()) {
+                        lifecycleScope.launch { showToast(R.string.download_started, Toast.LENGTH_SHORT) }
+                    }
+
+                    if (viewModel.hideAfterDownloading()) {
+                        hideAndFinish(hideSheet)
+                    }
+                }
+            }
+
+            is StartDownloadWithManagerInteraction -> {
+                viewModel.startDownload(
+                    resources = resources,
+                    uri = interaction.url,
+                    downloadable = interaction.downloadable,
+                    manager = interaction.manager,
+                )
+
                 if (viewModel.downloadStartedToast()) {
                     lifecycleScope.launch { showToast(R.string.download_started, Toast.LENGTH_SHORT) }
                 }

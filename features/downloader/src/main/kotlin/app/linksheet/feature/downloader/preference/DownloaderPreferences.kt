@@ -12,6 +12,7 @@ interface DownloaderPreferences {
     val requestTimeout: Preference.Int
     val preferredManager: Preference.Nullable<String>
     val hideAfterDownloading: Preference.Boolean
+    val twoStagePicker: Preference.Boolean
 }
 
 fun downloaderPreferences(registry: PreferenceRegistry): DownloaderPreferences {
@@ -22,5 +23,6 @@ fun downloaderPreferences(registry: PreferenceRegistry): DownloaderPreferences {
         override val requestTimeout = registry.int("downloader_request_timeout", 15)
         override val preferredManager = registry.string("downloader_preferred_manager")
         override val hideAfterDownloading = registry.boolean("hide_after_downloading", true)
+        override val twoStagePicker = registry.boolean("two_stage_downloader_picker", true)
     }
 }

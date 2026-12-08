@@ -110,7 +110,7 @@ internal fun DownloaderSettings(
 
         divider(id = CommonR.string.options)
 
-        group(size = 4) {
+        group(size = 5) {
             item(key = R.string.downloader_preferred_manager) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(
                     shape = shape,
@@ -156,6 +156,17 @@ internal fun DownloaderSettings(
                     padding = padding,
                     statePreference = viewModel.hideAfterDownloading,
                     headlineContent = textContent(R.string.downloader_hide_after_downloading),
+                )
+            }
+
+            item(key = R.string.downloader_two_stage_picker) { padding, shape ->
+                PreferenceSwitchListItem(
+                    enabled = contentSet,
+                    shape = shape,
+                    padding = padding,
+                    statePreference = viewModel.twoStagePicker,
+                    headlineContent = textContent(R.string.downloader_two_stage_picker),
+                    supportingContent = textContent(R.string.downloader_two_stage_picker_explainer),
                 )
             }
         }
