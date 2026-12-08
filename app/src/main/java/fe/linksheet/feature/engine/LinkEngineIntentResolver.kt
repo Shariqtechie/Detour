@@ -34,6 +34,7 @@ import fe.linksheet.module.resolver.util.AppSorter
 import fe.linksheet.module.resolver.util.CustomTabHandler
 import fe.linksheet.module.resolver.util.CustomTabInfo2
 import fe.linksheet.module.resolver.util.IntentSanitizer
+import fe.linksheet.module.resolver.util.domainRulePreferredApp
 import fe.linksheet.module.resolver.util.filterHiddenApps
 import fe.linksheet.util.intent.parser.IntentParser
 import fe.linksheet.util.intent.parser.UriException
@@ -225,19 +226,23 @@ class LinkEngineIntentResolver(
         )
 
         emitEvent(ResolveEvent.SortingApps)
+        val preferredApp = app ?: appList.domainRulePreferredApp(
+            host = resultUri.host,
+            rules = settings.preferredAppSettings.domainRules(),
+        )
         val (sortedApps, filtered) = appSorter.sort(
             appList = appList,
-            lastChosen = app,
+            lastChosen = preferredApp,
             historyMap = lastUsedApps,
             returnLastChosen = !settings.bottomSheetSettings.dontShowFilteredItem()
         )
         val sorted = filterHiddenApps(
             apps = sortedApps,
             hiddenPackages = settings.bottomSheetSettings.hiddenPackages(),
-            preferredPackageName = app?.pkg,
+            preferredPackageName = preferredApp?.pkg,
         )
 
-        val isRegularPreferredApp = app?.alwaysPreferred == true && filtered != null
+        val isRegularPreferredApp = preferredApp?.alwaysPreferred == true && filtered != null
         scenario.fetch(resultUrl, context).collect { fetchHandle ->
             when (fetchHandle) {
                 null -> clearInteraction()
@@ -316,7 +321,10 @@ class LinkEngineIntentResolver(
     ): PreferredApp? = withContext(dispatcher) {
         val app = repository.getByHost(uri)
         val resolveInfo = packageLauncherService.getLauncherOrNull(app?.pkg)
-        if (app != null && resolveInfo == null) repository.delete(app)
+        if (app != null && resolveInfo == null) {
+            repository.delete(app)
+            return@withContext null
+        }
 
         app
     }

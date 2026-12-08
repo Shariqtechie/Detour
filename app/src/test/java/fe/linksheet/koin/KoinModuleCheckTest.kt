@@ -341,6 +341,15 @@ internal class KoinModuleCheckTest : BaseUnitTest {
             AllAppsUseCase::class,
             AppPreferenceRepository::class
         ),
+        definition<HiddenAppsSettingsViewModel>(
+            AllAppsUseCase::class,
+            AppPreferenceRepository::class
+        ),
+        definition<DomainRulesSettingsViewModel>(
+            AllAppsUseCase::class,
+            PackageLauncherService::class,
+            AppPreferenceRepository::class
+        ),
         definition<LinksSettingsViewModel>(AppPreferenceRepository::class),
         definition<ClipboardProxyViewModel>(ExperimentRepository::class),
         definition<WhitelistedBrowsersViewModel>(

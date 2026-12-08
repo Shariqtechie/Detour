@@ -30,6 +30,7 @@ dependencies {
     implementation(_1fexd.composeKit.ext.mozillaSupportBase)
     implementation(project(":lib-api"))
     implementation(project(":integration-mime-types"))
+    implementation(project(":feature-app"))
 
     implementation(Grrfe.std.core)
     implementation(Grrfe.std.uri)

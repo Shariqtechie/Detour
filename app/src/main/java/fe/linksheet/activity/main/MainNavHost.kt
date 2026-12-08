@@ -3,6 +3,7 @@ package fe.linksheet.activity.main
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -34,6 +35,8 @@ import fe.linksheet.composable.page.settings.advanced.AdvancedSettingsRoute
 import fe.linksheet.composable.page.settings.advanced.ExperimentsSettingsRoute
 import fe.linksheet.composable.page.settings.app.RuleOverviewRoute
 import fe.linksheet.composable.page.settings.app.RuleRoute
+import fe.linksheet.composable.page.settings.apps.domainrules.DomainRuleAppPickerRoute
+import fe.linksheet.composable.page.settings.apps.domainrules.DomainRulesSettingsRoute
 import fe.linksheet.composable.page.settings.apps.verifiedlinkhandlers.VerifiedLinkHandlersRoute
 import fe.linksheet.composable.page.settings.apps.verifiedlinkhandlers.VlhAppRoute
 import fe.linksheet.composable.page.settings.bottomsheet.BottomSheetActionBarSettingsRoute
@@ -81,6 +84,8 @@ import fe.linksheet.navigation.creditsSettingsRoute
 import fe.linksheet.navigation.devModeRoute
 import fe.linksheet.navigation.followRedirectsSettingsRoute
 import fe.linksheet.navigation.generalSettingsRoute
+import fe.linksheet.navigation.domainRuleAppPickerRoute
+import fe.linksheet.navigation.domainRulesSettingsRoute
 import fe.linksheet.navigation.hiddenAppsSettingsRoute
 import fe.linksheet.navigation.inAppBrowserSettingsDisableInSelectedRoute
 import fe.linksheet.navigation.inAppBrowserSettingsRoute
@@ -197,6 +202,21 @@ fun MainNavHost(
 
         animatedComposable(route = hiddenAppsSettingsRoute) {
             HiddenAppsSettingsRoute(onBackPressed = onBackPressed)
+        }
+
+        animatedComposable<fe.linksheet.navigation.DomainRulesSettingsRoute> { _, _ ->
+            DomainRulesSettingsRoute(
+                onBackPressed = onBackPressed,
+                navigate = navigate,
+            )
+        }
+
+        animatedComposable(route = domainRuleAppPickerRoute) { entry ->
+            val parentEntry = remember(entry) { navController.previousBackStackEntry }
+            DomainRuleAppPickerRoute(
+                onBackPressed = onBackPressed,
+                viewModelStoreOwner = parentEntry ?: entry,
+            )
         }
 
         animatedComposable(route = linksSettingsRoute) {

@@ -42,6 +42,7 @@ import fe.linksheet.module.resolver.urlresolver.base.UrlResolver
 import fe.linksheet.module.resolver.util.AppSorter
 import fe.linksheet.module.resolver.util.CustomTabHandler
 import fe.linksheet.module.resolver.util.IntentSanitizer
+import fe.linksheet.module.resolver.util.domainRulePreferredApp
 import fe.linksheet.module.resolver.util.filterHiddenApps
 import fe.linksheet.util.intent.cloneIntent
 import fe.linksheet.util.intent.parser.IntentParser
@@ -311,19 +312,23 @@ class ImprovedIntentResolver(
         )
 
         emitEvent(ResolveEvent.SortingApps)
+        val preferredApp = app ?: appList.domainRulePreferredApp(
+            host = uri?.host,
+            rules = settings.preferredAppSettings.domainRules(),
+        )
         val (sortedApps, filtered) = appSorter.sort(
             appList,
-            app,
+            preferredApp,
             lastUsedApps,
             returnLastChosen = !settings.bottomSheetSettings.dontShowFilteredItem()
         )
         val sorted = filterHiddenApps(
             apps = sortedApps,
             hiddenPackages = settings.bottomSheetSettings.hiddenPackages(),
-            preferredPackageName = app?.pkg,
+            preferredPackageName = preferredApp?.pkg,
         )
 
-        val isRegularPreferredApp = app?.alwaysPreferred == true && filtered != null
+        val isRegularPreferredApp = preferredApp?.alwaysPreferred == true && filtered != null
 
         val shouldRunDownloader = shouldRunDownloader(
             enabled = downloaderSettings.enableDownloader(),
@@ -431,7 +436,10 @@ class ImprovedIntentResolver(
     ): PreferredApp? = withContext(dispatcher) {
         val app = repository.getByHost(uri)
         val resolveInfo = packageLauncherService.getLauncherOrNull(app?.pkg)
-        if (app != null && resolveInfo == null) repository.delete(app)
+        if (app != null && resolveInfo == null) {
+            repository.delete(app)
+            return@withContext null
+        }
 
         app
     }
@@ -479,7 +487,7 @@ class ImprovedIntentResolver(
             if (result.isDownloadable()) return@withContext result
         }
 
-        downloader.isNonHtmlContentUri(url)
+        downloader.checkIsDownloadable(url)
     }
 
     private suspend fun tryRunLibRedirect(

@@ -10,6 +10,7 @@ interface DownloaderPreferences {
     val mode: Preference.Mapped<DownloaderMode, String>
     val checkUrlMimeType: Preference.Boolean
     val requestTimeout: Preference.Int
+    val preferredManager: Preference.Nullable<String>
 }
 
 fun downloaderPreferences(registry: PreferenceRegistry): DownloaderPreferences {
@@ -18,5 +19,6 @@ fun downloaderPreferences(registry: PreferenceRegistry): DownloaderPreferences {
         override val mode = registry.mapped("downloader_mode", DownloaderMode.Auto, DownloaderMode)
         override val checkUrlMimeType = registry.boolean("downloaderCheckUrlMimeType", false)
         override val requestTimeout = registry.int("downloader_request_timeout", 15)
+        override val preferredManager = registry.string("downloader_preferred_manager")
     }
 }

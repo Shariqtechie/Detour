@@ -49,8 +49,7 @@ class PreferredAppRepository(
     fun getAllAlwaysPreferred() = dao.getAllAlwaysPreferred()
 
     suspend fun getByHost(uri: Uri?): PreferredApp? {
-        if (uri?.host == null) return null
-        val host = uri.host!!.lowercase()
+        val host = uri?.host?.lowercase() ?: return null
         return dao.getByHost(host).firstOrNull()
     }
 

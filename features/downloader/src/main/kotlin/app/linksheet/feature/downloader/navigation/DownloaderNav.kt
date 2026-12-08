@@ -4,6 +4,7 @@ import androidx.annotation.Keep
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import app.linksheet.compose.util.animatedComposable
+import app.linksheet.feature.downloader.ui.DownloaderManagerSettings
 import app.linksheet.feature.downloader.ui.DownloaderSettings
 import fe.composekit.route.Nav
 import fe.composekit.route.Route
@@ -13,7 +14,13 @@ import kotlinx.serialization.Serializable
 object DownloaderNav : Nav {
     override val graph: NavGraphBuilder.(NavHostController) -> Unit = { navController ->
         animatedComposable<DownloaderRoute> { _, route ->
-            DownloaderSettings(onBackPressed = navController::popBackStack)
+            DownloaderSettings(
+                onBackPressed = navController::popBackStack,
+                navigate = navController::navigate
+            )
+        }
+        animatedComposable<DownloaderManagerRoute> { _, route ->
+            DownloaderManagerSettings(onBackPressed = navController::popBackStack)
         }
     }
 }
@@ -21,4 +28,9 @@ object DownloaderNav : Nav {
 @Keep
 @Serializable
 data object DownloaderRoute : Route {
+}
+
+@Keep
+@Serializable
+data object DownloaderManagerRoute : Route {
 }

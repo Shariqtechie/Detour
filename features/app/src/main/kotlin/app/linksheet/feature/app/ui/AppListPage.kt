@@ -29,6 +29,7 @@ import fe.android.compose.text.TextContent
 import fe.composekit.component.CommonDefaults
 import fe.composekit.component.list.column.SaneLazyColumnLayout
 import fe.composekit.component.page.SaneSettingsScaffold
+import fe.composekit.layout.column.SaneLazyListScope
 import my.nanihadesuka.compose.InternalLazyColumnScrollbar
 import my.nanihadesuka.compose.ScrollbarSettings
 
@@ -41,13 +42,16 @@ fun <T : IAppInfo> AppListPage(
     onBackPressed: () -> Unit,
     actions: @Composable (RowScope.() -> Unit) = {},
     additionalContent: @Composable () -> Unit = {},
+    header: (SaneLazyListScope.() -> Unit)? = null,
+    itemsTransform: (List<T>) -> List<T> = { it },
     listItem: @Composable LazyItemScope.(T, PaddingValues, Shape) -> Unit
 ) {
     val appListState by appListModel.appsFiltered.collectAsStateWithLifecycle()
     val searchFilter by appListModel.searchQuery.collectAsStateWithLifecycle()
 
-    val listState = remember(appListState, searchFilter) {
-        listState(list = appListState?.apps, filter = searchFilter)
+    val items = appListState?.apps?.let(itemsTransform)
+    val listState = remember(items, searchFilter) {
+        listState(list = items, filter = searchFilter)
     }
     val isRefreshing = appListState?.isLoading ?: true
 
@@ -81,12 +85,13 @@ fun <T : IAppInfo> AppListPage(
                 state = lazyListState,
                 padding = CommonDefaults.EmptyPadding
             ) {
+                header?.invoke(this)
                 item(key = "0") {
                     // Works around odd re-order scroll behavior: https://issuetracker.google.com/issues/234223556
                 }
                 appList(
                     listState = listState,
-                    list = appListState?.apps,
+                    list = items,
                     listKey = IAppInfo::uniqueKey,
                     content = listItem
                 )

@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.Rule
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SwipeUp
 import androidx.compose.material.icons.outlined.Terminal
@@ -42,10 +43,12 @@ import fe.linksheet.module.language.LocaleItem
 import fe.linksheet.module.viewmodel.SettingsViewModel
 import fe.linksheet.navigation.AdvancedRoute
 import fe.linksheet.navigation.AppsWhichCanOpenLinksSettingsRoute
+import fe.linksheet.navigation.DomainRulesSettingsRoute
 import fe.linksheet.navigation.DebugRoute
 import fe.linksheet.navigation.LanguageRoute
 import fe.linksheet.navigation.aboutSettingsRoute
 import fe.linksheet.navigation.bottomSheetSettingsRoute
+import fe.linksheet.navigation.domainRulesSettingsRoute
 import fe.linksheet.navigation.browserSettingsRoute
 import fe.linksheet.navigation.devModeRoute
 import fe.linksheet.navigation.generalSettingsRoute
@@ -63,9 +66,17 @@ internal object SettingsRouteData {
         textContent(R.string.verified_link_handlers_subtitle)
     )
 
+    private val domainRulesNavItem = RouteNavItemNew(
+        DomainRulesSettingsRoute,
+        Icons.Outlined.Rule.iconPainter,
+        textContent(R.string.domain_rules_title),
+        textContent(R.string.domain_rules_explainer)
+    )
+
     fun section1(newShizuku: Boolean, scenario: Boolean): List<RouteNavItemNew> {
         return listOfNotNull(
             vlhNavItem,
+            domainRulesNavItem,
             if (newShizuku) ShizukuRoute.NavItem else null,
             if (scenario) ScenarioOverviewRoute.NavItem else null
         )

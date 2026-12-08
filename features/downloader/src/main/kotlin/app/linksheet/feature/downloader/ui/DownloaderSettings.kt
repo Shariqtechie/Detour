@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,18 +25,22 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionState
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
+import fe.android.compose.icon.iconPainter
 import fe.android.compose.text.AnnotatedStringResourceContent.Companion.annotatedStringResource
 import fe.android.compose.text.StringResourceContent.Companion.textContent
 import fe.android.preference.helper.compose.StatePreference
 import fe.composekit.component.ContentType
 import fe.composekit.component.list.item.ContentPosition
+import fe.composekit.component.list.item.default.DefaultTwoLineIconClickableShapeListItem
 import fe.composekit.component.list.item.toEnabledContentSet
 import fe.composekit.component.list.item.type.SliderListItem
 import fe.composekit.component.list.item.type.SwitchListItem
 import fe.composekit.core.AndroidVersion
 import fe.composekit.preference.collectAsStateWithLifecycle
+import fe.composekit.route.Route
 import org.koin.androidx.compose.koinViewModel
 import app.linksheet.compose.R as CommonR
+import app.linksheet.feature.downloader.navigation.DownloaderManagerRoute
 
 private val downloaderModes = listOf(DownloaderMode.Auto, DownloaderMode.Manual)
 
@@ -42,6 +48,7 @@ private val downloaderModes = listOf(DownloaderMode.Auto, DownloaderMode.Manual)
 @Composable
 internal fun DownloaderSettings(
     onBackPressed: () -> Unit,
+    navigate: (Route) -> Unit,
     viewModel: DownloaderSettingsViewModel = koinViewModel(),
 ) {
     val writeExternalStoragePermissionState = downloaderPermissionState()
@@ -103,7 +110,18 @@ internal fun DownloaderSettings(
 
         divider(id = CommonR.string.options)
 
-        group(size = 2) {
+        group(size = 3) {
+            item(key = R.string.downloader_preferred_manager) { padding, shape ->
+                DefaultTwoLineIconClickableShapeListItem(
+                    shape = shape,
+                    padding = padding,
+                    headlineContent = textContent(R.string.downloader_preferred_manager),
+                    supportingContent = textContent(R.string.downloader_preferred_manager_explainer),
+                    icon = Icons.Outlined.DownloadForOffline.iconPainter,
+                    onClick = { navigate(DownloaderManagerRoute) }
+                )
+            }
+
             item(key = R.string.downloader_url_mime_type) { padding, shape ->
                 PreferenceSwitchListItem(
                     enabled = contentSet,

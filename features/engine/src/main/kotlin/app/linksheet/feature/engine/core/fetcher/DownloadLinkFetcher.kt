@@ -24,8 +24,7 @@ class DownloadLinkFetcher(
             }
         }
 
-        val result = downloader.isNonHtmlContentUri(url)
-//        val result = downloader.isNonHtmlContentUri(url, requestTimeout())
+        val result = downloader.checkIsDownloadable(url)
         result.toFetchResult()
     }
 }

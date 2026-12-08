@@ -67,6 +67,8 @@ const val privacySettingsRoute = "privacy_settings_route"
 const val notificationSettingsRoute = "notification_settings_route"
 const val bottomSheetSettingsRoute = "bottom_sheet_settings_route"
 const val hiddenAppsSettingsRoute = "hidden_apps_settings_route"
+const val domainRulesSettingsRoute = "domain_rules_settings_route"
+const val domainRuleAppPickerRoute = "domain_rules_app_picker_route"
 
 @Keep
 @Serializable
@@ -86,6 +88,10 @@ const val devModeRoute = "dev_mode"
 @Keep
 @Serializable
 data object AppsWhichCanOpenLinksSettingsRoute : Route
+
+@Keep
+@Serializable
+data object DomainRulesSettingsRoute : Route
 
 @Keep
 @Serializable

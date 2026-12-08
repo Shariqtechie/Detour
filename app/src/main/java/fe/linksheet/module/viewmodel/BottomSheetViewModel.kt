@@ -7,6 +7,7 @@ import android.app.DownloadManager
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.net.Uri
 import android.os.Bundle
@@ -20,6 +21,9 @@ import app.linksheet.feature.app.core.MetaDataHandler
 import app.linksheet.feature.browser.core.Browser
 import app.linksheet.feature.browser.usecase.PrivateBrowserUseCase
 import app.linksheet.feature.downloader.core.DownloadCheckResult
+import app.linksheet.feature.downloader.core.DownloadManagerActivity
+import app.linksheet.feature.downloader.core.downloadMimeTypeForFileName
+import app.linksheet.feature.downloader.core.pickDownloadActivity
 import app.linksheet.feature.profile.core.ProfileSwitcher
 import app.linksheet.mozilla.components.support.utils.SafeIntent
 import coil3.ImageLoader
@@ -55,6 +59,7 @@ import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import java.io.File
 import java.util.Locale
+import android.widget.Toast
 
 class BottomSheetViewModel(
     val context: Application,
@@ -97,6 +102,7 @@ class BottomSheetViewModel(
     val doubleTapUrl = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.doubleTapUrl)
     val interceptAccidentalTaps = experimentRepository.asViewModelState(Experiments.interceptAccidentalTaps)
     val downloaderEnabled = preferenceRepository.asViewModelState(AppPreferences.downloader.enable)
+    val preferredDownloadManager = preferenceRepository.asViewModelState(AppPreferences.downloader.preferredManager)
     val downloaderMode = preferenceRepository.asViewModelState(AppPreferences.downloader.mode)
     val followRedirectsEnabled = preferenceRepository.asViewModelState(AppPreferences.followRedirects.enable)
     val followRedirectsMode = preferenceRepository.asViewModelState(AppPreferences.followRedirects.mode)
@@ -202,6 +208,12 @@ class BottomSheetViewModel(
     }
 
     fun startDownload(resources: Resources, uri: String, downloadable: DownloadCheckResult.Downloadable) {
+        val preferredManager = preferredDownloadManager.value
+        if (preferredManager != null && tryStartInPreferredManager(uri, preferredManager, downloadable.fileName)) {
+            if (downloadStartedToast()) Toast.makeText(context, R.string.download_started_toast, Toast.LENGTH_LONG).show()
+            return
+        }
+
         val path = "${resources.getString(R.string.app_name)}${File.separator}${downloadable.fileName}"
 
         val request = DownloadManager.Request(uri.toUri())
@@ -210,6 +222,56 @@ class BottomSheetViewModel(
             .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, path)
 
         downloadManager.enqueue(request)
+    }
+
+    /**
+     * Hands a downloadable link to the user's preferred download manager.
+     * Returns false when the app is not installed, cannot handle the link or cannot be started.
+     */
+    private fun tryStartInPreferredManager(uri: String, savedValue: String, fileName: String?): Boolean {
+        val data = uri.toUri()
+        val mimeType = downloadMimeTypeForFileName(fileName)
+
+        val savedComponent = savedValue
+            .takeIf { it.contains('/') }
+            ?.let(ComponentName::unflattenFromString)
+        val packageName = savedComponent?.packageName ?: savedValue
+
+        val queryIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(data, mimeType)
+            `package` = packageName
+        }
+        val candidates = context.packageManager
+            .queryIntentActivities(queryIntent, PackageManager.MATCH_ALL)
+            .filter { it.activityInfo.packageName == packageName }
+        if (candidates.isEmpty()) return false
+
+        val target = savedComponent?.let { component ->
+            candidates.firstOrNull {
+                it.activityInfo.packageName == component.packageName && it.activityInfo.name == component.className
+            }
+        } ?: pickDownloadActivity(
+            candidates.map {
+                DownloadManagerActivity(
+                    packageName = it.activityInfo.packageName,
+                    activityName = it.activityInfo.name,
+                    label = it.loadLabel(context.packageManager).toString(),
+                )
+            }
+        )?.let { picked ->
+            candidates.firstOrNull {
+                it.activityInfo.packageName == picked.packageName && it.activityInfo.name == picked.activityName
+            }
+        } ?: return false
+
+        return runCatching {
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(data, mimeType)
+                component = ComponentName(target.activityInfo.packageName, target.activityInfo.name)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        }.isSuccess
     }
 
     suspend fun makeOpenAppIntent(

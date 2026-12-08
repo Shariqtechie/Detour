@@ -1,21 +1,27 @@
 package fe.linksheet.composable.page.settings.link
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import app.linksheet.compose.list.item.PreferenceDividedSwitchListItem
 import app.linksheet.compose.list.item.PreferenceSwitchListItem
 import app.linksheet.compose.page.SaneScaffoldSettingsPage
 import app.linksheet.feature.clearurls.ui.clearURLsListItem
+import app.linksheet.feature.downloader.navigation.DownloaderRoute
 import app.linksheet.feature.libredirect.navigation.LibRedirectRoute
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import fe.android.compose.icon.iconPainter
 import fe.android.compose.text.AnnotatedStringResourceContent.Companion.annotatedStringResource
 import fe.android.compose.text.StringResourceContent.Companion.textContent
+import fe.composekit.component.list.item.default.DefaultTwoLineIconClickableShapeListItem
 import fe.composekit.route.Route
 import fe.linksheet.R
 import fe.linksheet.module.viewmodel.LinksSettingsViewModel
 import fe.linksheet.navigation.amp2HtmlSettingsRoute
 import fe.linksheet.navigation.followRedirectsSettingsRoute
 import org.koin.androidx.compose.koinViewModel
+import app.linksheet.feature.downloader.R as DownloaderR
 import app.linksheet.feature.libredirect.R as LibRedirectR
 
 @Composable
@@ -29,7 +35,7 @@ fun LinksSettingsRoute(
         headline = stringResource(id = R.string.links),
         onBackPressed = onBackPressed
     ) {
-        group(size = 6) {
+        group(size = 7) {
             clearURLsListItem(statePreference = viewModel.useClearUrls, navigate = navigateNew)
 
             item(key = R.string.fastfoward_rules) { padding, shape ->
@@ -82,6 +88,17 @@ fun LinksSettingsRoute(
                     statePreference = viewModel.resolveEmbeds,
                     headlineContent = textContent(R.string.resolve_embeds),
                     supportingContent = textContent(R.string.resolve_embeds_explainer),
+                )
+            }
+
+            item(key = DownloaderR.string.settings_links_downloader__title_downloader) { padding, shape ->
+                DefaultTwoLineIconClickableShapeListItem(
+                    shape = shape,
+                    padding = padding,
+                    headlineContent = textContent(DownloaderR.string.settings_links_downloader__title_downloader),
+                    supportingContent = annotatedStringResource(DownloaderR.string.enable_downloader_explainer),
+                    icon = Icons.Outlined.DownloadForOffline.iconPainter,
+                    onClick = { navigateNew(DownloaderRoute) }
                 )
             }
         }
