@@ -606,7 +606,8 @@ class AnchoredDraggableState<T>(
 
             //<editor-fold desc="b/331418947">
             if (bypassSnap) {
-                dragTarget = newTarget
+                // Detour patch #690: dragTarget was left set here with nothing to clear it, so isAnimationRunning stayed true and taps were eaten.
+                dragTarget = null
                 return
             }
             //</editor-fold>
