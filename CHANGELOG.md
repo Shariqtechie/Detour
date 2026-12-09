@@ -5,6 +5,13 @@ All notable changes to Detour will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- Link editing: tap the pencil or the URL in the sheet to edit the link in a popup. Works in portrait and landscape.
+- Undo capsule: appears after the share and download capsules when a link was edited or cleaned by ClearURLs. Returns to the original link.
+- New setting "Show undo button" under ClearURLs (only visible when ClearURLs is on).
+- Downloader settings: all items now grey out when the main downloader toggle is off.
+
 ## [0.2.0] - 2026-12-09
 
 - Privacy: log persistence is now disabled by default (logs stay in memory), and Debug settings has a "Delete all stored logs" action to clear existing logs.
