@@ -1,8 +1,7 @@
 name: Build
 
+# Artifact-only builds. Publishing happens in beta.yml (master) and release.yml (tags).
 on:
-  push:
-    branches: [master]
   pull_request:
   workflow_dispatch:
 

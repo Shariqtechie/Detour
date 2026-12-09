@@ -9,9 +9,14 @@ on:
         description: Tag to release (e.g. v0.2.0)
         required: true
         type: string
+      dry_run:
+        description: Build and verify only, do not publish
+        required: false
+        type: boolean
+        default: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: detour-release-${{ github.ref }}
@@ -25,6 +30,7 @@ jobs:
     outputs:
       version_tag: ${{ steps.tag.outputs.version_tag }}
       version_name: ${{ steps.tag.outputs.version_name }}
+      version_code: ${{ steps.tag.outputs.version_code }}
       source_sha: ${{ steps.tag.outputs.source_sha }}
     steps:
       - uses: actions/checkout@v5
@@ -34,6 +40,7 @@ jobs:
         shell: bash
         env:
           INPUT_TAG: ${{ inputs.tag_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
@@ -45,19 +52,40 @@ jobs:
             echo "Invalid tag: $version_tag"; exit 1
           fi
           version_name="${version_tag#v}"
+          IFS=. read -r MA MI PA <<< "$version_name"
+          # stable: versionCode = base(X.Y.Z) * 100000 + 99999
+          version_code=$(( (MA * 10000 + MI * 100 + PA) * 100000 + 99999 ))
+          if (( version_code > 2147483647 )); then
+            echo "versionCode $version_code does not fit in a signed 32-bit int; the major version is too large"
+            exit 1
+          fi
           source_sha="$GITHUB_SHA"
           if git rev-parse --verify --quiet "refs/tags/${version_tag}^{commit}" >/dev/null; then
             source_sha="$(git rev-parse "refs/tags/${version_tag}^{commit}")"
           fi
           # changelog must have a matching section (Keep a Changelog: ## [x.y.z])
-          if ! grep -qE "^##[[:space:]]+\[?${version_name}\]?([[:space:]]|$)" CHANGELOG.md; then
+          if [[ "${DRY_RUN:-false}" == "true" ]]; then
+            echo "dry run: skipping CHANGELOG.md section check"
+          elif ! grep -qE "^##[[:space:]]+\[?${version_name}\]?([[:space:]]|$)" CHANGELOG.md; then
             echo "CHANGELOG.md is missing section for $version_name"; exit 1
           fi
           {
             echo "version_tag=$version_tag"
             echo "version_name=$version_name"
+            echo "version_code=$version_code"
             echo "source_sha=$source_sha"
           } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Release metadata"
+            echo ""
+            echo "| field | value |"
+            echo "| --- | --- |"
+            echo "| tag | \`$version_tag\` |"
+            echo "| versionName | \`$version_name\` |"
+            echo "| versionCode | \`$version_code\` |"
+            echo "| source | \`$source_sha\` |"
+            echo "| dry run | \`${DRY_RUN:-false}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   build:
     name: Build signed release APKs
@@ -66,6 +94,7 @@ jobs:
     timeout-minutes: 60
     env:
       DETOUR_VERSION_NAME: ${{ needs.prepare.outputs.version_name }}
+      DETOUR_VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -88,14 +117,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/keystore"
           echo "$KEYSTORE_FILE_B64" | base64 -d > "$RUNNER_TEMP/keystore/detour-release.jks"
           echo "KEYSTORE_FILE_PATH=$RUNNER_TEMP/keystore/detour-release.jks" >> "$GITHUB_ENV"
-      - name: Compute DETOUR_VERSION_CODE
+      - name: Print version
         shell: bash
-        env:
-          VN: ${{ needs.prepare.outputs.version_name }}
         run: |
           set -euo pipefail
-          IFS=. read -r MA MI PA <<< "$VN"
-          echo "DETOUR_VERSION_CODE=$((MA*10000 + MI*100 + PA))" >> "$GITHUB_ENV"
+          echo "versionName=$DETOUR_VERSION_NAME versionCode=$DETOUR_VERSION_CODE"
       - name: Build release APKs (all ABIs)
         shell: bash
         env:
@@ -128,6 +154,40 @@ jobs:
             src=$(ls "$dir"/Detour-*-foss-${abi}-release*.apk | head -n1)
             cp "$src" "release-assets/detour-${abi}-${VERSION_TAG}.apk"
           done
+      - name: Locate Android SDK build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${ANDROID_HOME:-}" ]]; then
+            echo "ANDROID_HOME is not set"; exit 1
+          fi
+          bt="$(ls -1 "$ANDROID_HOME/build-tools" | sort -V | tail -n1)"
+          if [[ -z "$bt" ]]; then
+            echo "no build-tools installed under $ANDROID_HOME"; exit 1
+          fi
+          echo "AAPT2=$ANDROID_HOME/build-tools/$bt/aapt2" >> "$GITHUB_ENV"
+          echo "APKSIGNER=$ANDROID_HOME/build-tools/$bt/apksigner" >> "$GITHUB_ENV"
+      - name: Verify package, version code and signing certificate
+        shell: bash
+        env:
+          EXPECTED_CODE: ${{ needs.prepare.outputs.version_code }}
+          EXPECTED_PACKAGE: io.github.shariqtechie.detour
+          EXPECTED_CERT_SHA256: 66e0c4e86fa977aba6c3ff521f745874405e230429228b25c6a6ffa0328322c3
+          VERSION_TAG: ${{ needs.prepare.outputs.version_tag }}
+        run: |
+          set -euo pipefail
+          fail=0
+          for abi in arm64-v8a armeabi-v7a x86 x86_64 universal; do
+            apk="release-assets/detour-${abi}-${VERSION_TAG}.apk"
+            pkg="$("$AAPT2" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -n1)"
+            code="$("$AAPT2" dump badging "$apk" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -n1)"
+            cert="$("$APKSIGNER" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n1)"
+            echo "$abi: package=$pkg versionCode=$code cert=$cert"
+            [[ "$pkg" == "$EXPECTED_PACKAGE" ]] || { echo "package mismatch for $abi"; fail=1; }
+            [[ "$code" == "$EXPECTED_CODE" ]] || { echo "versionCode mismatch for $abi (expected $EXPECTED_CODE)"; fail=1; }
+            [[ "$cert" == "$EXPECTED_CERT_SHA256" ]] || { echo "signing certificate mismatch for $abi"; fail=1; }
+          done
+          exit "$fail"
       - name: Upload arm64-v8a APK
         uses: actions/upload-artifact@v6
         with:
@@ -172,6 +232,7 @@ jobs:
   publish:
     name: Publish GitHub release
     needs: [prepare, build]
+    if: ${{ inputs.dry_run != true }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -230,6 +291,7 @@ jobs:
           body_path: release-notes.md
           draft: false
           prerelease: false
+          make_latest: true
           fail_on_unmatched_files: true
           files: |
             release-assets/*.apk
