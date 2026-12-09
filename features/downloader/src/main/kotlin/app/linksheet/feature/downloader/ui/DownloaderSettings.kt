@@ -31,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -154,6 +155,7 @@ internal fun DownloaderSettings(
         group(size = 6) {
             item(key = R.string.downloader_preferred_manager) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(
+                    enabled = enableDownloader,
                     shape = shape,
                     padding = padding,
                     headlineContent = textContent(R.string.downloader_preferred_manager),
@@ -176,7 +178,8 @@ internal fun DownloaderSettings(
 
             item(key = R.string.downloader_chosen_apps_title) { padding, shape ->
                 ChosenAppsItem(
-                    visible = twoStagePicker,
+                    visible = twoStagePicker && enableDownloader,
+                    enabled = enableDownloader,
                     shape = shape,
                     padding = padding,
                     managers = managers,
@@ -228,6 +231,7 @@ internal fun DownloaderSettings(
 @Composable
 private fun ChosenAppsItem(
     visible: Boolean,
+    enabled: Boolean,
     shape: Shape,
     padding: PaddingValues,
     managers: List<ActivityAppInfo>,
@@ -235,6 +239,12 @@ private fun ChosenAppsItem(
     onChosenChange: (String, Boolean) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+
+    // The list folds away when the downloader is turned off
+    LaunchedEffect(enabled) {
+        if (!enabled) expanded = false
+    }
+
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         label = "ChosenAppsArrow",
@@ -247,9 +257,10 @@ private fun ChosenAppsItem(
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             ClickableShapeListItem(
+                enabled = enabled,
                 shape = shape,
                 padding = padding,
-                onClick = { expanded = !expanded },
+                onClick = { if (enabled) expanded = !expanded },
                 role = Role.Button,
                 headlineContent = textContent(R.string.downloader_chosen_apps_title),
                 supportingContent = text(
@@ -273,7 +284,7 @@ private fun ChosenAppsItem(
             )
 
             AnimatedVisibility(
-                visible = expanded,
+                visible = expanded && enabled,
                 enter = expandVertically(
                     animationSpec = spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow),
                     expandFrom = Alignment.Top,

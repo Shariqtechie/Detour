@@ -8,6 +8,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import app.linksheet.compose.list.item.PreferenceDividedSwitchListItem
 import app.linksheet.compose.list.item.PreferenceSwitchListItem
@@ -20,6 +21,7 @@ import fe.android.compose.icon.iconPainter
 import fe.android.compose.text.AnnotatedStringResourceContent.Companion.annotatedStringResource
 import fe.android.compose.text.StringResourceContent.Companion.textContent
 import fe.composekit.component.list.item.default.DefaultTwoLineIconClickableShapeListItem
+import fe.composekit.preference.collectAsStateWithLifecycle
 import fe.composekit.route.Route
 import fe.linksheet.R
 import fe.linksheet.module.viewmodel.LinksSettingsViewModel
@@ -36,6 +38,8 @@ fun LinksSettingsRoute(
     navigateNew: (Route) -> Unit,
     viewModel: LinksSettingsViewModel = koinViewModel()
 ) {
+    val useClearUrls by viewModel.useClearUrls.collectAsStateWithLifecycle()
+
     SaneScaffoldSettingsPage(
         headline = stringResource(id = R.string.links),
         onBackPressed = onBackPressed
@@ -45,7 +49,7 @@ fun LinksSettingsRoute(
 
             item(key = R.string.show_undo_button) { padding, shape ->
                 AnimatedVisibility(
-                    visible = viewModel.useClearUrls.value,
+                    visible = useClearUrls,
                     enter = expandVertically() + fadeIn(),
                     exit = shrinkVertically() + fadeOut(),
                 ) {
