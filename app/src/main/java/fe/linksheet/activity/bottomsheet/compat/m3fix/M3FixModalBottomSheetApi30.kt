@@ -5,7 +5,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +41,6 @@ internal fun M3FixModalBottomSheetApi30(
     hide: () -> Unit,
     sheetContent: @Composable (Modifier) -> Unit = {},
 ) {
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val targetWidth = BottomSheetDefaults.SheetMaxWidth
     ModalBottomSheet(
         modifier = modifier.debugBorder(debug, 1.dp, Color.Cyan),
@@ -56,12 +58,11 @@ internal fun M3FixModalBottomSheetApi30(
         onDismissRequest = hide
     ) {
 //        sheetContent(contentModifier)
-        if (landscape) {
+        // Keep the sheet content above the navigation bar and, while the keyboard is open, above the
+        // keyboard, so the url field and its buttons stay on screen
+        val bottomInsets = WindowInsets.navigationBars.union(WindowInsets.ime)
+        Box(modifier = Modifier.windowInsetsPadding(bottomInsets)) {
             sheetContent(contentModifier)
-        } else {
-            Box(modifier = Modifier.navigationBarsPadding()) {
-                sheetContent(contentModifier)
-            }
         }
     }
 }

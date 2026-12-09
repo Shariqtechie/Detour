@@ -1,6 +1,7 @@
 package fe.linksheet.activity.bottomsheet.content.success.url
 
 import android.content.ClipboardManager
+import androidx.activity.compose.BackHandler
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -343,6 +344,16 @@ private fun UrlEditRow(
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
 
+    fun close(action: () -> Unit) {
+        keyboard?.hide()
+        action()
+    }
+
+    // Back closes edit mode first, it does not close the sheet
+    BackHandler(enabled = true) {
+        close(onCancel)
+    }
+
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
         keyboard?.show()
@@ -358,7 +369,10 @@ private fun UrlEditRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester),
-            singleLine = true,
+            label = { Text(stringResource(R.string.edit_url)) },
+            // The whole url wraps; a very long one scrolls inside the field instead of growing
+            minLines = 1,
+            maxLines = 8,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         )
 
@@ -368,7 +382,7 @@ private fun UrlEditRow(
         ) {
             OutlinedButton(
                 modifier = Modifier.weight(1f),
-                onClick = onCancel
+                onClick = { close(onCancel) }
             ) {
                 Text(stringResource(R.string.generic__button_text_cancel))
             }
@@ -376,7 +390,7 @@ private fun UrlEditRow(
             Button(
                 modifier = Modifier.weight(1f),
                 enabled = doneEnabled,
-                onClick = onDone
+                onClick = { close(onDone) }
             ) {
                 Text(stringResource(R.string.generic__button_text_done))
             }
