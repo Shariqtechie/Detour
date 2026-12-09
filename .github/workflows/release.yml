@@ -27,7 +27,7 @@ jobs:
       version_name: ${{ steps.tag.outputs.version_name }}
       source_sha: ${{ steps.tag.outputs.source_sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - id: tag
@@ -67,11 +67,11 @@ jobs:
     env:
       DETOUR_VERSION_NAME: ${{ needs.prepare.outputs.version_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.prepare.outputs.source_sha }}
           fetch-depth: 0
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -129,7 +129,7 @@ jobs:
             cp "$src" "release-assets/detour-${abi}-${VERSION_TAG}.apk"
           done
       - name: Upload arm64-v8a APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: detour-arm64-v8a-${{ needs.prepare.outputs.version_tag }}
           path: release-assets/detour-arm64-v8a-${{ needs.prepare.outputs.version_tag }}.apk
@@ -137,7 +137,7 @@ jobs:
           retention-days: 7
           compression-level: 0
       - name: Upload armeabi-v7a APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: detour-armeabi-v7a-${{ needs.prepare.outputs.version_tag }}
           path: release-assets/detour-armeabi-v7a-${{ needs.prepare.outputs.version_tag }}.apk
@@ -145,7 +145,7 @@ jobs:
           retention-days: 7
           compression-level: 0
       - name: Upload x86 APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: detour-x86-${{ needs.prepare.outputs.version_tag }}
           path: release-assets/detour-x86-${{ needs.prepare.outputs.version_tag }}.apk
@@ -153,7 +153,7 @@ jobs:
           retention-days: 7
           compression-level: 0
       - name: Upload x86_64 APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: detour-x86_64-${{ needs.prepare.outputs.version_tag }}
           path: release-assets/detour-x86_64-${{ needs.prepare.outputs.version_tag }}.apk
@@ -161,7 +161,7 @@ jobs:
           retention-days: 7
           compression-level: 0
       - name: Upload universal APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: detour-universal-${{ needs.prepare.outputs.version_tag }}
           path: release-assets/detour-universal-${{ needs.prepare.outputs.version_tag }}.apk
@@ -180,10 +180,10 @@ jobs:
       VERSION_TAG: ${{ needs.prepare.outputs.version_tag }}
       VERSION_NAME: ${{ needs.prepare.outputs.version_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ needs.prepare.outputs.source_sha }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: detour-*
           path: release-assets
@@ -222,7 +222,7 @@ jobs:
           PY
           cat checksums.txt >> release-notes.md
           printf '%s\n' '```' >> release-notes.md
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.prepare.outputs.version_tag }}
           target_commitish: ${{ needs.prepare.outputs.source_sha }}
