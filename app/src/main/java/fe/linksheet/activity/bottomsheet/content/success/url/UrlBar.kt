@@ -195,7 +195,7 @@ fun UrlBar(
                 },
                 onDone = {
                     editing = false
-                    onEditUrl(trimmedDraft)
+                    if (trimmedDraft != uri) onEditUrl(trimmedDraft)
                 },
             )
         } else {
@@ -211,14 +211,20 @@ fun UrlBar(
             )
         }
 
-        if (urlTools.cleaned && !editing) {
+        if (urlTools.showUndo && !editing) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 AssistChip(
                     onClick = onUndoClean,
-                    label = { Text(stringResource(R.string.url_cleaned)) },
+                    label = {
+                        Text(
+                            stringResource(
+                                if (urlTools.edited) R.string.url_edited else R.string.url_cleaned
+                            )
+                        )
+                    },
                     trailingIcon = { Text(stringResource(R.string.undo)) },
                     leadingIcon = {
                         Icon(

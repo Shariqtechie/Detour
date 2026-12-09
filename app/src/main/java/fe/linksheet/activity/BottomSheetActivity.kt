@@ -70,6 +70,12 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
     // The intent the sheet was opened with; undo and link editing go back to it
     private var originalIntent: Intent? = null
 
+    // The url the sheet was opened with, before ClearURLs. Never persisted.
+    private var openedUrl: String? = null
+
+    // The url the user typed in the sheet, or null when the link was not edited. Never persisted.
+    private var editedUrl: String? = null
+
     private val launcher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         Log.d(BottomSheetActivity::class.simpleName, "Received result for $result")
         // Apps may "refuse" to handle an intent and return back to LinkSheet instantly
@@ -141,6 +147,12 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
         val resolveResult by viewModel.resolveResultFlow.collectAsStateWithLifecycle()
         val currentIntent by viewModel.intentFlow.collectAsStateWithLifecycle()
         val urlTools by viewModel.urlTools.collectAsStateWithLifecycle()
+        val useClearUrls by viewModel.useClearUrls.collectAsStateWithLifecycle()
+        val showUndoButtonPref by viewModel.showUndoButton.collectAsStateWithLifecycle()
+
+        LaunchedEffect(resolveResult, useClearUrls, showUndoButtonPref) {
+            updateUrlTools(resolveResult, useClearUrls, showUndoButtonPref)
+        }
 
         val coroutineScope = rememberCoroutineScope()
         val sheetState = rememberM3FixModalBottomSheetState()
@@ -236,7 +248,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                     interaction = interaction,
                     controller = controller,
                     urlTools = urlTools,
-                    onUndoClean = { undoUrlCleaning() },
+                    onUndoClean = { undoUrlTools() },
                     onEditUrl = { url -> editUrl(url) }
                 )
             }
@@ -518,7 +530,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
     }
 
     fun setInitialIntent(intent: Intent) {
-        originalIntent = Intent(intent)
+        rememberOpenedIntent(intent)
         viewModel.tryEmitIntent(intent, null)
 
         resolveIntent(intent)
@@ -528,26 +540,71 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
         super.onNewIntent(intent)
         logger.debug("onNewIntent: $intent")
 
-        originalIntent = Intent(intent)
+        rememberOpenedIntent(intent)
         viewModel.tryEmitIntent(null, intent)
 
         resolveIntent(intent)
     }
 
-    private fun resolveIntent(intent: Intent) {
-        val options = ResolveOptions(referrer, viewModel.getMetaData(this))
-        viewModel.resolveAsync(intent.toSafeIntent(), options)
+    /** Keeps the intent and the url the sheet was opened with, so undo can always go back to them. */
+    private fun rememberOpenedIntent(intent: Intent) {
+        originalIntent = Intent(intent)
+        openedUrl = intent.data?.toString()
+        editedUrl = null
     }
 
-    private fun undoUrlCleaning() {
+    /**
+     * Resolves [intent]. With [skipClearUrls] the resolver keeps the url as it is, which is what undo
+     * and link editing need: the user asked for exactly this url.
+     */
+    private fun resolveIntent(intent: Intent, skipClearUrls: Boolean = false) {
+        val outgoingIntent = if (skipClearUrls) {
+            Intent(intent).apply {
+                putExtra(ImprovedIntentResolver.IntentKeySkipClearUrls, true)
+            }
+        } else {
+            intent
+        }
+
+        val options = ResolveOptions(referrer, viewModel.getMetaData(this))
+        viewModel.resolveAsync(outgoingIntent.toSafeIntent(), options)
+    }
+
+    /** Goes back to the url the sheet was opened with, before ClearURLs and before any edit. */
+    private fun undoUrlTools() {
         val source = originalIntent ?: return
-        resolveIntent(source)
+        editedUrl = null
+        resolveIntent(source, skipClearUrls = true)
     }
 
     private fun editUrl(url: String) {
         val source = originalIntent ?: return
+        if (url == openedUrl) return
+
+        editedUrl = url
         val editedIntent = Intent(source).apply { data = url.toUri() }
-        resolveIntent(editedIntent)
+        resolveIntent(editedIntent, skipClearUrls = true)
+    }
+
+    /**
+     * The undo chip shows for a ClearURLs change when "Show undo button" is on, and always for an
+     * edited url. Both go back to the url the sheet was opened with.
+     */
+    private fun updateUrlTools(state: BottomSheetState, clearUrlsEnabled: Boolean, showUndoButton: Boolean) {
+        val shownUrl = (state as? BottomSheetState.Default)?.result?.uri?.toString()
+        val edited = editedUrl != null
+        val cleaned = clearUrlsEnabled &&
+                openedUrl != null &&
+                shownUrl != null &&
+                shownUrl != openedUrl
+
+        viewModel.setUrlTools(
+            UrlTools(
+                cleaned = cleaned,
+                edited = edited,
+                showUndo = edited || (cleaned && showUndoButton),
+            )
+        )
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

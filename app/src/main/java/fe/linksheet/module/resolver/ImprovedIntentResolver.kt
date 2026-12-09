@@ -157,7 +157,7 @@ class ImprovedIntentResolver(
         val browsers = packageIntentHandler.findHttpBrowsable(null)
 
         val resolveEmbeds = settings.resolveEmbeds()
-        val useClearUrls = settings.useClearUrls()
+        val useClearUrls = settings.useClearUrls() && !intent.getBooleanExtra(IntentKeySkipClearUrls, false)
         val clearUrlsSkipUnchanged = settings.clearUrlsSkipUnchanged()
         val useFastForwardRules = settings.useFastForwardRules()
 
@@ -523,6 +523,7 @@ class ImprovedIntentResolver(
 
         const val IntentKeyDownloader = "downloader"
         const val IntentKeyResolveRedirects = "resolve_redirects"
+        const val IntentKeySkipClearUrls = "skip_clear_urls"
 
         internal fun shouldRunDownloader(
             enabled: Boolean,

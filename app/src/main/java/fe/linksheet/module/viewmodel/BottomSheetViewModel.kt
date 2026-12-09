@@ -111,6 +111,8 @@ class BottomSheetViewModel(
     val twoStageDownloaderPicker = preferenceRepository.asViewModelState(AppPreferences.downloader.twoStagePicker)
     val chosenDownloaders = preferenceRepository.asViewModelState(AppPreferences.downloader.chosenDownloaders)
     val followRedirectsEnabled = preferenceRepository.asViewModelState(AppPreferences.followRedirects.enable)
+    val useClearUrls = preferenceRepository.asViewModelState(AppPreferences.useClearUrls)
+    val showUndoButton = preferenceRepository.asViewModelState(AppPreferences.showUndoButton)
     val followRedirectsMode = preferenceRepository.asViewModelState(AppPreferences.followRedirects.mode)
     val noBottomSheetStateSave = experimentRepository.asViewModelState(Experiments.noBottomSheetStateSave)
     val appListSelectedIdx = mutableIntStateOf(-1)
@@ -522,13 +524,16 @@ class BottomSheetViewModel(
 // Need to wrap resolver results since Default needs private browsing state infos which are not a resolver concern
 // TODO: Clean this up by not embedding result and instead copying props of each IntentResolveState?
 /**
- * The url shown in the sheet together with the url the sheet was opened with.
- * [cleaned] is true while the current url is a tracking-cleaned version of [originalUrl].
+ * State of the undo chip under the url in the sheet. Never persisted: it only lives while the sheet
+ * is open.
+ *
+ * [cleaned] means ClearURLs changed the url the sheet was opened with, [edited] means the url was
+ * changed in the sheet, and [showUndo] tells the url bar to show the chip.
  */
 data class UrlTools(
-    val originalUrl: String? = null,
-    val currentUrl: String? = null,
     val cleaned: Boolean = false,
+    val edited: Boolean = false,
+    val showUndo: Boolean = false,
 )
 
 sealed interface BottomSheetState {

@@ -42,6 +42,9 @@
     <string name="browser_status">Browser status</string>
     <string name="app_browsers">Apps &amp; Browsers</string>
     <string name="url_cleaned">Cleaned</string>
+    <string name="url_edited">Edited</string>
+    <string name="show_undo_button">Show undo button</string>
+    <string name="show_undo_button_summary">Show a chip under the link that goes back to the original URL</string>
     <string name="undo">Undo</string>
     <string name="edit_url">Edit URL</string>
     <string name="generic__button_text_cancel">Cancel</string>

@@ -10,6 +10,7 @@ class LinksSettingsViewModel(
     preferenceRepository: AppPreferenceRepository
 ) : BaseViewModel(preferenceRepository) {
     val useClearUrls = preferenceRepository.asViewModelState(AppPreferences.useClearUrls)
+    val showUndoButton = preferenceRepository.asViewModelState(AppPreferences.showUndoButton)
     val useFastForwardRules = preferenceRepository.asViewModelState(AppPreferences.useFastForwardRules)
     val enableLibRedirect = preferenceRepository.asViewModelState(AppPreferences.libRedirect.enable)
     val followRedirects = preferenceRepository.asViewModelState(AppPreferences.followRedirects.enable)

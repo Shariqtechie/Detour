@@ -1,5 +1,10 @@
 package fe.linksheet.composable.page.settings.link
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.runtime.Composable
@@ -35,8 +40,24 @@ fun LinksSettingsRoute(
         headline = stringResource(id = R.string.links),
         onBackPressed = onBackPressed
     ) {
-        group(size = 7) {
+        group(size = 8) {
             clearURLsListItem(statePreference = viewModel.useClearUrls, navigate = navigateNew)
+
+            item(key = R.string.show_undo_button) { padding, shape ->
+                AnimatedVisibility(
+                    visible = viewModel.useClearUrls.value,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut(),
+                ) {
+                    PreferenceSwitchListItem(
+                        shape = shape,
+                        padding = padding,
+                        statePreference = viewModel.showUndoButton,
+                        headlineContent = textContent(R.string.show_undo_button),
+                        supportingContent = textContent(R.string.show_undo_button_summary),
+                    )
+                }
+            }
 
             item(key = R.string.fastfoward_rules) { padding, shape ->
                 PreferenceSwitchListItem(
