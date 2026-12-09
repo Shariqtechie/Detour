@@ -25,7 +25,7 @@ fun BrowserSettingsRoute(
     viewModel: BrowserSettingsViewModel = koinViewModel(),
 ) {
     SaneScaffoldSettingsPage(headline = stringResource(id = R.string.app_browsers), onBackPressed = onBackPressed) {
-        group(size = 4) {
+        group(size = 3) {
             item(key = R.string.browser_mode) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(
                     headlineContent = textContent(R.string.browser_mode),
@@ -45,16 +45,6 @@ fun BrowserSettingsRoute(
                     shape = shape,
                     padding = padding,
                     onClick = { navigate(inAppBrowserSettingsRoute) }
-                )
-            }
-
-            item(key = R.string.clean_tracking_parameters) { padding, shape ->
-                PreferenceSwitchListItem(
-                    shape = shape,
-                    padding = padding,
-                    statePreference = viewModel.cleanTrackingParams,
-                    headlineContent = textContent(R.string.clean_tracking_parameters),
-                    supportingContent = textContent(R.string.clean_tracking_parameters_summary),
                 )
             }
 

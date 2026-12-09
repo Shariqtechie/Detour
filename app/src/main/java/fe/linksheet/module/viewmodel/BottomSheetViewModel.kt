@@ -112,7 +112,6 @@ class BottomSheetViewModel(
     val chosenDownloaders = preferenceRepository.asViewModelState(AppPreferences.downloader.chosenDownloaders)
     val followRedirectsEnabled = preferenceRepository.asViewModelState(AppPreferences.followRedirects.enable)
     val followRedirectsMode = preferenceRepository.asViewModelState(AppPreferences.followRedirects.mode)
-    val cleanTrackingParams = preferenceRepository.asViewModelState(AppPreferences.cleanTrackingParams)
     val noBottomSheetStateSave = experimentRepository.asViewModelState(Experiments.noBottomSheetStateSave)
     val appListSelectedIdx = mutableIntStateOf(-1)
     val events = intentResolver.events

@@ -14,7 +14,6 @@ class BrowserSettingsViewModel(
     private val preferenceRepository: AppPreferenceRepository,
 ) : ViewModel() {
     val hideFromBrowserChooser = preferenceRepository.asViewModelState(AppPreferences.hideFromBrowserChooser)
-    val cleanTrackingParams = preferenceRepository.asViewModelState(AppPreferences.cleanTrackingParams)
 
     init {
         viewModelScope.launch {

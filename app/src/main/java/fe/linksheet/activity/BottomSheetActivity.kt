@@ -44,7 +44,6 @@ import fe.linksheet.module.resolver.*
 import fe.linksheet.module.resolver.util.LaunchIntent
 import fe.linksheet.module.resolver.util.LaunchOtherProfileIntent
 import fe.linksheet.module.resolver.util.Launchable
-import fe.linksheet.module.resolver.urlcleaner.cleanUrl
 import fe.linksheet.module.viewmodel.BottomSheetState
 import fe.linksheet.module.viewmodel.BottomSheetViewModel
 import fe.linksheet.module.viewmodel.UrlTools
@@ -522,7 +521,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
         originalIntent = Intent(intent)
         viewModel.tryEmitIntent(intent, null)
 
-        resolveIntent(intent, originalUrl = intent.data?.toString(), clean = true)
+        resolveIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -532,49 +531,23 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
         originalIntent = Intent(intent)
         viewModel.tryEmitIntent(null, intent)
 
-        resolveIntent(intent, originalUrl = intent.data?.toString(), clean = true)
+        resolveIntent(intent)
     }
 
-    /**
-     * Resolves [intent], optionally stripping tracking parameters first. The url the sheet was
-     * opened with is remembered so that undo and the "Cleaned" chip always go back to it.
-     */
-    private fun resolveIntent(intent: Intent, originalUrl: String?, clean: Boolean) {
-        val rawUrl = intent.data?.toString()
-        var outgoingIntent = intent
-        var cleaned = false
-
-        if (clean && rawUrl != null && viewModel.cleanTrackingParams.value) {
-            val strippedUrl = cleanUrl(rawUrl)
-            if (strippedUrl != rawUrl) {
-                outgoingIntent = Intent(intent).apply { data = strippedUrl.toUri() }
-                cleaned = true
-            }
-        }
-
-        if (originalUrl != null) {
-            viewModel.setUrlTools(
-                UrlTools(
-                    originalUrl = originalUrl,
-                    currentUrl = outgoingIntent.data?.toString(),
-                    cleaned = cleaned
-                )
-            )
-        }
-
+    private fun resolveIntent(intent: Intent) {
         val options = ResolveOptions(referrer, viewModel.getMetaData(this))
-        viewModel.resolveAsync(outgoingIntent.toSafeIntent(), options)
+        viewModel.resolveAsync(intent.toSafeIntent(), options)
     }
 
     private fun undoUrlCleaning() {
         val source = originalIntent ?: return
-        resolveIntent(source, originalUrl = source.data?.toString(), clean = false)
+        resolveIntent(source)
     }
 
     private fun editUrl(url: String) {
         val source = originalIntent ?: return
         val editedIntent = Intent(source).apply { data = url.toUri() }
-        resolveIntent(editedIntent, originalUrl = source.data?.toString(), clean = false)
+        resolveIntent(editedIntent)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

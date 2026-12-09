@@ -41,8 +41,6 @@
     <string name="set_as_browser_done">Detour has been set as default browser!</string>
     <string name="browser_status">Browser status</string>
     <string name="app_browsers">Apps &amp; Browsers</string>
-    <string name="clean_tracking_parameters">Clean tracking parameters</string>
-    <string name="clean_tracking_parameters_summary">Remove tracking junk like utm_ and fbclid from links</string>
     <string name="url_cleaned">Cleaned</string>
     <string name="undo">Undo</string>
     <string name="edit_url">Edit URL</string>

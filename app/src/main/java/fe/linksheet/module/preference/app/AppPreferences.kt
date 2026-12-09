@@ -38,7 +38,6 @@ object AppPreferences : LinkSheetPreferenceDefinition(
     val alwaysShowPackageName = boolean("always_show_package_name")
     val useClearUrls = boolean("use_clear_urls")
     val useFastForwardRules = boolean("fast_forward_rules")
-    val cleanTrackingParams = boolean("clean_tracking_params", true)
     val requestTimeout = int("follow_redirects_timeout", 15)
 
     @SensitivePreference
