@@ -177,11 +177,18 @@ jobs:
         run: |
           set -euo pipefail
           fail=0
+          echo "apksigner $( "$APKSIGNER" --version )"
           for abi in arm64-v8a armeabi-v7a x86 x86_64 universal; do
             apk="release-assets/detour-${abi}-${VERSION_TAG}.apk"
-            pkg="$("$AAPT2" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -n1)"
-            code="$("$AAPT2" dump badging "$apk" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -n1)"
-            cert="$("$APKSIGNER" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n1)"
+            badging="$("$AAPT2" dump badging "$apk")"
+            pkg="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$badging" | sed -n '1p')"
+            code="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<< "$badging" | sed -n '1p')"
+            certs="$("$APKSIGNER" verify --print-certs "$apk" 2>&1 | tr -d '\r')"
+            cert="$(sed -n 's/.*certificate SHA-256 digest: *//p' <<< "$certs" | sed -n '1p' | tr -d ' ')"
+            if [[ -z "$cert" ]]; then
+              echo "could not read the signing certificate for $abi; apksigner said:"
+              printf '%s\n' "$certs"
+            fi
             echo "$abi: package=$pkg versionCode=$code cert=$cert"
             [[ "$pkg" == "$EXPECTED_PACKAGE" ]] || { echo "package mismatch for $abi"; fail=1; }
             [[ "$code" == "$EXPECTED_CODE" ]] || { echo "versionCode mismatch for $abi (expected $EXPECTED_CODE)"; fail=1; }
