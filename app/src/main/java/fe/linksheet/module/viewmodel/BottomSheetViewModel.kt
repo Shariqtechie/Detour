@@ -23,7 +23,6 @@ import app.linksheet.feature.browser.usecase.PrivateBrowserUseCase
 import app.linksheet.feature.downloader.core.DownloadCheckResult
 import app.linksheet.feature.downloader.core.DownloadManagerActivity
 import app.linksheet.feature.downloader.core.DownloadManagerDiscovery
-import app.linksheet.feature.downloader.core.DownloaderPickerMode
 import app.linksheet.feature.downloader.core.decodePackageSet
 import app.linksheet.feature.downloader.core.downloadMimeTypeForFileName
 import app.linksheet.feature.downloader.core.pickDownloadActivity
@@ -110,9 +109,7 @@ class BottomSheetViewModel(
     val preferredDownloadManager = preferenceRepository.asViewModelState(AppPreferences.downloader.preferredManager)
     val downloaderMode = preferenceRepository.asViewModelState(AppPreferences.downloader.mode)
     val twoStageDownloaderPicker = preferenceRepository.asViewModelState(AppPreferences.downloader.twoStagePicker)
-    val downloaderPickerMode = preferenceRepository.asViewModelState(AppPreferences.downloader.pickerMode)
     val chosenDownloaders = preferenceRepository.asViewModelState(AppPreferences.downloader.chosenDownloaders)
-    val defaultDownloaderPackage = preferenceRepository.asViewModelState(AppPreferences.downloader.defaultDownloaderPackage)
     val followRedirectsEnabled = preferenceRepository.asViewModelState(AppPreferences.followRedirects.enable)
     val followRedirectsMode = preferenceRepository.asViewModelState(AppPreferences.followRedirects.mode)
     val noBottomSheetStateSave = experimentRepository.asViewModelState(Experiments.noBottomSheetStateSave)
@@ -257,36 +254,20 @@ class BottomSheetViewModel(
     }
 
     /**
-     * Applies the configured downloader picker mode before swapping the sheet content.
+     * Swaps the current sheet content for the download manager picker, reusing the list which was
+     * precomputed while the link was being resolved so the transition is instant.
      *
-     * Returns true when a manager was launched directly (always-use-one mode) and the picker was
-     * skipped. Returns false when the picker is shown.
+     * When at least one downloader is ticked in settings the picker is limited to those apps. If
+     * none of the ticked apps are installed the full list is shown instead, so it is never empty.
      */
-    fun showDownloadPicker(
-        resources: Resources,
-        uri: String,
-        downloadable: DownloadCheckResult.Downloadable,
-    ): Boolean {
-        val current = _resolveResultFlow.value as? BottomSheetState.Default ?: return false
+    fun showDownloadPicker(uri: String, downloadable: DownloadCheckResult.Downloadable) {
+        val current = _resolveResultFlow.value as? BottomSheetState.Default ?: return
         val detected = current.downloadManagers
-
-        val managers = when (downloaderPickerMode.value) {
-            is DownloaderPickerMode.AskAll -> detected
-            is DownloaderPickerMode.ChosenOnly -> {
-                val chosen = decodePackageSet(chosenDownloaders.value)
-                detected.filter { it.packageName in chosen }.ifEmpty { detected }
-            }
-            is DownloaderPickerMode.AlwaysOne -> {
-                val defaultPackage = defaultDownloaderPackage.value
-                val manager = detected.firstOrNull {
-                    it.packageName == defaultPackage || it.flatComponentName == defaultPackage
-                }
-                if (manager != null) {
-                    startDownload(resources, uri, downloadable, manager)
-                    return true
-                }
-                detected
-            }
+        val chosen = decodePackageSet(chosenDownloaders.value)
+        val managers = if (chosen.isEmpty()) {
+            detected
+        } else {
+            detected.filter { it.packageName in chosen }.ifEmpty { detected }
         }
 
         _resolveResultFlow.value = BottomSheetState.DownloadPicker(
@@ -296,16 +277,6 @@ class BottomSheetViewModel(
             downloadable = downloadable,
             managers = managers,
         )
-        return false
-    }
-
-    /**
-     * Persists the manager picked with "Remember my choice" and switches the picker to the
-     * always-use-one mode.
-     */
-    fun rememberDownloadManager(manager: ActivityAppInfo) {
-        defaultDownloaderPackage(manager.packageName)
-        downloaderPickerMode(DownloaderPickerMode.AlwaysOne)
     }
 
     /**
