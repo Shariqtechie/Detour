@@ -9,11 +9,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.DoubleArrow
 import androidx.compose.material.icons.rounded.Search
@@ -21,9 +21,15 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ElevatedAssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
@@ -43,6 +49,7 @@ import fe.linksheet.R
 import fe.linksheet.activity.TextEditorActivity
 import fe.linksheet.activity.bottomsheet.*
 import fe.linksheet.module.resolver.IntentResolveResult
+import fe.linksheet.module.viewmodel.UrlTools
 import fe.linksheet.util.intent.StandardIntents
 import me.saket.unfurl.UnfurlResult
 import app.linksheet.feature.downloader.R as DownloaderR
@@ -60,6 +67,9 @@ fun UrlBarWrapper(
     enableManualDownload: Boolean,
     controller: BottomSheetStateController,
     profiles: List<CrossProfile>?,
+    urlTools: UrlTools = UrlTools(),
+    onUndoClean: () -> Unit = {},
+    onEditUrl: (String) -> Unit = {},
 ) {
     val uriString = result.uri.toString()
     val context = LocalContext.current
@@ -114,7 +124,10 @@ fun UrlBarWrapper(
             if (result.app != null) {
                 controller.dispatch(PreferredAppChoiceButtonInteraction(result.app, ClickModifier.None, result.intent))
             }
-        }
+        },
+        urlTools = urlTools,
+        onUndoClean = onUndoClean,
+        onEditUrl = onEditUrl,
     )
 }
 
@@ -142,7 +155,24 @@ fun UrlBar(
     manualRedirect: ((String) -> Unit)? = null,
     manualDownload: ((String) -> Unit)? = null,
     onDoubleClick: (() -> Unit)? = null,
+    urlTools: UrlTools = UrlTools(),
+    onUndoClean: () -> Unit = {},
+    onEditUrl: (String) -> Unit = {},
 ) {
+    // The url is edited in a popup of its own, so the sheet never has to move for the keyboard
+    var editOpen by remember { mutableStateOf(false) }
+
+    if (editOpen) {
+        UrlEditDialog(
+            url = uri,
+            onDismiss = { editOpen = false },
+            onApply = { editedUrl ->
+                editOpen = false
+                onEditUrl(editedUrl)
+            },
+        )
+    }
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -151,7 +181,8 @@ fun UrlBar(
             uri = uri,
             imageLoader = imageLoader,
             unfurlResult = unfurlResult,
-            onDoubleClick = onDoubleClick
+            onDoubleClick = onDoubleClick,
+            onEdit = { editOpen = true },
         )
 
         LazyRow(
@@ -174,18 +205,6 @@ fun UrlBar(
                 )
             }
 
-            if (false) {
-                item {
-                    UrlActionButton(
-                        text = textContent(R.string.generic__text_edit),
-                        icon = Icons.Outlined.Edit.iconPainter,
-                        onClick = {
-                            editUri(uri)
-                        }
-                    )
-                }
-            }
-
             if (downloadable?.isDownloadable() == true) {
                 item {
                     UrlActionButton(
@@ -200,6 +219,17 @@ fun UrlBar(
                         text = textContent(DownloaderR.string.action_downloader__try_to_download),
                         icon = Icons.Rounded.Search.iconPainter,
                         onClick = { manualDownload(uri) }
+                    )
+                }
+            }
+
+            // Sits right after the share and download buttons, in the same style
+            if (urlTools.showUndo) {
+                item {
+                    UrlActionButton(
+                        text = textContent(R.string.undo),
+                        icon = Icons.AutoMirrored.Filled.Undo.iconPainter,
+                        onClick = onUndoClean
                     )
                 }
             }

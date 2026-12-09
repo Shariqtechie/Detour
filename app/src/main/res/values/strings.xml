@@ -41,6 +41,12 @@
     <string name="set_as_browser_done">Detour has been set as default browser!</string>
     <string name="browser_status">Browser status</string>
     <string name="app_browsers">Apps &amp; Browsers</string>
+    <string name="show_undo_button">Show undo button</string>
+    <string name="show_undo_button_summary">Show a chip under the link that goes back to the original URL</string>
+    <string name="undo">Undo</string>
+    <string name="edit_url">Edit URL</string>
+    <string name="edit_link">Edit link</string>
+    <string name="generic__button_text_cancel">Cancel</string>
     <string name="hide_from_browser_chooser">Hide from browser chooser</string>
     <string name="hide_from_browser_chooser_explainer">Don\'t enable while Detour is your default browser.</string>
     <string name="bottom_sheet">Bottom sheet</string>
