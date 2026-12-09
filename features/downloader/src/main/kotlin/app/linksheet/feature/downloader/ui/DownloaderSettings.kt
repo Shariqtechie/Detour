@@ -2,27 +2,40 @@ package app.linksheet.feature.downloader.ui
 
 import android.Manifest
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Shape
@@ -47,7 +60,6 @@ import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import fe.android.compose.icon.iconPainter
 import fe.android.compose.text.AnnotatedStringResourceContent.Companion.annotatedStringResource
-import fe.android.compose.text.ComposableTextContent.Companion.content
 import fe.android.compose.text.DefaultContent.Companion.text
 import fe.android.compose.text.StringResourceContent.Companion.textContent
 import fe.android.preference.helper.compose.StatePreference
@@ -56,10 +68,8 @@ import fe.composekit.component.list.column.shape.ClickableShapeListItem
 import fe.composekit.component.list.item.ContentPosition
 import fe.composekit.component.list.item.default.DefaultTwoLineIconClickableShapeListItem
 import fe.composekit.component.list.item.toEnabledContentSet
-import fe.composekit.component.list.item.type.CheckboxListItem
 import fe.composekit.component.list.item.type.SliderListItem
 import fe.composekit.component.list.item.type.SwitchListItem
-import fe.composekit.component.shape.CustomShapeDefaults
 import fe.composekit.core.AndroidVersion
 import fe.composekit.preference.collectAsStateWithLifecycle
 import fe.composekit.route.Route
@@ -264,47 +274,62 @@ private fun ChosenAppsItem(
 
             AnimatedVisibility(
                 visible = expanded,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
+                enter = expandVertically(
+                    animationSpec = spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow),
+                    expandFrom = Alignment.Top,
+                ) + fadeIn(tween(200)),
+                exit = shrinkVertically(tween(220), shrinkTowards = Alignment.Top) + fadeOut(tween(120)),
             ) {
-                Column(
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 12.dp),
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
-                    if (managers.isEmpty()) {
-                        Text(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            text = stringResource(R.string.downloader_chosen_apps_none_found),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    } else {
-                        managers.forEach { manager ->
-                            CheckboxListItem(
-                                checked = manager.packageName in chosenSet,
-                                onCheckedChange = { checked ->
-                                    onChosenChange(manager.packageName, checked)
-                                },
-                                shape = CustomShapeDefaults.SingleShape,
-                                padding = padding,
-                                position = ContentPosition.Leading,
-                                headlineContent = content {
+                    Column(
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        if (managers.isEmpty()) {
+                            Text(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                text = stringResource(R.string.downloader_chosen_apps_none_found),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            managers.forEach { manager ->
+                                val checked = manager.packageName in chosenSet
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .clickable {
+                                            onChosenChange(manager.packageName, !checked)
+                                        }
+                                        .padding(horizontal = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    AppInfoIcon(size = 28.dp, appInfo = manager)
+                                    Spacer(modifier = Modifier.width(12.dp))
                                     Text(
                                         text = manager.label,
-                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
                                         maxLines = 1,
-                                    )
-                                },
-                                supportingContent = content {
-                                    Text(
-                                        text = manager.packageName,
                                         overflow = TextOverflow.Ellipsis,
-                                        maxLines = 1,
+                                        style = MaterialTheme.typography.bodyMedium,
                                     )
-                                },
-                                otherContent = { AppInfoIcon(appInfo = manager) },
-                            )
+                                    CompositionLocalProvider(
+                                        LocalMinimumInteractiveComponentSize provides 0.dp,
+                                    ) {
+                                        Checkbox(
+                                            checked = checked,
+                                            onCheckedChange = null,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
