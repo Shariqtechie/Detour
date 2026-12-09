@@ -13,6 +13,7 @@ interface DownloaderPreferences {
     val preferredManager: Preference.Nullable<String>
     val hideAfterDownloading: Preference.Boolean
     val twoStagePicker: Preference.Boolean
+    val chosenDownloaders: Preference.Nullable<String>
 }
 
 fun downloaderPreferences(registry: PreferenceRegistry): DownloaderPreferences {
@@ -24,5 +25,6 @@ fun downloaderPreferences(registry: PreferenceRegistry): DownloaderPreferences {
         override val preferredManager = registry.string("downloader_preferred_manager")
         override val hideAfterDownloading = registry.boolean("hide_after_downloading", true)
         override val twoStagePicker = registry.boolean("two_stage_downloader_picker", true)
+        override val chosenDownloaders = registry.string("chosen_downloaders", "")
     }
 }

@@ -12,6 +12,13 @@
     <string name="downloader_hide_after_downloading">Close sheet after starting download</string>
     <string name="downloader_two_stage_picker">Two-stage download picker</string>
     <string name="downloader_two_stage_picker_explainer">Show a picker sheet when tapping Download</string>
+    <string name="downloader_chosen_apps_title">Chosen apps only</string>
+    <string name="downloader_chosen_apps_none">None (all apps shown)</string>
+    <string name="downloader_chosen_apps_none_found">No download apps found.</string>
+    <plurals name="downloader_chosen_apps_selected">
+        <item quantity="one">%1$d app selected</item>
+        <item quantity="other">%1$d apps selected</item>
+    </plurals>
     <string name="action_downloader__try_to_download">Check downloadable</string>
     <string name="settings_downloader__title_mode_auto">Auto</string>
     <string name="settings_downloader__subtitle_mode_auto">Automatically check if URL has downloadable content</string>

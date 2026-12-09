@@ -23,6 +23,7 @@ import app.linksheet.feature.browser.usecase.PrivateBrowserUseCase
 import app.linksheet.feature.downloader.core.DownloadCheckResult
 import app.linksheet.feature.downloader.core.DownloadManagerActivity
 import app.linksheet.feature.downloader.core.DownloadManagerDiscovery
+import app.linksheet.feature.downloader.core.decodePackageSet
 import app.linksheet.feature.downloader.core.downloadMimeTypeForFileName
 import app.linksheet.feature.downloader.core.pickDownloadActivity
 import app.linksheet.feature.profile.core.ProfileSwitcher
@@ -108,6 +109,7 @@ class BottomSheetViewModel(
     val preferredDownloadManager = preferenceRepository.asViewModelState(AppPreferences.downloader.preferredManager)
     val downloaderMode = preferenceRepository.asViewModelState(AppPreferences.downloader.mode)
     val twoStageDownloaderPicker = preferenceRepository.asViewModelState(AppPreferences.downloader.twoStagePicker)
+    val chosenDownloaders = preferenceRepository.asViewModelState(AppPreferences.downloader.chosenDownloaders)
     val followRedirectsEnabled = preferenceRepository.asViewModelState(AppPreferences.followRedirects.enable)
     val followRedirectsMode = preferenceRepository.asViewModelState(AppPreferences.followRedirects.mode)
     val noBottomSheetStateSave = experimentRepository.asViewModelState(Experiments.noBottomSheetStateSave)
@@ -151,11 +153,17 @@ class BottomSheetViewModel(
         return when(resolveResult) {
             is IntentResolveResult.Default -> {
                 val infoState= buildPrivateBrowsingInfoState(resolveResult)
+                val downloadable = resolveResult.downloadable as? DownloadCheckResult.Downloadable
+                val url = resolveResult.uri?.toString()
                 val downloadManagers = if (
-                    resolveResult.downloadable is DownloadCheckResult.Downloadable &&
+                    downloadable != null &&
+                    url != null &&
                     twoStageDownloaderPicker.value
                 ) {
-                    downloadManagerDiscovery.findDownloadManagers()
+                    downloadManagerDiscovery.findDownloadManagers(
+                        url = url,
+                        contentType = downloadable.contentType,
+                    )
                 } else emptyList()
 
                 BottomSheetState.Default(resolveResult, infoState, downloadManagers)
@@ -248,15 +256,26 @@ class BottomSheetViewModel(
     /**
      * Swaps the current sheet content for the download manager picker, reusing the list which was
      * precomputed while the link was being resolved so the transition is instant.
+     *
+     * When at least one downloader is ticked in settings the picker is limited to those apps. If
+     * none of the ticked apps are installed the full list is shown instead, so it is never empty.
      */
     fun showDownloadPicker(uri: String, downloadable: DownloadCheckResult.Downloadable) {
         val current = _resolveResultFlow.value as? BottomSheetState.Default ?: return
+        val detected = current.downloadManagers
+        val chosen = decodePackageSet(chosenDownloaders.value)
+        val managers = if (chosen.isEmpty()) {
+            detected
+        } else {
+            detected.filter { it.packageName in chosen }.ifEmpty { detected }
+        }
+
         _resolveResultFlow.value = BottomSheetState.DownloadPicker(
             result = current.result,
             privateBrowsingInfoState = current.privateBrowsingInfoState,
             uri = uri,
             downloadable = downloadable,
-            managers = current.downloadManagers,
+            managers = managers,
         )
     }
 
@@ -265,8 +284,8 @@ class BottomSheetViewModel(
      */
     private fun tryStartDownloadManager(uri: String, manager: ActivityAppInfo, fileName: String?): Boolean {
         val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri.toUri(), downloadMimeTypeForFileName(fileName))
-            component = manager.componentName
+            setClassName(manager.componentName.packageName, manager.componentName.className)
+            setDataAndType(uri.toUri(), "application/octet-stream")
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 

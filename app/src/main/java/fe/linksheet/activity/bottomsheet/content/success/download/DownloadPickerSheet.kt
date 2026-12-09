@@ -34,24 +34,22 @@ fun DownloadPickerSheet(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 15.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            modifier = Modifier.padding(bottom = 5.dp),
             text = stringResource(id = R.string.download_picker_title),
             fontFamily = HkGroteskFontFamily,
             fontWeight = FontWeight.SemiBold,
         )
 
         Text(
-            modifier = Modifier.padding(bottom = 5.dp),
             text = stringResource(id = R.string.download_picker_explainer),
             style = MaterialTheme.typography.bodyMedium,
         )
 
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(
                 items = state.managers,

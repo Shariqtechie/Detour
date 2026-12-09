@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added a "Close sheet after starting download" option in Downloader settings, enabled by default.
 - Added a two-stage download picker: tapping Download now shows a sheet with the detected download managers (1DM, ADM, FDM, etc.) instead of launching one immediately. It can be disabled in Downloader settings.
 - Fixed the Search and Try again buttons on the "link could not be parsed" sheet. Search now runs a web search through the normal chooser, and Try again re-parses the shared text.
+- Download manager discovery now queries the actual download link and content type (the way Firefox does), so only apps which can really handle that download are offered and known browsers are excluded.
+- Added an "Open unruled links directly" option in Apps & Browsers. When enabled, links without a matching rule open straight in the default browser, skipping the bottom sheet (emulates "open all links in the default browser unless a rule matches").
 
 ### Changed
 - Release and CI workflows now ship signed release APKs split per ABI (arm64-v8a, armeabi-v7a, x86, x86_64, universal) with clean filenames. Debug APKs are no longer produced.

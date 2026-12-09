@@ -15,7 +15,6 @@ val DownloaderFeatureModule = module {
         DownloadManagerDiscovery(
             context = get(),
             appInfoCreator = get(),
-            packageIntentHandler = get(),
         )
     }
     viewModelOf(::DownloaderSettingsViewModel)
