@@ -213,10 +213,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
         val interceptAccidentalTaps by viewModel.interceptAccidentalTaps.collectAsStateWithLifecycle()
         val bottomSheetLog by LocalUiDebug.current.bottomSheetLog.collectAsStateWithLifecycle()
         val debug by LocalUiDebug.current.drawBorders.collectAsStateWithLifecycle()
-        // True while the url edit field is open; the sheet lifts above the keyboard only then
-        var urlEditMode by remember { mutableStateOf(false) }
         M3FixModalBottomSheet(
-            liftForKeyboard = urlEditMode,
             contentModifier = Modifier
                 .interceptTaps(sheetState, interceptAccidentalTaps)
                 .debugBorder(debug, 1.dp, Color.Red)
@@ -252,8 +249,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                     controller = controller,
                     urlTools = urlTools,
                     onUndoClean = { undoUrlTools() },
-                    onEditUrl = { url -> editUrl(url) },
-                    onUrlEditModeChange = { editing -> urlEditMode = editing }
+                    onEditUrl = { url -> editUrl(url) }
                 )
             }
         )
@@ -269,7 +265,6 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
         urlTools: UrlTools,
         onUndoClean: () -> Unit,
         onEditUrl: (String) -> Unit,
-        onUrlEditModeChange: (Boolean) -> Unit,
     ) {
         when (state) {
             is BottomSheetState.Pending -> {
@@ -315,8 +310,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                     urlCardDoubleTap = doubleTapUrl,
                     urlTools = urlTools,
                     onUndoClean = onUndoClean,
-                    onEditUrl = onEditUrl,
-                    onUrlEditModeChange = onUrlEditModeChange
+                    onEditUrl = onEditUrl
                 )
             }
 

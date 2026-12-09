@@ -31,7 +31,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,7 +83,6 @@ fun UrlBarWrapper(
     urlTools: UrlTools = UrlTools(),
     onUndoClean: () -> Unit = {},
     onEditUrl: (String) -> Unit = {},
-    onUrlEditModeChange: (Boolean) -> Unit = {},
 ) {
     val uriString = result.uri.toString()
     val context = LocalContext.current
@@ -143,7 +141,6 @@ fun UrlBarWrapper(
         urlTools = urlTools,
         onUndoClean = onUndoClean,
         onEditUrl = onEditUrl,
-        onEditingChange = onUrlEditModeChange,
     )
 }
 
@@ -174,7 +171,6 @@ fun UrlBar(
     urlTools: UrlTools = UrlTools(),
     onUndoClean: () -> Unit = {},
     onEditUrl: (String) -> Unit = {},
-    onEditingChange: (Boolean) -> Unit = {},
 ) {
     var editing by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf(uri) }
@@ -183,12 +179,6 @@ fun UrlBar(
 
     LaunchedEffect(editing) {
         if (editing) draft = uri
-        // The sheet lifts above the keyboard only while this field is open
-        onEditingChange(editing)
-    }
-
-    DisposableEffect(Unit) {
-        onDispose { onEditingChange(false) }
     }
 
     Column(

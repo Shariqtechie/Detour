@@ -24,7 +24,6 @@ fun M3FixModalBottomSheet(
     isBlackTheme: Boolean = isSystemInDarkTheme(),
     sheetState: M3FixSheetState = rememberM3FixModalBottomSheetState(),
     shape: Shape = BottomSheetDefaults.ExpandedShape,
-    liftForKeyboard: Boolean = false,
     hide: () -> Unit,
     sheetContent: @Composable (Modifier) -> Unit = {},
 ) {
@@ -37,7 +36,6 @@ fun M3FixModalBottomSheet(
         isBlackTheme = isBlackTheme,
         sheetState = sheetState.state,
         shape = shape,
-        liftForKeyboard = liftForKeyboard,
         hide = hide,
         sheetContent = sheetContent
     )
@@ -52,7 +50,6 @@ private fun M3FixModalBottomSheet(
     isBlackTheme: Boolean = isSystemInDarkTheme(),
     sheetState: SheetState = rememberModalBottomSheetState(),
     shape: Shape = BottomSheetDefaults.ExpandedShape,
-    liftForKeyboard: Boolean = false,
     hide: () -> Unit,
     sheetContent: @Composable (Modifier) -> Unit = {},
 ) {
@@ -64,7 +61,6 @@ private fun M3FixModalBottomSheet(
             isBlackTheme = isBlackTheme,
             sheetState = sheetState,
             shape = shape,
-            liftForKeyboard = liftForKeyboard,
             hide = hide,
             sheetContent = sheetContent
         )
