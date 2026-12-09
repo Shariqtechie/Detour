@@ -223,6 +223,17 @@ fun UrlBar(
                 }
             }
 
+            // Sits right after the share and download buttons, in the same style
+            if (urlTools.showUndo) {
+                item {
+                    UrlActionButton(
+                        text = textContent(R.string.undo),
+                        icon = Icons.AutoMirrored.Filled.Undo.iconPainter,
+                        onClick = onUndoClean
+                    )
+                }
+            }
+
             if (libRedirected != null) {
                 item {
                     UrlActionButton(
