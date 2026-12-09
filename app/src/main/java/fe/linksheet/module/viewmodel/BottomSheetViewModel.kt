@@ -112,6 +112,7 @@ class BottomSheetViewModel(
     val chosenDownloaders = preferenceRepository.asViewModelState(AppPreferences.downloader.chosenDownloaders)
     val followRedirectsEnabled = preferenceRepository.asViewModelState(AppPreferences.followRedirects.enable)
     val followRedirectsMode = preferenceRepository.asViewModelState(AppPreferences.followRedirects.mode)
+    val cleanTrackingParams = preferenceRepository.asViewModelState(AppPreferences.cleanTrackingParams)
     val noBottomSheetStateSave = experimentRepository.asViewModelState(Experiments.noBottomSheetStateSave)
     val appListSelectedIdx = mutableIntStateOf(-1)
     val events = intentResolver.events
@@ -119,6 +120,13 @@ class BottomSheetViewModel(
 
     private val _resolveResultFlow = MutableStateFlow<BottomSheetState>(BottomSheetState.Pending)
     val resolveResultFlow = _resolveResultFlow.asStateFlow()
+
+    private val _urlTools = MutableStateFlow(UrlTools())
+    val urlTools = _urlTools.asStateFlow()
+
+    fun setUrlTools(tools: UrlTools) {
+        _urlTools.value = tools
+    }
 
     fun warmupAsync() = viewModelScope.launch {
         intentResolver.warmup()
@@ -514,6 +522,16 @@ class BottomSheetViewModel(
 
 // Need to wrap resolver results since Default needs private browsing state infos which are not a resolver concern
 // TODO: Clean this up by not embedding result and instead copying props of each IntentResolveState?
+/**
+ * The url shown in the sheet together with the url the sheet was opened with.
+ * [cleaned] is true while the current url is a tracking-cleaned version of [originalUrl].
+ */
+data class UrlTools(
+    val originalUrl: String? = null,
+    val currentUrl: String? = null,
+    val cleaned: Boolean = false,
+)
+
 sealed interface BottomSheetState {
     data object Pending : BottomSheetState
     data class WebSearch(val result: IntentResolveResult.WebSearch) : BottomSheetState

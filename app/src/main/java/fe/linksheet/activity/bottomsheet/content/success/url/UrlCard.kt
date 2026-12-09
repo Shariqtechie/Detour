@@ -3,8 +3,12 @@ package fe.linksheet.activity.bottomsheet.content.success.url
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -17,6 +21,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -36,6 +41,7 @@ import coil3.compose.SubcomposeAsyncImageContent
 import app.linksheet.compose.theme.HkGroteskFontFamily
 import io.github.fornewid.placeholder.foundation.PlaceholderHighlight
 import io.github.fornewid.placeholder.material3.placeholder
+import fe.linksheet.R
 import io.github.fornewid.placeholder.material3.shimmer
 import me.saket.unfurl.UnfurlResult
 import kotlin.io.encoding.ExperimentalEncodingApi
@@ -46,6 +52,7 @@ fun UrlCard(
     unfurlResult: UnfurlResult?,
     imageLoader: ImageLoader?,
     onDoubleClick: (() -> Unit)? = null,
+    onEdit: (() -> Unit)? = null,
 ) {
     val data = when (unfurlResult) {
         null -> null
@@ -56,7 +63,8 @@ fun UrlCard(
         uri = uri,
         data = data,
         imageLoader = imageLoader,
-        onDoubleClick = onDoubleClick
+        onDoubleClick = onDoubleClick,
+        onEdit = onEdit
     )
 }
 
@@ -73,6 +81,7 @@ fun UrlCard(
     data: UrlCardData? = null,
     imageLoader: ImageLoader? = null,
     onDoubleClick: (() -> Unit)? = null,
+    onEdit: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var showFullUrl by remember { mutableStateOf(false) }
@@ -89,7 +98,7 @@ fun UrlCard(
             .fillMaxWidth()
             .clip(CardDefaults.shape)
             .combinedClickable(
-                onClick = {},
+                onClick = { onEdit?.invoke() },
                 onDoubleClick = onDoubleClick,
                 onLongClick = {
                     showFullUrl = !showFullUrl
@@ -189,7 +198,10 @@ fun UrlCard(
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.Center) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.Center
+                ) {
                     if (data?.title != null) {
                         Text(
                             text = data.title,
@@ -206,6 +218,15 @@ fun UrlCard(
                         overflow = TextOverflow.Ellipsis,
                         fontSize = 14.sp,
                     )
+                }
+
+                if (onEdit != null) {
+                    IconButton(onClick = onEdit) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = stringResource(R.string.edit_url)
+                        )
+                    }
                 }
             }
         }

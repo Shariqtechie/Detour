@@ -41,6 +41,7 @@ import fe.linksheet.module.resolver.browser.BrowserMode
 import fe.linksheet.module.resolver.util.AppSorter
 import fe.linksheet.module.viewmodel.BottomSheetState
 import fe.linksheet.module.viewmodel.PrivateBrowsingInfoState
+import fe.linksheet.module.viewmodel.UrlTools
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -64,6 +65,9 @@ fun BottomSheetApps(
     hideBottomSheetChoiceButtons: Boolean,
     urlCardDoubleTap: Boolean,
     profiles: List<CrossProfile>?,
+    urlTools: UrlTools = UrlTools(),
+    onUndoClean: () -> Unit = {},
+    onEditUrl: (String) -> Unit = {},
 ) {
     val hasUri = state.result.uri != null
     val hasResolvedApps = state.result.resolved.isNotEmpty()
@@ -93,6 +97,9 @@ fun BottomSheetApps(
                     enableManualRedirect = enableManualRedirect,
                     enableManualDownload = enableManualDownload,
                     controller = controller,
+                    urlTools = urlTools,
+                    onUndoClean = onUndoClean,
+                    onEditUrl = onEditUrl,
                 )
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(0.25f))
