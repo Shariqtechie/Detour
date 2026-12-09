@@ -1,41 +1,48 @@
 package app.linksheet.feature.downloader.core
 
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
 import android.net.Uri
+import android.os.Build
 import app.linksheet.feature.app.core.ActivityAppInfo
 import app.linksheet.feature.app.core.AppInfoCreator
-import app.linksheet.feature.app.core.PackageIntentHandler
-import app.linksheet.feature.app.usecase.BrowsersUseCase
 
 /**
- * Finds installed apps which can handle a specific download link, the same way Firefox does it:
- * query the package manager for `ACTION_VIEW` with the real URL and content type, then drop every
- * package which is a known browser.
+ * Finds installed apps which can handle a specific download link, the way Firefox does it: query
+ * the package manager for `ACTION_VIEW` on the real URL over a set of common download MIME types,
+ * merge the results by package and drop our own package together with non-exported activities.
  *
- * No MIME type probing lists or name heuristics are used: only the link that is actually being
- * downloaded matters. When the content type is unknown or a wildcard it falls back to
- * `application/octet-stream`, which is what servers use for unknown binary files.
+ * The link itself is always included as the first content type, which keeps the result focused on
+ * apps which can really open that download. A wildcard type is one of the probes as well.
  */
 class DownloadManagerDiscovery(
+    private val context: Context,
     private val appInfoCreator: AppInfoCreator,
-    private val packageIntentHandler: PackageIntentHandler,
-    private val browsersUseCase: BrowsersUseCase,
 ) {
     /**
-     * Returns the apps which can open [url] as [contentType], excluding browsers and system
-     * packages. At most one activity per package is returned.
+     * Returns the apps which can open [url] as [contentType]. At most one activity per package is
+     * returned, in the order the probes found them.
      */
     fun findDownloadManagers(url: String, contentType: String?): List<ActivityAppInfo> {
-        val mimeType = downloadIntentMimeType(contentType)
-        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), mimeType)
+        val packageManager = context.packageManager
+        val uri = Uri.parse(url)
+        val selfPackage = context.packageName
+        val mimeTypes = (listOf(downloadIntentMimeType(contentType)) + PROBE_MIME_TYPES).distinct()
 
-        val browserPackages = browsersUseCase.queryBrowsers()
-            .mapTo(mutableSetOf()) { it.appInfo.packageName }
+        val byPackage = linkedMapOf<String, ResolveInfo>()
+        for (mimeType in mimeTypes) {
+            val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mimeType)
+            for (handler in queryIntentActivities(packageManager, intent)) {
+                val activityInfo = handler.activityInfo ?: continue
+                if (activityInfo.packageName == selfPackage) continue
+                if (!activityInfo.exported) continue
+                byPackage.putIfAbsent(activityInfo.packageName, handler)
+            }
+        }
 
-        return packageIntentHandler.findHandlers(intent)
-            .filterNot { isExcludedBrowserPackage(it.activityInfo.packageName, browserPackages) }
-            .distinctBy { it.activityInfo.packageName }
-            .map { appInfoCreator.toActivityAppInfo(it, null) }
+        return byPackage.values.map { appInfoCreator.toActivityAppInfo(it, null) }
     }
 
     /**
@@ -45,13 +52,42 @@ class DownloadManagerDiscovery(
         return findDownloadManagers(url = DEFAULT_PROBE_URL, contentType = null)
     }
 
+    @Suppress("DEPRECATION")
+    private fun queryIntentActivities(
+        packageManager: PackageManager,
+        intent: Intent,
+    ): List<ResolveInfo> {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            packageManager.queryIntentActivities(
+                intent,
+                PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
+            )
+        } else {
+            packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+        }
+    }
+
     private companion object {
         private const val DEFAULT_PROBE_URL = "https://example.com/file.bin"
+
+        /**
+         * MIME types probed for every download, mirroring the types Firefox queries.
+         */
+        private val PROBE_MIME_TYPES = listOf(
+            "application/octet-stream",
+            "application/zip",
+            "application/pdf",
+            "application/vnd.android.package-archive",
+            "video/mp4",
+            "audio/mpeg",
+            "image/jpeg",
+            "*/*",
+        )
     }
 }
 
 /**
- * Normalizes the content type used for the discovery intent. Unknown, empty and wildcard types map
+ * Normalizes the content type used for the discovery intents. Unknown, empty and wildcard types map
  * to `application/octet-stream`; parameters such as `charset` are stripped.
  */
 internal fun downloadIntentMimeType(contentType: String?): String {
@@ -63,17 +99,6 @@ internal fun downloadIntentMimeType(contentType: String?): String {
     return downloadMimeType(normalized)
 }
 
-/**
- * True when [packageName] must not be offered as a download manager: system packages, and packages
- * which are known browsers. Known download managers are kept, since they also expose browser
- * activities for normal web links.
- */
-internal fun isExcludedBrowserPackage(packageName: String, browserPackages: Set<String>): Boolean {
-    if (packageName in excludedDownloadManagerPackages) return true
-    if (packageName !in browserPackages) return false
-    return packageName !in knownDownloadManagerPackages
-}
-
 private const val GENERIC_DOWNLOAD_MIME_TYPE = "application/octet-stream"
 
 /**
@@ -83,31 +108,6 @@ data class DownloadManagerActivity(
     val packageName: String,
     val activityName: String,
     val label: String? = null,
-)
-
-/**
- * Packages which must never be offered as preferred download managers.
- */
-internal val excludedDownloadManagerPackages = setOf(
-    "android",
-    "com.android.bluetooth",
-    "com.android.packageinstaller",
-    "com.google.android.packageinstaller",
-)
-
-/**
- * Packages which are known to be download managers, so they may keep a browser activity.
- */
-internal val knownDownloadManagerPackages = setOf(
-    "idm.internet.download.manager",
-    "idm.internet.download.manager.plus",
-    "com.dv.adm",
-    "com.dv.adm.pay",
-    "org.freedownloadmanager.fdm",
-    "com.abdownloadmanager",
-    "com.tachibana.downloader",
-    "com.gianlu.aria2app",
-    "com.junkfood.seal",
 )
 
 private val browserTokens = listOf("browser", "webview")

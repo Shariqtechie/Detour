@@ -4,14 +4,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import app.linksheet.compose.list.item.PreferenceSwitchListItem
 import app.linksheet.compose.page.SaneScaffoldSettingsPage
 import fe.android.compose.icon.iconPainter
+import fe.android.compose.text.DefaultContent.Companion.text
 import fe.android.compose.text.StringResourceContent.Companion.textContent
 import fe.composekit.component.list.item.default.DefaultTwoLineIconClickableShapeListItem
+import fe.composekit.preference.collectAsStateWithLifecycle
 import fe.composekit.route.Route
 import fe.linksheet.R
+import fe.linksheet.navigation.DefaultBrowserSettingsRoute
 import fe.linksheet.navigation.PreferredBrowserSettingsRoute
 import fe.linksheet.navigation.inAppBrowserSettingsRoute
 import fe.linksheet.module.viewmodel.BrowserSettingsViewModel
@@ -62,7 +67,7 @@ fun BrowserSettingsRoute(
 
         divider(id = CommonR.string.options)
 
-        group(size = 1) {
+        group(size = 2) {
             item(key = R.string.bypass_sheet_for_default_browser) { padding, shape ->
                 PreferenceSwitchListItem(
                     shape = shape,
@@ -70,6 +75,24 @@ fun BrowserSettingsRoute(
                     statePreference = viewModel.bypassSheetForDefaultBrowser,
                     headlineContent = textContent(R.string.bypass_sheet_for_default_browser),
                     supportingContent = textContent(R.string.bypass_sheet_for_default_browser_explainer),
+                )
+            }
+
+            item(key = R.string.unruled_default_browser) { padding, shape ->
+                val bypassEnabled by viewModel.bypassSheetForDefaultBrowser.collectAsStateWithLifecycle()
+                val selectedBrowser by viewModel.unruledDefaultBrowserPackage.collectAsStateWithLifecycle()
+                val selectedAppInfo = remember(selectedBrowser) { viewModel.getAppInfo(selectedBrowser) }
+
+                DefaultTwoLineIconClickableShapeListItem(
+                    enabled = bypassEnabled,
+                    shape = shape,
+                    padding = padding,
+                    headlineContent = textContent(R.string.unruled_default_browser),
+                    supportingContent = selectedAppInfo?.let { text(it.appInfo.label) }
+                        ?: textContent(R.string.unruled_default_browser_none),
+                    icon = selectedAppInfo?.appInfo?.icon
+                        ?: Icons.Outlined.OpenInBrowser.iconPainter,
+                    onClick = { if (bypassEnabled) navigateNew(DefaultBrowserSettingsRoute) }
                 )
             }
         }

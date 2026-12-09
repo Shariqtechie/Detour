@@ -1,10 +1,8 @@
 package fe.linksheet.module.resolver
 
 import android.app.SearchManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.net.Uri
 import androidx.compose.runtime.Stable
@@ -46,7 +44,6 @@ import fe.linksheet.module.resolver.util.CustomTabHandler
 import fe.linksheet.module.resolver.util.IntentSanitizer
 import fe.linksheet.module.resolver.util.domainRulePreferredApp
 import fe.linksheet.module.resolver.util.filterHiddenApps
-import fe.linksheet.module.resolver.browser.BrowserMode
 import fe.linksheet.util.intent.cloneIntent
 import fe.linksheet.util.intent.parser.IntentParser
 import fe.linksheet.util.intent.parser.UriException
@@ -362,12 +359,12 @@ class ImprovedIntentResolver(
             unfurl = cancelable(ResolveEvent.GeneratingPreview) { tryUnfurl(uri = uri) }
         }
 
-        val defaultBrowserPackage = resolveDefaultBrowserPackage()
+        val unruledDefaultBrowserPackage = browserSettings.unruledDefaultBrowserPackage()
         val hasMatchingRule = preferredApp != null
 
         if (shouldBypassSheet(
                 enabled = browserSettings.bypassSheetForDefaultBrowser(),
-                defaultBrowserPackage = defaultBrowserPackage,
+                defaultBrowserPackage = unruledDefaultBrowserPackage,
                 uri = uri,
                 hasMatchingRule = hasMatchingRule,
                 downloadable = downloadable,
@@ -375,10 +372,10 @@ class ImprovedIntentResolver(
                 availablePackages = resolveList.map { it.activityInfo.packageName }.toSet(),
             )
         ) {
-            logger.debug("Bypassing sheet for default browser $defaultBrowserPackage")
+            logger.debug("Bypassing sheet for default browser $unruledDefaultBrowserPackage")
             return@scope IntentResolveResult.IntentResult(
                 Intent(newIntent)
-                    .setPackage(defaultBrowserPackage)
+                    .setPackage(unruledDefaultBrowserPackage)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         }
@@ -398,28 +395,6 @@ class ImprovedIntentResolver(
             downloadable = downloadable,
             customTab = customTab
         )
-    }
-
-    /**
-     * Resolves the browser used for links without a rule: the user's selected single browser when one
-     * is configured, otherwise whatever Android currently considers the default browser.
-     */
-    private fun resolveDefaultBrowserPackage(): String? {
-        if (browserSettings.browserMode() == BrowserMode.SelectedBrowser) {
-            val selected = browserSettings.selectedBrowser()
-            if (!selected.isNullOrBlank()) {
-                val componentName = ComponentName.unflattenFromString(selected)
-                return componentName?.packageName ?: selected
-            }
-        }
-
-        val intent = Intent(Intent.ACTION_VIEW, DEFAULT_BROWSER_PROBE_URI)
-            .addCategory(Intent.CATEGORY_BROWSABLE)
-        val resolveInfo = context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
-            ?: return null
-        val packageName = resolveInfo.activityInfo?.packageName ?: return null
-        if (packageName == context.packageName) return null
-        return packageName
     }
 
     private fun maybeFilterReferrer(
@@ -570,8 +545,6 @@ class ImprovedIntentResolver(
         const val IntentKeyDownloader = "downloader"
         const val IntentKeyResolveRedirects = "resolve_redirects"
 
-        private val DEFAULT_BROWSER_PROBE_URI: Uri = Uri.parse("https://example.com/")
-
         internal fun shouldRunDownloader(
             enabled: Boolean,
             mode: DownloaderMode,
@@ -587,8 +560,8 @@ class ImprovedIntentResolver(
         }
 
         /**
-         * Decides whether a link should bypass the bottom sheet and open directly in the user's
-         * default browser. Only plain web links without a matching rule are considered.
+         * Decides whether a link should bypass the bottom sheet and open directly in the browser
+         * chosen for unruled links. Only plain web links without a matching rule are considered.
          */
         internal fun shouldBypassSheet(
             enabled: Boolean,

@@ -43,6 +43,7 @@ import fe.linksheet.composable.page.settings.bottomsheet.BottomSheetActionBarSet
 import fe.linksheet.composable.page.settings.bottomsheet.BottomSheetSettingsRoute
 import fe.linksheet.composable.page.settings.bottomsheet.hiddenapps.HiddenAppsSettingsRoute
 import fe.linksheet.composable.page.settings.browser.BrowserSettingsRoute
+import fe.linksheet.composable.page.settings.browser.DefaultBrowserSettingsRoute
 import fe.linksheet.composable.page.settings.browser.inapp.InAppBrowserSettingsDisableInSelectedRoute
 import fe.linksheet.composable.page.settings.browser.inapp.InAppBrowserSettingsRoute
 import fe.linksheet.composable.page.settings.browser.mode.PreferredBrowserSettingsRoute
@@ -66,6 +67,7 @@ import fe.linksheet.navigation.AdvancedRoute
 import fe.linksheet.navigation.AppsWhichCanOpenLinksSettingsRoute
 import fe.linksheet.navigation.BottomSheetActionBarRoute
 import fe.linksheet.navigation.DebugRoute
+import fe.linksheet.navigation.DefaultBrowserSettingsRoute
 import fe.linksheet.navigation.ExperimentRoute
 import fe.linksheet.navigation.LogTextViewerRoute
 import fe.linksheet.navigation.PreferredBrowserSettingsRoute
@@ -273,6 +275,10 @@ fun MainNavHost(
                 type = route.type,
                 onBackPressed = onBackPressed,
             )
+        }
+
+        animatedComposable<DefaultBrowserSettingsRoute> { _, _ ->
+            DefaultBrowserSettingsRoute(onBackPressed = onBackPressed)
         }
 
         animatedComposable(route = inAppBrowserSettingsRoute) {

@@ -22,6 +22,17 @@
             android:name="android.permission.PACKAGE_USAGE_STATS"
             tools:ignore="ProtectedPermissions"/>
 
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" android:mimeType="*/*" />
+        </intent>
+    </queries>
+
     <permission-group android:name="${applicationId}.permission-group.INTERCONNECT"
                       android:icon="@drawable/ic_permission"
                       android:label="@string/generic__label_permission_group_interconnect"

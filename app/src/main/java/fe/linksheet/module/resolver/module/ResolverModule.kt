@@ -132,6 +132,7 @@ data class BrowserSettings(
     val selectedInAppBrowser: () -> String?,
     val unifiedPreferredBrowser: () -> Boolean,
     val bypassSheetForDefaultBrowser: () -> Boolean,
+    val unruledDefaultBrowserPackage: () -> String?,
     val whitelistedInAppBrowserPackages: suspend () -> Set<String>?,
     val whitelistedNormalBrowserPackages: suspend () -> Set<String>?,
 )
@@ -201,6 +202,7 @@ fun createSettings(
             selectedInAppBrowser = prefRepo.asFunction(AppPreferences.browserMode.selectedInAppBrowser),
             unifiedPreferredBrowser = prefRepo.asFunction(AppPreferences.browserMode.unifiedPreferredBrowser),
             bypassSheetForDefaultBrowser = prefRepo.asFunction(AppPreferences.browser.bypassSheetForDefaultBrowser),
+            unruledDefaultBrowserPackage = prefRepo.asFunction(AppPreferences.browser.unruledDefaultBrowserPackage),
             whitelistedInAppBrowserPackages = {
                 inAppBrowsersRepository.getAll().firstOrNull()?.mapToSet { it.packageName }
             },

@@ -2,8 +2,6 @@ package app.linksheet.feature.downloader.core
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
-import assertk.assertions.isFalse
-import assertk.assertions.isTrue
 import org.junit.Test
 
 class DownloadManagerDiscoveryTest {
@@ -25,31 +23,6 @@ class DownloadManagerDiscoveryTest {
         assertThat(downloadIntentMimeType("application/zip")).isEqualTo("application/zip")
         assertThat(downloadIntentMimeType("application/pdf; charset=binary")).isEqualTo("application/pdf")
         assertThat(downloadIntentMimeType("APPLICATION/PDF")).isEqualTo("application/pdf")
-    }
-
-    @Test
-    fun `browser packages are excluded`() {
-        val browsers = setOf("com.android.chrome", "org.mozilla.firefox")
-
-        assertThat(isExcludedBrowserPackage("com.android.chrome", browsers)).isTrue()
-        assertThat(isExcludedBrowserPackage("org.mozilla.firefox", browsers)).isTrue()
-        assertThat(isExcludedBrowserPackage("com.example.downloader", browsers)).isFalse()
-    }
-
-    @Test
-    fun `known download managers are kept even when they open web links`() {
-        val browsers = setOf("idm.internet.download.manager", "com.dv.adm")
-
-        assertThat(isExcludedBrowserPackage("idm.internet.download.manager", browsers)).isFalse()
-        assertThat(isExcludedBrowserPackage("com.dv.adm", browsers)).isFalse()
-    }
-
-    @Test
-    fun `system and installer packages are excluded`() {
-        assertThat(isExcludedBrowserPackage("android", emptySet())).isTrue()
-        assertThat(isExcludedBrowserPackage("com.android.bluetooth", emptySet())).isTrue()
-        assertThat(isExcludedBrowserPackage("com.android.packageinstaller", emptySet())).isTrue()
-        assertThat(isExcludedBrowserPackage("com.google.android.packageinstaller", emptySet())).isTrue()
     }
 
     @Test

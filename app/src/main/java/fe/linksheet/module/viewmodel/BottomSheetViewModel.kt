@@ -271,8 +271,8 @@ class BottomSheetViewModel(
      */
     private fun tryStartDownloadManager(uri: String, manager: ActivityAppInfo, fileName: String?): Boolean {
         val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri.toUri(), downloadMimeTypeForFileName(fileName))
-            component = manager.componentName
+            setClassName(manager.componentName.packageName, manager.componentName.className)
+            setDataAndType(uri.toUri(), "application/octet-stream")
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 
