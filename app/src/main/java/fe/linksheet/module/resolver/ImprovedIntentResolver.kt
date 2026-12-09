@@ -359,28 +359,6 @@ class ImprovedIntentResolver(
             unfurl = cancelable(ResolveEvent.GeneratingPreview) { tryUnfurl(uri = uri) }
         }
 
-        val unruledDefaultBrowserPackage = browserSettings.unruledDefaultBrowserPackage()
-        val hasMatchingRule = preferredApp != null
-
-        if (shouldBypassSheet(
-                enabled = browserSettings.bypassSheetForDefaultBrowser(),
-                defaultBrowserPackage = unruledDefaultBrowserPackage,
-                uri = uri,
-                hasMatchingRule = hasMatchingRule,
-                downloadable = downloadable,
-                referringPackageName = referringPackage?.packageName,
-            )
-        ) {
-            logger.debug("Bypassing sheet for default browser $unruledDefaultBrowserPackage")
-            return@scope IntentResolveResult.IntentResult(
-                Intent(newIntent)
-                    .setAction(Intent.ACTION_VIEW)
-                    .addCategory(Intent.CATEGORY_BROWSABLE)
-                    .setPackage(unruledDefaultBrowserPackage)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-        }
-
         return@scope IntentResolveResult.Default(
             intent = newIntent,
             uri = uri,
@@ -538,8 +516,6 @@ class ImprovedIntentResolver(
     }
 
     companion object {
-        private val bypassLogger = Logger("ImprovedIntentResolver")
-
         // TODO: Is this a good idea? Do we leak memory? (=> also check libredirect settings)
         private val embedResolverConfig by lazy {
             BundledEmbedResolveConfigLoader.load().getOrNull()
@@ -560,49 +536,6 @@ class ImprovedIntentResolver(
                 is DownloaderMode.Auto -> true
                 is DownloaderMode.Manual -> hasManualFlag
             }
-        }
-
-        /**
-         * Decides whether a link should bypass the bottom sheet and open directly in the browser
-         * chosen for unruled links. Only plain web links without a matching rule are considered.
-         */
-        internal fun shouldBypassSheet(
-            enabled: Boolean,
-            defaultBrowserPackage: String?,
-            uri: Uri?,
-            hasMatchingRule: Boolean,
-            downloadable: DownloadCheckResult?,
-            referringPackageName: String?,
-        ): Boolean {
-            if (!enabled) {
-                bypassLogger.debug("shouldBypassSheet=false: bypass is disabled")
-                return false
-            }
-            if (defaultBrowserPackage.isNullOrBlank()) {
-                bypassLogger.debug("shouldBypassSheet=false: no default browser selected")
-                return false
-            }
-            if (hasMatchingRule) {
-                bypassLogger.debug("shouldBypassSheet=false: a domain rule matches")
-                return false
-            }
-            if (downloadable is DownloadCheckResult.Downloadable) {
-                bypassLogger.debug("shouldBypassSheet=false: link is downloadable")
-                return false
-            }
-            if (referringPackageName == defaultBrowserPackage) {
-                bypassLogger.debug("shouldBypassSheet=false: referring app is the default browser")
-                return false
-            }
-
-            val scheme = uri?.scheme?.lowercase()
-            if (scheme != "http" && scheme != "https") {
-                bypassLogger.debug("shouldBypassSheet=false: unsupported scheme $scheme")
-                return false
-            }
-
-            bypassLogger.debug("shouldBypassSheet=true: bypassing sheet for $defaultBrowserPackage")
-            return true
         }
 
         internal fun shouldRunPreviewUrl(

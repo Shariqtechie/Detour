@@ -82,10 +82,6 @@ data class WhitelistedBrowsersSettingsRoute(val type: PreferredBrowserViewModel.
 @Serializable
 data class SingleBrowserSettingsRoute(val type: PreferredBrowserViewModel.BrowserType) : Route
 
-@Keep
-@Serializable
-data object DefaultBrowserSettingsRoute : Route
-
 const val inAppBrowserSettingsRoute = "in_app_browser_settings_route"
 const val devModeRoute = "dev_mode"
 
