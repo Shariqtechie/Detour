@@ -68,6 +68,7 @@ fun BottomSheetApps(
     urlTools: UrlTools = UrlTools(),
     onUndoClean: () -> Unit = {},
     onEditUrl: (String) -> Unit = {},
+    onUrlEditModeChange: (Boolean) -> Unit = {},
 ) {
     val hasUri = state.result.uri != null
     val hasResolvedApps = state.result.resolved.isNotEmpty()
@@ -100,6 +101,7 @@ fun BottomSheetApps(
                     urlTools = urlTools,
                     onUndoClean = onUndoClean,
                     onEditUrl = onEditUrl,
+                    onUrlEditModeChange = onUrlEditModeChange,
                 )
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(0.25f))
