@@ -8,18 +8,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectFlowAsState
 import app.linksheet.compose.ConnectedToggleButtonFlowRow
 import app.linksheet.compose.list.item.PreferenceSwitchListItem
 import app.linksheet.compose.page.SaneScaffoldSettingsPage
+import app.linksheet.feature.app.ui.AppInfoIcon
 import app.linksheet.feature.downloader.R
 import app.linksheet.feature.downloader.core.DownloaderMode
+import app.linksheet.feature.downloader.core.DownloaderPickerMode
+import app.linksheet.feature.downloader.core.decodePackageSet
 import app.linksheet.feature.downloader.viewmodel.DownloaderSettingsViewModel
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionState
@@ -27,15 +35,19 @@ import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import fe.android.compose.icon.iconPainter
 import fe.android.compose.text.AnnotatedStringResourceContent.Companion.annotatedStringResource
+import fe.android.compose.text.ComposableTextContent.Companion.content
 import fe.android.compose.text.StringResourceContent.Companion.textContent
 import fe.android.preference.helper.compose.StatePreference
 import fe.composekit.component.ContentType
 import fe.composekit.component.list.item.ContentPosition
 import fe.composekit.component.list.item.default.DefaultTwoLineIconClickableShapeListItem
 import fe.composekit.component.list.item.toEnabledContentSet
+import fe.composekit.component.list.item.type.CheckboxListItem
+import fe.composekit.component.list.item.type.RadioButtonListItem
 import fe.composekit.component.list.item.type.SliderListItem
 import fe.composekit.component.list.item.type.SwitchListItem
 import fe.composekit.core.AndroidVersion
+import fe.composekit.layout.column.group
 import fe.composekit.preference.collectAsStateWithLifecycle
 import fe.composekit.route.Route
 import org.koin.androidx.compose.koinViewModel
@@ -43,6 +55,11 @@ import app.linksheet.compose.R as CommonR
 import app.linksheet.feature.downloader.navigation.DownloaderManagerRoute
 
 private val downloaderModes = listOf(DownloaderMode.Auto, DownloaderMode.Manual)
+private val downloaderPickerModes = listOf(
+    DownloaderPickerMode.AskAll,
+    DownloaderPickerMode.ChosenOnly,
+    DownloaderPickerMode.AlwaysOne,
+)
 
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
@@ -54,6 +71,25 @@ internal fun DownloaderSettings(
     val writeExternalStoragePermissionState = downloaderPermissionState()
     val enableDownloader by viewModel.enableDownloader.collectAsStateWithLifecycle()
     val contentSet = remember(enableDownloader) { enableDownloader.toEnabledContentSet() }
+
+    val pickerMode by viewModel.pickerMode.collectAsStateWithLifecycle()
+    val chosenDownloaders by viewModel.chosenDownloaders.collectAsStateWithLifecycle()
+    val defaultDownloaderPackage by viewModel.defaultDownloaderPackage.collectAsStateWithLifecycle()
+    val managers by viewModel.downloadManagers.collectFlowAsState()
+
+    val managerQuery = rememberSaveable { mutableStateOf("") }
+    val chosenSet = remember(chosenDownloaders) { decodePackageSet(chosenDownloaders) }
+    val filteredManagers = remember(managers, managerQuery.value) {
+        val query = managerQuery.value.trim()
+        if (query.isEmpty()) {
+            managers
+        } else {
+            managers.filter {
+                it.label.contains(query, ignoreCase = true) ||
+                    it.packageName.contains(query, ignoreCase = true)
+            }
+        }
+    }
 
     SaneScaffoldSettingsPage(
         headline = stringResource(id = R.string.settings_links_downloader__title_downloader),
@@ -74,6 +110,130 @@ internal fun DownloaderSettings(
                 supportingContent = annotatedStringResource(R.string.enable_downloader_explainer),
             )
         }
+
+        divider(id = R.string.downloader_picker_mode_title)
+
+        item(
+            key = -R.string.downloader_picker_mode_title,
+            contentType = ContentType.SingleGroupItem
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                ConnectedToggleButtonFlowRow(
+                    current = pickerMode,
+                    items = downloaderPickerModes,
+                    onChange = viewModel::selectPickerMode,
+                    itemContent = {
+                        Text(
+                            text = stringResource(
+                                id = when (it) {
+                                    DownloaderPickerMode.AskAll -> R.string.downloader_picker_mode_ask_all
+                                    DownloaderPickerMode.ChosenOnly -> R.string.downloader_picker_mode_chosen_only
+                                    DownloaderPickerMode.AlwaysOne -> R.string.downloader_picker_mode_always_one
+                                }
+                            )
+                        )
+                    }
+                )
+
+                Text(
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                    text = stringResource(
+                        id = when (pickerMode) {
+                            DownloaderPickerMode.AskAll -> R.string.downloader_picker_mode_ask_all_explainer
+                            DownloaderPickerMode.ChosenOnly -> R.string.downloader_picker_mode_chosen_only_explainer
+                            DownloaderPickerMode.AlwaysOne -> R.string.downloader_picker_mode_always_one_explainer
+                        }
+                    ),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
+
+        if (pickerMode != DownloaderPickerMode.AskAll) {
+            divider(id = R.string.downloader_picker_apps_title)
+
+            item(key = "downloader_manager_search") {
+                OutlinedTextField(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp),
+                    value = managerQuery.value,
+                    onValueChange = { managerQuery.value = it },
+                    singleLine = true,
+                    placeholder = { Text(text = stringResource(R.string.downloader_picker_search_hint)) },
+                )
+            }
+
+            if (filteredManagers.isEmpty()) {
+                item(key = "downloader_manager_empty") {
+                    Text(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        text = stringResource(R.string.downloader_picker_no_managers),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            } else {
+                group(
+                    list = filteredManagers,
+                    key = { it.flatComponentName },
+                ) { manager, padding, shape ->
+                    if (pickerMode == DownloaderPickerMode.ChosenOnly) {
+                        CheckboxListItem(
+                            checked = manager.packageName in chosenSet,
+                            onCheckedChange = { checked ->
+                                viewModel.setChosenDownloader(manager.packageName, checked)
+                            },
+                            shape = shape,
+                            padding = padding,
+                            position = ContentPosition.Leading,
+                            headlineContent = content {
+                                Text(
+                                    text = manager.label,
+                                    overflow = TextOverflow.Ellipsis,
+                                    maxLines = 1,
+                                )
+                            },
+                            supportingContent = content {
+                                Text(
+                                    text = manager.packageName,
+                                    overflow = TextOverflow.Ellipsis,
+                                    maxLines = 1,
+                                )
+                            },
+                            otherContent = { AppInfoIcon(appInfo = manager) },
+                        )
+                    } else {
+                        RadioButtonListItem(
+                            selected = manager.packageName == defaultDownloaderPackage ||
+                                manager.flatComponentName == defaultDownloaderPackage,
+                            onSelect = { viewModel.selectDefaultDownloader(manager.packageName) },
+                            shape = shape,
+                            padding = padding,
+                            position = ContentPosition.Trailing,
+                            headlineContent = content {
+                                Text(
+                                    text = manager.label,
+                                    overflow = TextOverflow.Ellipsis,
+                                    maxLines = 1,
+                                )
+                            },
+                            supportingContent = content {
+                                Text(
+                                    text = manager.packageName,
+                                    overflow = TextOverflow.Ellipsis,
+                                    maxLines = 1,
+                                )
+                            },
+                            otherContent = { AppInfoIcon(appInfo = manager) },
+                        )
+                    }
+                }
+            }
+        }
+
         divider(id = CommonR.string.generic__text_mode)
 
         item(key = -CommonR.string.generic__text_mode, contentType = ContentType.SingleGroupItem) {

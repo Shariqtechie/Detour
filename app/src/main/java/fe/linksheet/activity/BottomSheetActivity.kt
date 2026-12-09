@@ -292,7 +292,10 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                 DownloadPickerSheet(
                     modifier = modifier,
                     state = state,
-                    onSelect = { manager ->
+                    onSelect = { manager, rememberChoice ->
+                        if (rememberChoice) {
+                            viewModel.rememberDownloadManager(manager)
+                        }
                         controller.dispatch(
                             StartDownloadWithManagerInteraction(
                                 url = state.uri,
@@ -402,7 +405,15 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                     pickerState != null &&
                     pickerState.downloadManagers.isNotEmpty()
                 ) {
-                    viewModel.showDownloadPicker(interaction.url, interaction.downloadable)
+                    val launchedDirectly = viewModel.showDownloadPicker(
+                        resources = resources,
+                        uri = interaction.url,
+                        downloadable = interaction.downloadable,
+                    )
+
+                    if (launchedDirectly && viewModel.hideAfterDownloading()) {
+                        hideAndFinish(hideSheet)
+                    }
                 } else {
                     viewModel.startDownload(resources, interaction.url, interaction.downloadable)
                     if (viewModel.downloadStartedToast()) {

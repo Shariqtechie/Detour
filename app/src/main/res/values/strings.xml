@@ -129,6 +129,7 @@
     <string name="download_started">Download started</string>
     <string name="download_picker_title">Download with</string>
     <string name="download_picker_explainer">Pick an app to download this file.</string>
+    <string name="download_picker_remember_choice">Remember my choice</string>
     <string name="resolve_failed">%s failed: %s</string>
     <string name="no_browsers_found">No browsers found.</string>
     <string name="export">Export</string>

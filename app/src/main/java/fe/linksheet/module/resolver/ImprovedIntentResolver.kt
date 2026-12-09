@@ -369,12 +369,13 @@ class ImprovedIntentResolver(
                 hasMatchingRule = hasMatchingRule,
                 downloadable = downloadable,
                 referringPackageName = referringPackage?.packageName,
-                availablePackages = resolveList.map { it.activityInfo.packageName }.toSet(),
             )
         ) {
             logger.debug("Bypassing sheet for default browser $unruledDefaultBrowserPackage")
             return@scope IntentResolveResult.IntentResult(
                 Intent(newIntent)
+                    .setAction(Intent.ACTION_VIEW)
+                    .addCategory(Intent.CATEGORY_BROWSABLE)
                     .setPackage(unruledDefaultBrowserPackage)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
@@ -537,6 +538,8 @@ class ImprovedIntentResolver(
     }
 
     companion object {
+        private val bypassLogger = Logger("ImprovedIntentResolver")
+
         // TODO: Is this a good idea? Do we leak memory? (=> also check libredirect settings)
         private val embedResolverConfig by lazy {
             BundledEmbedResolveConfigLoader.load().getOrNull()
@@ -570,17 +573,36 @@ class ImprovedIntentResolver(
             hasMatchingRule: Boolean,
             downloadable: DownloadCheckResult?,
             referringPackageName: String?,
-            availablePackages: Set<String>,
         ): Boolean {
-            if (!enabled) return false
-            if (defaultBrowserPackage.isNullOrBlank()) return false
-            if (hasMatchingRule) return false
-            if (downloadable is DownloadCheckResult.Downloadable) return false
-            if (referringPackageName == defaultBrowserPackage) return false
-            if (defaultBrowserPackage !in availablePackages) return false
+            if (!enabled) {
+                bypassLogger.debug("shouldBypassSheet=false: bypass is disabled")
+                return false
+            }
+            if (defaultBrowserPackage.isNullOrBlank()) {
+                bypassLogger.debug("shouldBypassSheet=false: no default browser selected")
+                return false
+            }
+            if (hasMatchingRule) {
+                bypassLogger.debug("shouldBypassSheet=false: a domain rule matches")
+                return false
+            }
+            if (downloadable is DownloadCheckResult.Downloadable) {
+                bypassLogger.debug("shouldBypassSheet=false: link is downloadable")
+                return false
+            }
+            if (referringPackageName == defaultBrowserPackage) {
+                bypassLogger.debug("shouldBypassSheet=false: referring app is the default browser")
+                return false
+            }
 
-            val scheme = uri?.scheme?.lowercase() ?: return false
-            return scheme == "http" || scheme == "https"
+            val scheme = uri?.scheme?.lowercase()
+            if (scheme != "http" && scheme != "https") {
+                bypassLogger.debug("shouldBypassSheet=false: unsupported scheme $scheme")
+                return false
+            }
+
+            bypassLogger.debug("shouldBypassSheet=true: bypassing sheet for $defaultBrowserPackage")
+            return true
         }
 
         internal fun shouldRunPreviewUrl(

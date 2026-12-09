@@ -84,7 +84,7 @@ fun BrowserSettingsRoute(
                 val selectedAppInfo = remember(selectedBrowser) { viewModel.getAppInfo(selectedBrowser) }
 
                 DefaultTwoLineIconClickableShapeListItem(
-                    enabled = bypassEnabled,
+                    enabled = true,
                     shape = shape,
                     padding = padding,
                     headlineContent = textContent(R.string.unruled_default_browser),

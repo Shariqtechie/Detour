@@ -12,6 +12,16 @@
     <string name="downloader_hide_after_downloading">Close sheet after starting download</string>
     <string name="downloader_two_stage_picker">Two-stage download picker</string>
     <string name="downloader_two_stage_picker_explainer">Show a picker sheet when tapping Download</string>
+    <string name="downloader_picker_mode_title">Download manager</string>
+    <string name="downloader_picker_mode_ask_all">Ask every time</string>
+    <string name="downloader_picker_mode_ask_all_explainer">Show every app that can download the file.</string>
+    <string name="downloader_picker_mode_chosen_only">Chosen apps only</string>
+    <string name="downloader_picker_mode_chosen_only_explainer">Only show the download apps you selected below.</string>
+    <string name="downloader_picker_mode_always_one">Always use one</string>
+    <string name="downloader_picker_mode_always_one_explainer">Open your default download app directly, without showing the picker.</string>
+    <string name="downloader_picker_apps_title">Download apps</string>
+    <string name="downloader_picker_search_hint">Search apps</string>
+    <string name="downloader_picker_no_managers">No download apps found.</string>
     <string name="action_downloader__try_to_download">Check downloadable</string>
     <string name="settings_downloader__title_mode_auto">Auto</string>
     <string name="settings_downloader__subtitle_mode_auto">Automatically check if URL has downloadable content</string>
