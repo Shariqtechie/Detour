@@ -42,10 +42,15 @@ class CrashHandlerActivity : BaseComponentActivity(), KoinComponent {
         private const val EXTRA_CRASH_TIMESTAMP = "EXTRA_CRASH_TIMESTAMP"
 
         fun start(context: Context, throwable: Throwable) {
+            val stack = Log.getStackTraceString(throwable)
+                .lineSequence()
+                .take(12)
+                .joinToString("\n")
+            val summary = "${throwable.javaClass.name}: ${throwable.message}\n$stack"
             val intent = Intent(context, CrashHandlerActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                .putExtra(EXTRA_CRASH_EXCEPTION, Log.getStackTraceString(throwable))
+                .putExtra(EXTRA_CRASH_EXCEPTION, summary)
                 .putExtra(EXTRA_CRASH_TIMESTAMP, System.currentTimeMillis())
 
             context.startActivity(intent)
@@ -59,6 +64,7 @@ class CrashHandlerActivity : BaseComponentActivity(), KoinComponent {
         super.onCreate(savedInstanceState)
 
         val throwableString = intent.getStringExtra(EXTRA_CRASH_EXCEPTION) ?: return
+        Log.e("CrashHandler", throwableString)
         logger.error(throwableString)
         val timestamp = intent.getLongExtra(EXTRA_CRASH_TIMESTAMP, 0)
 

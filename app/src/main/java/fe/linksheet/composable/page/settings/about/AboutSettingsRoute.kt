@@ -1,6 +1,12 @@
 package fe.linksheet.composable.page.settings.about
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,12 +19,20 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.delay
+import android.text.format.DateFormat as AndroidDateFormat
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -29,6 +43,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
+import androidx.core.app.ActivityCompat
 import app.linksheet.compose.page.SaneScaffoldSettingsPage
 import fe.android.compose.dialog.helper.confirm.ConfirmActionDialog
 import fe.android.compose.dialog.helper.confirm.rememberConfirmActionDialog
@@ -50,6 +65,8 @@ import fe.composekit.preference.collectAsStateWithLifecycle
 import fe.fastforwardkt.FastForwardRules
 import fe.libredirectkt.LibRedirectMetadata
 import fe.linksheet.R
+import fe.linksheet.module.update.LastChecked
+import fe.linksheet.module.update.formatLastChecked
 import fe.linksheet.module.viewmodel.AboutSettingsViewModel
 import fe.linksheet.navigation.creditsSettingsRoute
 import fe.linksheet.util.LinkSheet
@@ -109,16 +126,36 @@ fun AboutSettingsRoute(
     val betaChannel by viewModel.updateBetaChannel.collectAsStateWithLifecycle()
     val lastChecked by viewModel.lastChecked.collectAsState()
 
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { }
+    var lastCheckedNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                lastCheckedNow = System.currentTimeMillis()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            lastCheckedNow = System.currentTimeMillis()
+        }
+    }
 
-    val requestNotificationPermission = {
+    val notificationPermissionRequest = {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         ) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            (context as? Activity)?.let { activity ->
+                ActivityCompat.requestPermissions(
+                    activity,
+                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                    NOTIFICATION_PERMISSION_REQUEST,
+                )
+            }
         }
     }
 
@@ -182,7 +219,7 @@ fun AboutSettingsRoute(
                         checked = autoCheck,
                         onCheckedChange = { enabled ->
                             viewModel.setUpdateAutoCheck(enabled)
-                            if (enabled) requestNotificationPermission()
+                            if (enabled) notificationPermissionRequest()
                         },
                         headlineContent = textContent(R.string.update_auto_check),
                         supportingContent = textContent(R.string.update_auto_check_explainer),
@@ -190,24 +227,30 @@ fun AboutSettingsRoute(
                 }
 
                 item(key = R.string.update_beta_channel) { padding, shape ->
-                    SwitchListItem(
-                        enabled = EnabledContent.all,
-                        shape = shape,
-                        padding = padding,
-                        position = ContentPosition.Trailing,
-                        checked = betaChannel,
-                        onCheckedChange = viewModel::setUpdateBetaChannel,
-                        headlineContent = textContent(R.string.update_beta_channel),
-                        supportingContent = textContent(R.string.update_beta_channel_explainer),
-                    )
+                    AnimatedVisibility(
+                        visible = autoCheck,
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut(),
+                    ) {
+                        SwitchListItem(
+                            enabled = EnabledContent.all,
+                            shape = shape,
+                            padding = padding,
+                            position = ContentPosition.Trailing,
+                            checked = betaChannel,
+                            onCheckedChange = viewModel::setUpdateBetaChannel,
+                            headlineContent = textContent(R.string.update_beta_channel),
+                            supportingContent = textContent(R.string.update_beta_channel_explainer),
+                        )
+                    }
                 }
 
                 item(key = R.string.update_last_checked) { padding, shape ->
-                    val formatted = remember(lastChecked) {
+                    val formatted = remember(lastChecked, lastCheckedNow) {
                         if (lastChecked <= 0L) {
                             null
                         } else {
-                            SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(lastChecked))
+                            formatLastCheckedText(context, lastChecked, lastCheckedNow)
                         }
                     }
 
@@ -273,7 +316,7 @@ fun AboutSettingsRoute(
                 shape = shape,
                 padding = padding,
                 data = data,
-                timestamp = data.additional!!
+                timestamp = data.additional ?: 0L
             )
         }
     }
@@ -292,6 +335,39 @@ private fun AnnotatedString.Builder.appendBuildInfo(
 
     append(info)
     return this
+}
+
+private const val NOTIFICATION_PERMISSION_REQUEST = 7100
+
+private fun formatLastCheckedText(
+    context: android.content.Context,
+    lastChecked: Long,
+    now: Long,
+): String {
+    val timeFormat = AndroidDateFormat.getTimeFormat(context)
+    val dateFormat = AndroidDateFormat.getMediumDateFormat(context)
+    return when (val bucket = formatLastChecked(now, lastChecked)) {
+        LastChecked.Never -> context.getString(R.string.update_last_checked_never)
+        LastChecked.JustNow -> context.getString(R.string.update_last_checked_just_now)
+        is LastChecked.MinutesAgo -> context.resources.getQuantityString(
+            R.plurals.update_last_checked_minutes,
+            bucket.minutes,
+            bucket.minutes,
+        )
+        is LastChecked.Today -> context.getString(
+            R.string.update_last_checked_today,
+            timeFormat.format(Date(bucket.millis)),
+        )
+        is LastChecked.Yesterday -> context.getString(
+            R.string.update_last_checked_yesterday,
+            timeFormat.format(Date(bucket.millis)),
+        )
+        is LastChecked.Older -> context.getString(
+            R.string.update_last_checked_older,
+            dateFormat.format(Date(bucket.millis)),
+            timeFormat.format(Date(bucket.millis)),
+        )
+    }
 }
 
 @Composable

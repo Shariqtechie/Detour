@@ -65,7 +65,8 @@ object UpdateCandidateJson {
                 expectedVersionCode = json.getLong("expected_version_code"),
                 assets = assets,
             )
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            android.util.Log.d("UpdateCandidateJson", "discarding stored candidate: ${e.javaClass.name}: ${e.message}")
             null
         }
     }
