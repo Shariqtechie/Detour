@@ -71,7 +71,15 @@ class UpdateManager(
     val isActive: Boolean = isUpdaterActive()
 
     private val installedInfo: PackageInfo? by lazy {
-        runCatching { packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
+        runCatching {
+            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                PackageManager.GET_SIGNING_CERTIFICATES
+            } else {
+                @Suppress("DEPRECATION")
+                PackageManager.GET_SIGNATURES
+            }
+            packageManager.getPackageInfo(context.packageName, flags)
+        }.getOrNull()
     }
 
     val installedVersionCode: Long by lazy {
@@ -498,13 +506,23 @@ class UpdateManager(
         }
 
         val installed = installedInfo ?: return context.getString(R.string.update_error_package)
-        val installedSigners = currentSignerHashes(installed)
-        val archiveSigners = signatureHashes(archive)
-        if (installedSigners.isEmpty() || archiveSigners.isEmpty()) {
-            return context.getString(R.string.update_error_signature)
+        val verdict = UpdateSignerCheck.evaluate(
+            installedCertificates = signerCertificates(installed),
+            updateCertificates = signerCertificates(archive),
+        )
+        if (verdict.unknown) {
+            Log.d(
+                "UpdateManager",
+                "update signer check skipped: installed=${verdict.installedFingerprint} update=${verdict.updateFingerprint} sdk=${Build.VERSION.SDK_INT}",
+            )
         }
-        if (installedSigners.none { it in archiveSigners }) {
-            return context.getString(R.string.update_error_signature)
+        if (!verdict.allowed) {
+            val message = context.getString(R.string.update_error_signature) + "\n" + context.getString(
+                R.string.update_signature_diagnostic,
+                verdict.installedFingerprint ?: "unknown",
+                verdict.updateFingerprint ?: "unknown",
+            )
+            return message
         }
 
         if (candidate.expectedVersionCode <= installedVersionCode) {
@@ -515,35 +533,15 @@ class UpdateManager(
     }
 
     @Suppress("DEPRECATION")
-    private fun currentSignerHashes(info: PackageInfo): Set<String> {
-        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            info.signingInfo?.apkContentsSigners
-        } else {
-            info.signatures
-        }
-
-        return signatureHashes(signatures)
-    }
-
-    @Suppress("DEPRECATION")
-    private fun signatureHashes(info: PackageInfo): Set<String> {
+    private fun signerCertificates(info: PackageInfo): List<ByteArray> {
+        val certificates = ArrayList<ByteArray>()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val signingInfo = info.signingInfo ?: return emptySet()
-            val signatures = signingInfo.apkContentsSigners + signingInfo.signingCertificateHistory
-            return signatureHashes(signatures)
+            val signingInfo = info.signingInfo
+            signingInfo?.apkContentsSigners?.forEach { certificates.add(it.toByteArray()) }
+            signingInfo?.signingCertificateHistory?.forEach { certificates.add(it.toByteArray()) }
         }
-
-        return signatureHashes(info.signatures)
-    }
-
-    private fun signatureHashes(signatures: Array<Signature>?): Set<String> {
-        if (signatures.isNullOrEmpty()) return emptySet()
-        return signatures.mapTo(hashSetOf()) { sha256(it.toByteArray()) }
-    }
-
-    private fun sha256(bytes: ByteArray): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        return digest.digest(bytes).joinToString("") { byte -> "%02x".format(byte) }
+        info.signatures?.forEach { certificates.add(it.toByteArray()) }
+        return certificates
     }
 
     private fun sha256(file: File): String {
@@ -695,11 +693,11 @@ class UpdateManager(
             }
 
             PackageInstaller.STATUS_FAILURE_CONFLICT -> {
-                _state.value = UpdateState.Failed(context.getString(R.string.update_error_conflict), currentCandidate())
+                _state.value = UpdateState.Failed(context.getString(R.string.update_error_signature), currentCandidate())
             }
 
             PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> {
-                _state.value = UpdateState.Failed(context.getString(R.string.update_error_incompatible), currentCandidate())
+                _state.value = UpdateState.Failed(context.getString(R.string.update_error_signature), currentCandidate())
             }
 
             PackageInstaller.STATUS_FAILURE_STORAGE -> {

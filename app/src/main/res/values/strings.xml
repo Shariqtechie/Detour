@@ -639,7 +639,8 @@
     <string name="update_error_rate_limit_unknown">GitHub is rate-limiting update checks. Try again later.</string>
     <string name="update_error_package">The downloaded file is not the Detour package.</string>
     <string name="update_error_version">The downloaded file is not newer than the installed version.</string>
-    <string name="update_error_signature">The downloaded file was not signed by the same key as the installed app.</string>
+    <string name="update_error_signature">This build is signed with a different key than the installed app, so Android would refuse the update. Install the release APK manually.</string>
+    <string name="update_signature_diagnostic">installed key: %1$s, update key: %2$s</string>
     <string name="update_error_storage">There is not enough storage to download the update.</string>
     <string name="update_error_installer">The installer could not start.</string>
     <string name="update_error_blocked">The installer was blocked by the system.</string>
