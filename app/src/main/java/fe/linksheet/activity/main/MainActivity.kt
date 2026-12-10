@@ -1,6 +1,7 @@
 package fe.linksheet.activity.main
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.collection.valueIterator
@@ -20,19 +21,26 @@ import fe.composekit.preference.collectAsStateWithLifecycle
 import fe.linksheet.activity.UiEventReceiverBaseComponentActivity
 import fe.linksheet.activity.util.NavGraphDebugState
 import fe.linksheet.activity.util.UiEvent
+import fe.linksheet.composable.page.settings.about.UpdateSheetHost
 import fe.linksheet.composable.ui.BoxAppHost
 import fe.linksheet.extension.compose.AddIntentDeepLinkHandler
 import fe.linksheet.extension.compose.ObserveDestination
+import fe.linksheet.module.update.OPEN_UPDATE_SHEET_EXTRA
+import fe.linksheet.module.update.UpdateManager
 import fe.linksheet.module.viewmodel.MainViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 
 
-class MainActivity : UiEventReceiverBaseComponentActivity() {
+class MainActivity : UiEventReceiverBaseComponentActivity(), KoinComponent {
     private val viewModel by viewModel<MainViewModel>()
+    private val updateManager: UpdateManager by inject()
 
     @SuppressLint("RestrictedApi")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleUpdateIntent(intent)
 
         setContent(edgeToEdge = true) {
             BoxAppHost(updateEdgeToEdge = ::enableEdgeToEdge) {
@@ -78,13 +86,29 @@ class MainActivity : UiEventReceiverBaseComponentActivity() {
                         .navigationBarsPadding(),
                     hostState = snackbarHostState
                 )
+
+                UpdateSheetHost()
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleUpdateIntent(intent)
+    }
+
+    private fun handleUpdateIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(OPEN_UPDATE_SHEET_EXTRA, false) == true) {
+            intent.removeExtra(OPEN_UPDATE_SHEET_EXTRA)
+            updateManager.requestOpenSheet()
         }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         if (hasFocus) {
             viewModel.clipboardUseCase.refresh()
+            updateManager.retryInstallAfterPermission()
         }
     }
 }

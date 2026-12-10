@@ -31,7 +31,9 @@ class UpdateClient {
 
     suspend fun fetchStable(versionName: String, etag: String?): ReleasesResponse = withContext(Dispatchers.IO) {
         val response = request(STABLE_RELEASES_URL, versionName, etag)
-        if (response.notModified) return@withContext response
+        if (response.notModified) {
+            return@withContext ReleasesResponse(true, response.etag, emptyList())
+        }
         if (response.body.isBlank()) {
             return@withContext ReleasesResponse(false, response.etag, emptyList())
         }
@@ -47,7 +49,9 @@ class UpdateClient {
 
     suspend fun fetchBeta(versionName: String, etag: String?): ReleasesResponse = withContext(Dispatchers.IO) {
         val response = request(BETA_RELEASES_URL, versionName, etag)
-        if (response.notModified) return@withContext response
+        if (response.notModified) {
+            return@withContext ReleasesResponse(true, response.etag, emptyList())
+        }
         if (response.body.isBlank()) {
             return@withContext ReleasesResponse(false, response.etag, emptyList())
         }

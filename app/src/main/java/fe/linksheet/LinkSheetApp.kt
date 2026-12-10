@@ -67,6 +67,9 @@ import fe.linksheet.module.resolver.module.ResolverModule
 import fe.linksheet.module.resolver.urlresolver.UrlResolverModule
 import fe.linksheet.module.statistic.StatisticsModule
 import fe.linksheet.module.systeminfo.SystemInfoServiceModule
+import fe.linksheet.module.update.UpdateModule
+import fe.linksheet.module.update.UpdateNotifications
+import fe.linksheet.module.update.isUpdaterActive
 import fe.linksheet.module.versiontracker.VersionTrackerModule
 import fe.linksheet.module.viewmodel.module.ViewModelModule
 import fe.linksheet.util.LinkSheetLogSink
@@ -142,6 +145,10 @@ open class LinkSheetApp : Application(), DependencyProvider {
             modules(koinModules)
         }
 
+        if (isUpdaterActive()) {
+            UpdateNotifications.ensureChannel(this)
+        }
+
         lifecycleObserver.onAppInitialized()
     }
 
@@ -149,6 +156,7 @@ open class LinkSheetApp : Application(), DependencyProvider {
         return listOf(
             ClockModule,
             SystemInfoServiceModule,
+            UpdateModule,
             PrivateBrowsingModule,
             provideAppModule(),
             AppLocaleModule,

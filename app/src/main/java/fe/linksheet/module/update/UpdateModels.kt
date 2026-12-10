@@ -74,7 +74,7 @@ sealed interface UpdateState {
 
     data class Verifying(val candidate: UpdateCandidate) : UpdateState
     data class ReadyToInstall(val candidate: UpdateCandidate, val file: File) : UpdateState
-    data object NeedsPermission : UpdateState
+    data class NeedsPermission(val candidate: UpdateCandidate) : UpdateState
     data class Installing(val candidate: UpdateCandidate) : UpdateState
     data object Done : UpdateState
     data class Failed(val message: String, val candidate: UpdateCandidate? = null) : UpdateState

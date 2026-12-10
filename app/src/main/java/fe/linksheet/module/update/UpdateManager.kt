@@ -118,48 +118,63 @@ class UpdateManager(
         if (!isActive) return
         if (checkJob?.isActive == true || downloadJob?.isActive == true) return
 
-        _state.value = UpdateState.Checking
         checkJob = scope.launch {
-            try {
-                val candidate = findCandidate(manual)
-                val now = System.currentTimeMillis()
-                preferenceRepository.put(AppPreferences.updateLastCheck, now)
-                _lastChecked.value = now
+            runCheck(manual)
+        }
+    }
 
-                if (candidate == null) {
-                    _state.value = UpdateState.UpToDate
-                } else {
-                    _state.value = UpdateState.Available(candidate)
-                    if (!manual) {
-                        maybeNotify(candidate)
-                    }
+    suspend fun performBackgroundCheck() {
+        if (!isActive) return
+        if (!preferenceRepository.get(AppPreferences.updateAutoCheck)) return
+        if (checkJob?.isActive == true) return
+        if (_state.value is UpdateState.Checking) return
+        if (downloadJob?.isActive == true) return
+        runCheck(manual = false)
+    }
+
+    private suspend fun runCheck(manual: Boolean) {
+        if (downloadJob?.isActive == true) return
+
+        _state.value = UpdateState.Checking
+        try {
+            val candidate = findCandidate(manual)
+            val now = System.currentTimeMillis()
+            preferenceRepository.put(AppPreferences.updateLastCheck, now)
+            _lastChecked.value = now
+
+            if (candidate == null) {
+                _state.value = UpdateState.UpToDate
+            } else {
+                _state.value = UpdateState.Available(candidate)
+                if (!manual) {
+                    maybeNotify(candidate)
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: UpdateRateLimitException) {
-                _state.value = if (manual) {
-                    UpdateState.Failed(rateLimitMessage(e.retryAtMillis))
-                } else {
-                    UpdateState.Idle
-                }
-            } catch (e: UpdateNetworkException) {
-                _state.value = if (manual) {
-                    UpdateState.Failed(context.getString(R.string.update_error_network))
-                } else {
-                    UpdateState.Idle
-                }
-            } catch (e: UpdateResponseException) {
-                _state.value = if (manual) {
-                    UpdateState.Failed(context.getString(R.string.update_error_invalid_release))
-                } else {
-                    UpdateState.Idle
-                }
-            } catch (e: Exception) {
-                _state.value = if (manual) {
-                    UpdateState.Failed(context.getString(R.string.update_error_network))
-                } else {
-                    UpdateState.Idle
-                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: UpdateRateLimitException) {
+            _state.value = if (manual) {
+                UpdateState.Failed(rateLimitMessage(e.retryAtMillis))
+            } else {
+                UpdateState.Idle
+            }
+        } catch (e: UpdateNetworkException) {
+            _state.value = if (manual) {
+                UpdateState.Failed(context.getString(R.string.update_error_network))
+            } else {
+                UpdateState.Idle
+            }
+        } catch (e: UpdateResponseException) {
+            _state.value = if (manual) {
+                UpdateState.Failed(context.getString(R.string.update_error_invalid_release))
+            } else {
+                UpdateState.Idle
+            }
+        } catch (e: Exception) {
+            _state.value = if (manual) {
+                UpdateState.Failed(context.getString(R.string.update_error_network))
+            } else {
+                UpdateState.Idle
             }
         }
     }
@@ -553,7 +568,7 @@ class UpdateManager(
             ?: return
 
         if (!canInstallPackages()) {
-            _state.value = UpdateState.NeedsPermission
+            _state.value = UpdateState.NeedsPermission(ready.candidate)
             return
         }
 
@@ -582,7 +597,7 @@ class UpdateManager(
 
     /** Called when the app comes back to the foreground after the permission settings screen. */
     fun retryInstallAfterPermission() {
-        if (_state.value != UpdateState.NeedsPermission) return
+        if (_state.value !is UpdateState.NeedsPermission) return
         if (canInstallPackages()) install()
     }
 
@@ -591,9 +606,6 @@ class UpdateManager(
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(context.packageName)
         params.setSize(file.length())
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
-        }
 
         val sessionId = installer.createSession(params)
         try {
@@ -698,6 +710,7 @@ class UpdateManager(
             is UpdateState.Downloading -> current.candidate
             is UpdateState.Verifying -> current.candidate
             is UpdateState.ReadyToInstall -> current.candidate
+            is UpdateState.NeedsPermission -> current.candidate
             is UpdateState.Installing -> current.candidate
             is UpdateState.Failed -> current.candidate
             else -> null

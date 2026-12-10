@@ -34,7 +34,7 @@ private val betaTagRegex = Regex("""^ci-(\d+)$""")
 
 private val stableTagRegex = Regex("""^v(\d+)\.(\d+)\.(\d+)$""")
 
-private val basedOnRegex = Regex("""(?m)^\s*Based on\s+v?(\d+\.\d+\.\d+)""")
+private val basedOnRegex = Regex("""\bBased on\s+v?(\d+\.\d+\.\d+)""")
 
 /**
  * Parses a version of the form major.minor.patch. A leading "v" and any
