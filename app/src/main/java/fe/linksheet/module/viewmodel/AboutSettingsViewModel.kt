@@ -25,12 +25,12 @@ class AboutSettingsViewModel(
     val lastChecked: StateFlow<Long> = updateManager.lastChecked
 
     fun setUpdateAutoCheck(enabled: Boolean) {
-        preferenceRepository.put(AppPreferences.updateAutoCheck, enabled)
+        updateAutoCheck(enabled)
         updateManager.syncWork()
     }
 
     fun setUpdateBetaChannel(enabled: Boolean) {
-        preferenceRepository.put(AppPreferences.updateBetaChannel, enabled)
+        updateBetaChannel(enabled)
         updateManager.syncWork()
     }
 
