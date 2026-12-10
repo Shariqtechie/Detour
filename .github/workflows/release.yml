@@ -247,6 +247,7 @@ jobs:
     env:
       VERSION_TAG: ${{ needs.prepare.outputs.version_tag }}
       VERSION_NAME: ${{ needs.prepare.outputs.version_name }}
+      VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -290,6 +291,7 @@ jobs:
           PY
           cat checksums.txt >> release-notes.md
           printf '%s\n' '```' >> release-notes.md
+          printf '%s\n' "<!-- detour: versionCode=${VERSION_CODE} versionName=${VERSION_NAME} -->" >> release-notes.md
       - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.prepare.outputs.version_tag }}

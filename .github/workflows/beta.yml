@@ -236,6 +236,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       BETA_TAG: ${{ needs.prepare.outputs.beta_tag }}
       BETA_NAME: ${{ needs.prepare.outputs.beta_name }}
+      BETA_CODE: ${{ needs.prepare.outputs.beta_code }}
       LAST_STABLE: ${{ needs.prepare.outputs.last_stable }}
     steps:
       - uses: actions/checkout@v5
@@ -267,6 +268,8 @@ jobs:
             echo '```text'
             (cd release-assets && sha256sum *.apk)
             echo '```'
+            echo
+            echo "<!-- detour: versionCode=${BETA_CODE} versionName=${BETA_NAME} -->"
           } > release-notes.md
           cat release-notes.md
       - uses: softprops/action-gh-release@v3
