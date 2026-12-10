@@ -25,7 +25,12 @@ object UpdateWorkScheduler {
             return
         }
 
-        val intervalHours = if (preferenceRepository.get(AppPreferences.updateBetaChannel)) 3L else 24L
+        val intervalHours = if (
+            effectiveBeta(
+                autoCheckOn = preferenceRepository.get(AppPreferences.updateAutoCheck),
+                betaPref = preferenceRepository.get(AppPreferences.updateBetaChannel),
+            )
+        ) 3L else 24L
         val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(intervalHours, TimeUnit.HOURS)
             .setConstraints(
                 Constraints.Builder()
