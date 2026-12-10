@@ -52,6 +52,16 @@ object AppPreferences : LinkSheetPreferenceDefinition(
 
     val lastVersion = int("last_version", -1)
 
+    val updateAutoCheck = boolean("update_auto_check", true)
+    val updateBetaChannel = boolean("update_beta_channel")
+    val updateLastCheck = long("update_last_check", 0L)
+    val updateStableEtag = string("update_stable_etag")
+    val updateBetaEtag = string("update_beta_etag")
+    val updateStableCandidate = string("update_stable_candidate")
+    val updateBetaCandidate = string("update_beta_candidate")
+    val updateIgnoredVersionCode = long("update_ignored_version_code", 0L)
+    val updateLastNotifiedVersionCode = long("update_last_notified_version_code", 0L)
+
     @SensitivePreference
     val installationId = string("installation_id") { UUID.randomUUID().toString() }
 
