@@ -145,8 +145,8 @@ open class LinkSheetApp : Application(), DependencyProvider {
             modules(koinModules)
         }
 
-        if (isUpdaterActive()) {
-            UpdateNotifications.ensureChannel(this)
+        if (runCatching { isUpdaterActive() }.getOrDefault(false)) {
+            runCatching { UpdateNotifications.ensureChannel(this) }
         }
 
         lifecycleObserver.onAppInitialized()

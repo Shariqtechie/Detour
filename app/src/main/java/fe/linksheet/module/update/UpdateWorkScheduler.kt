@@ -14,6 +14,10 @@ object UpdateWorkScheduler {
     const val WORK_NAME = "detour-update-check"
 
     fun sync(context: Context, preferenceRepository: AppPreferenceRepository) {
+        runCatching { syncUnsafe(context, preferenceRepository) }
+    }
+
+    private fun syncUnsafe(context: Context, preferenceRepository: AppPreferenceRepository) {
         val workManager = WorkManager.getInstance(context)
 
         if (!preferenceRepository.get(AppPreferences.updateAutoCheck)) {

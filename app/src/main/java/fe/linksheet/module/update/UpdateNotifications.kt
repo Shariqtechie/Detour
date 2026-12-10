@@ -20,15 +20,17 @@ private const val NOTIFICATION_READY_ID = 7103
 
 object UpdateNotifications {
     fun ensureChannel(context: Context) {
-        val manager = NotificationManagerCompat.from(context)
-        val channel = NotificationChannel(
-            UPDATE_NOTIFICATION_CHANNEL,
-            context.getString(R.string.update_notification_channel_name),
-            NotificationManager.IMPORTANCE_DEFAULT,
-        ).apply {
-            description = context.getString(R.string.update_notification_channel_description)
+        runCatching {
+            val manager = NotificationManagerCompat.from(context)
+            val channel = NotificationChannel(
+                UPDATE_NOTIFICATION_CHANNEL,
+                context.getString(R.string.update_notification_channel_name),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = context.getString(R.string.update_notification_channel_description)
+            }
+            manager.createNotificationChannel(channel)
         }
-        manager.createNotificationChannel(channel)
     }
 
     fun notifyAvailable(context: Context, candidate: UpdateCandidate): Boolean {

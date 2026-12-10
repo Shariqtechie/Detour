@@ -22,6 +22,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -91,8 +93,10 @@ class UpdateManager(
     init {
         if (isActive) {
             scope.launch {
-                UpdateWorkScheduler.sync(context, preferenceRepository)
-                maybeAutoCheck()
+                runCatching {
+                    UpdateWorkScheduler.sync(context, preferenceRepository)
+                    maybeAutoCheck()
+                }
             }
         }
     }
@@ -170,7 +174,8 @@ class UpdateManager(
             } else {
                 UpdateState.Idle
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            if (e is CancellationException) throw e
             _state.value = if (manual) {
                 UpdateState.Failed(context.getString(R.string.update_error_network))
             } else {
@@ -246,10 +251,8 @@ class UpdateManager(
         if (candidates.isEmpty() && lastError != null) throw lastError
 
         val best = pickBestCandidate(candidates, installedVersionCode) ?: return null
-        if (!manual) {
-            val ignored = preferenceRepository.get(AppPreferences.updateIgnoredVersionCode)
-            if (best.expectedVersionCode == ignored) return null
-        }
+        val ignored = preferenceRepository.get(AppPreferences.updateIgnoredVersionCode)
+        if (best.expectedVersionCode == ignored) return null
 
         return best
     }
@@ -279,6 +282,16 @@ class UpdateManager(
         val candidate = currentCandidate() ?: return
         preferenceRepository.put(AppPreferences.updateIgnoredVersionCode, candidate.expectedVersionCode)
         _state.value = UpdateState.UpToDate
+    }
+
+    fun retryFailed() {
+        val failed = _state.value as? UpdateState.Failed ?: return
+        val candidate = failed.candidate
+        when {
+            candidate == null -> check(manual = true)
+            pendingInstallFile?.exists() == true -> install()
+            else -> download()
+        }
     }
 
     fun cancelDownload() {
@@ -311,6 +324,7 @@ class UpdateManager(
         downloadJob = scope.launch {
             try {
                 val file = downloadFile(asset, candidate)
+                currentCoroutineContext().ensureActive()
                 _state.value = UpdateState.Verifying(candidate)
                 val error = validateArchive(file, candidate)
                 if (error != null) {
@@ -399,6 +413,7 @@ class UpdateManager(
                     java.io.FileOutputStream(part, offset > 0L).use { output ->
                         val buffer = ByteArray(64 * 1024)
                         while (true) {
+                            currentCoroutineContext().ensureActive()
                             val read = input.read(buffer)
                             if (read <= 0) break
                             output.write(buffer, 0, read)

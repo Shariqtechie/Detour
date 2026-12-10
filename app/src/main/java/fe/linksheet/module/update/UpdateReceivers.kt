@@ -11,8 +11,10 @@ class UpdateInstallReceiver : BroadcastReceiver(), KoinComponent {
     private val manager: UpdateManager by inject()
 
     override fun onReceive(context: Context, intent: Intent) {
-        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-        manager.onInstallStatus(status, intent)
+        runCatching {
+            val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+            manager.onInstallStatus(status, intent)
+        }
     }
 }
 
@@ -20,7 +22,7 @@ class UpdateCancelReceiver : BroadcastReceiver(), KoinComponent {
     private val manager: UpdateManager by inject()
 
     override fun onReceive(context: Context, intent: Intent) {
-        manager.cancelDownload()
+        runCatching { manager.cancelDownload() }
     }
 }
 
@@ -28,6 +30,6 @@ class UpdatePackageReplacedReceiver : BroadcastReceiver(), KoinComponent {
     private val manager: UpdateManager by inject()
 
     override fun onReceive(context: Context, intent: Intent) {
-        manager.onPackageReplaced()
+        runCatching { manager.onPackageReplaced() }
     }
 }
