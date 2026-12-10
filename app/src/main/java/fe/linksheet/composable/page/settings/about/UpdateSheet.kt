@@ -97,6 +97,7 @@ fun UpdateSheet(
                 is UpdateState.Available -> AvailableContent(
                     candidate = current.candidate,
                     onDownload = manager::download,
+                    onIgnore = manager::ignoreVersion,
                     onOpenUrl = uriHandler::openUri,
                 )
 
@@ -122,7 +123,7 @@ fun UpdateSheet(
 
                 is UpdateState.Failed -> FailedContent(
                     message = current.message,
-                    onRetry = { manager.check(manual = true) },
+                    onRetry = manager::retryFailed,
                 )
             }
 
@@ -156,6 +157,7 @@ private fun UpToDateContent(installedVersion: String) {
 private fun AvailableContent(
     candidate: UpdateCandidate,
     onDownload: () -> Unit,
+    onIgnore: () -> Unit,
     onOpenUrl: (String) -> Unit,
 ) {
     Text(
@@ -191,6 +193,9 @@ private fun AvailableContent(
     ) {
         TextButton(onClick = onDownload) {
             Text(stringResource(R.string.update_download_and_install))
+        }
+        TextButton(onClick = onIgnore) {
+            Text(stringResource(R.string.update_ignore_version))
         }
         TextButton(onClick = { onOpenUrl(candidate.htmlUrl) }) {
             Text(stringResource(R.string.update_view_on_github))

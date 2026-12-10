@@ -607,6 +607,7 @@
     <string name="update_view_on_github">View on GitHub</string>
     <string name="update_close">Close</string>
     <string name="update_retry">Retry</string>
+    <string name="update_ignore_version">Ignore this version</string>
     <string name="update_permission_hint">Allow Detour to install unknown apps, then tap Download and install again.</string>
     <string name="update_error_network">Could not reach GitHub. Check your connection and try again.</string>
     <string name="update_error_invalid_release">GitHub returned a release that Detour could not read.</string>
