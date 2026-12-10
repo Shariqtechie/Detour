@@ -105,10 +105,14 @@ class MainActivity : UiEventReceiverBaseComponentActivity(), KoinComponent {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        updateManager.retryInstallAfterPermission()
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         if (hasFocus) {
             viewModel.clipboardUseCase.refresh()
-            updateManager.retryInstallAfterPermission()
         }
     }
 }

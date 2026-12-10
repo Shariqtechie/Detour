@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fe.linksheet.R
+import fe.linksheet.module.update.InstallPhase
 import fe.linksheet.module.update.UpdateCandidate
 import fe.linksheet.module.update.UpdateManager
 import fe.linksheet.module.update.UpdateState
@@ -117,7 +118,7 @@ fun UpdateSheet(
                     onOpenSettings = manager::openInstallPermissionSettings,
                 )
 
-                is UpdateState.Installing -> ProgressRow(stringResource(R.string.update_installing))
+                is UpdateState.Installing -> InstallingContent(current)
 
                 UpdateState.Done -> Text(stringResource(R.string.update_install_done))
 
@@ -229,8 +230,28 @@ private fun ReadyContent(candidate: UpdateCandidate, onInstall: () -> Unit) {
 }
 
 @Composable
-private fun PermissionContent(onOpenSettings: () -> Unit) {
-    Text(stringResource(R.string.update_permission_hint))
+private fun InstallingContent(state: UpdateState.Installing) {
+    val progress = state.progress
+    val text = when (state.phase) {
+        InstallPhase.Preparing -> stringResource(R.string.update_install_preparing)
+        InstallPhase.WaitingForConfirmation -> stringResource(R.string.update_install_waiting)
+        InstallPhase.Updating -> if (progress != null) {
+            stringResource(R.string.update_install_updating_progress, (progress * 100).toInt())
+        } else {
+            stringResource(R.string.update_install_updating)
+        }
+    }
+    ProgressRow(text)
+    if (state.phase == InstallPhase.Updating && progress != null) {
+        LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth(),
+            progress = { progress.coerceIn(0f, 1f) },
+        )
+    }
+}
+
+@Composable
+private fun PermissionContent(onOpenSettings: () -> Unit) {    Text(stringResource(R.string.update_permission_hint))
     TextButton(onClick = onOpenSettings) {
         Text(stringResource(R.string.update_open_settings))
     }

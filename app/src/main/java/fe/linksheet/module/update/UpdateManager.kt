@@ -9,6 +9,8 @@ import android.content.pm.PackageManager
 import android.content.pm.Signature
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import androidx.core.content.FileProvider
@@ -93,6 +95,8 @@ class UpdateManager(
     private var checkJob: Job? = null
     private var downloadJob: Job? = null
     private var pendingInstallFile: File? = null
+    private var verifiedDownload: VerifiedDownload? = null
+    private var installSessionId: Int = -1
 
     @Volatile
     var sheetVisible: Boolean = false
@@ -104,6 +108,8 @@ class UpdateManager(
                 runCatching {
                     UpdateWorkScheduler.sync(context, preferenceRepository)
                     maybeAutoCheck()
+                }.onFailure { error ->
+                    Log.w("UpdateManager", "startup update work failed: ${error.javaClass.name}: ${error.message}")
                 }
             }
         }
@@ -157,9 +163,17 @@ class UpdateManager(
             if (candidate == null) {
                 _state.value = UpdateState.UpToDate
             } else {
-                _state.value = UpdateState.Available(candidate)
-                if (!manual) {
-                    maybeNotify(candidate)
+                val cached = candidate.assetFor(Build.SUPPORTED_ABIS.toList())
+                    ?.let { cachedApk(it, candidate) }
+                if (cached != null) {
+                    pendingInstallFile = cached
+                    markVerified(cached, candidate)
+                    _state.value = UpdateState.ReadyToInstall(candidate, cached)
+                } else {
+                    _state.value = UpdateState.Available(candidate)
+                    if (!manual) {
+                        maybeNotify(candidate)
+                    }
                 }
             }
         } catch (e: CancellationException) {
@@ -203,7 +217,10 @@ class UpdateManager(
     }
 
     private suspend fun findCandidate(manual: Boolean): UpdateCandidate? {
-        val betaEnabled = preferenceRepository.get(AppPreferences.updateBetaChannel)
+        val betaEnabled = effectiveBeta(
+            autoCheckOn = preferenceRepository.get(AppPreferences.updateAutoCheck),
+            betaPref = preferenceRepository.get(AppPreferences.updateBetaChannel),
+        )
         val candidates = ArrayList<UpdateCandidate>()
         var lastError: Exception? = null
 
@@ -211,8 +228,13 @@ class UpdateManager(
             val etag = preferenceRepository.get(AppPreferences.updateStableEtag)
             val response = client.fetchStable(installedVersionName, etag)
             if (response.notModified) {
-                UpdateCandidateJson.decode(preferenceRepository.get(AppPreferences.updateStableCandidate))
-                    ?.let { candidates.add(it) }
+                val stored = UpdateCandidateJson.decode(preferenceRepository.get(AppPreferences.updateStableCandidate))
+                if (stored != null) {
+                    candidates.add(stored)
+                } else {
+                    preferenceRepository.put(AppPreferences.updateStableCandidate, null)
+                    preferenceRepository.put(AppPreferences.updateStableEtag, null)
+                }
             } else {
                 val release = response.releases.firstOrNull()
                 val candidate = release?.toCandidate()
@@ -235,8 +257,13 @@ class UpdateManager(
                 val etag = preferenceRepository.get(AppPreferences.updateBetaEtag)
                 val response = client.fetchBeta(installedVersionName, etag)
                 if (response.notModified) {
-                    UpdateCandidateJson.decode(preferenceRepository.get(AppPreferences.updateBetaCandidate))
-                        ?.let { candidates.add(it) }
+                    val stored = UpdateCandidateJson.decode(preferenceRepository.get(AppPreferences.updateBetaCandidate))
+                    if (stored != null) {
+                        candidates.add(stored)
+                    } else {
+                        preferenceRepository.put(AppPreferences.updateBetaCandidate, null)
+                        preferenceRepository.put(AppPreferences.updateBetaEtag, null)
+                    }
                 } else {
                     val candidate = response.releases
                         .mapNotNull { it.toCandidate() }
@@ -326,22 +353,47 @@ class UpdateManager(
         }
 
         val target = File(updatesDir, asset.name)
-        cleanUpdatesDir(keep = setOf(target.name, target.name + ".part"))
+        val part = File(updatesDir, asset.name + ".part")
+        val cachedExists = target.exists()
+        cleanUpdatesDir(keep = setOf(target.name, part.name))
 
-        _state.value = UpdateState.Downloading(candidate, 0f, 0L, asset.size.coerceAtLeast(0L))
+        _state.value = if (cachedExists) {
+            UpdateState.Verifying(candidate)
+        } else {
+            UpdateState.Downloading(candidate, 0f, 0L, asset.size.coerceAtLeast(0L))
+        }
+
         downloadJob = scope.launch {
             try {
+                val cached = if (cachedExists) cachedApk(asset, candidate) else null
+                if (cached != null) {
+                    markVerified(cached, candidate)
+                    pendingInstallFile = cached
+                    _state.value = UpdateState.ReadyToInstall(candidate, cached)
+                    UpdateNotifications.cancelProgress(context)
+                    UpdateNotifications.notifyReady(context, candidate)
+                    return@launch
+                }
+
+                if (cachedExists && !target.delete()) {
+                    Log.w("UpdateManager", "could not delete stale cached apk")
+                }
+                clearVerified()
+                _state.value = UpdateState.Downloading(candidate, 0f, 0L, asset.size.coerceAtLeast(0L))
+
                 val file = downloadFile(asset, candidate)
                 currentCoroutineContext().ensureActive()
                 _state.value = UpdateState.Verifying(candidate)
                 val error = validateArchive(file, candidate)
                 if (error != null) {
                     file.delete()
+                    clearVerified()
                     UpdateNotifications.cancelProgress(context)
                     _state.value = UpdateState.Failed(error, candidate)
                     return@launch
                 }
 
+                markVerified(file, candidate)
                 pendingInstallFile = file
                 _state.value = UpdateState.ReadyToInstall(candidate, file)
                 UpdateNotifications.cancelProgress(context)
@@ -585,24 +637,33 @@ class UpdateManager(
             return
         }
 
-        val error = validateArchive(ready.file, ready.candidate)
-        if (error != null) {
-            ready.file.delete()
-            _state.value = UpdateState.Failed(error, ready.candidate)
-            return
-        }
-
-        pendingInstallFile = ready.file
-        _state.value = UpdateState.Installing(ready.candidate)
+        val candidate = ready.candidate
+        val file = ready.file
+        pendingInstallFile = file
+        _state.value = UpdateState.Installing(candidate, InstallPhase.Preparing)
 
         scope.launch {
             try {
-                installWithSession(ready.file)
+                if (!isVerified(file)) {
+                    val error = validateArchive(file, candidate)
+                    if (error != null) {
+                        file.delete()
+                        clearVerified()
+                        _state.value = UpdateState.Failed(error, candidate)
+                        return@launch
+                    }
+                    markVerified(file, candidate)
+                }
+
+                installWithSession(file, candidate)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (!installWithFileProvider(ready.file)) {
-                    _state.value = UpdateState.Failed(context.getString(R.string.update_error_installer), ready.candidate)
+                unregisterInstallCallback()
+                if (installWithFileProvider(file)) {
+                    _state.value = UpdateState.Installing(candidate, InstallPhase.WaitingForConfirmation)
+                } else {
+                    _state.value = UpdateState.Failed(context.getString(R.string.update_error_installer), candidate)
                 }
             }
         }
@@ -614,13 +675,20 @@ class UpdateManager(
         if (canInstallPackages()) install()
     }
 
-    private fun installWithSession(file: File) {
+    private fun installWithSession(file: File, candidate: UpdateCandidate) {
         val installer = packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(context.packageName)
         params.setSize(file.length())
 
         val sessionId = installer.createSession(params)
+        installSessionId = sessionId
+        runCatching {
+            installer.registerSessionCallback(
+                installSessionCallback,
+                Handler(Looper.getMainLooper()),
+            )
+        }
         try {
             installer.openSession(sessionId).use { session ->
                 session.openWrite("detour-update.apk", 0, file.length()).use { output ->
@@ -636,12 +704,45 @@ class UpdateManager(
                     statusIntent,
                     PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 )
+                _state.value = UpdateState.Installing(candidate, InstallPhase.WaitingForConfirmation)
                 session.commit(pendingIntent.intentSender)
             }
         } catch (e: Exception) {
             runCatching { installer.abandonSession(sessionId) }
             throw e
         }
+    }
+
+    private val installSessionCallback = object : PackageInstaller.SessionCallback() {
+        override fun onCreated(sessionId: Int) = Unit
+
+        override fun onBadgingChanged(sessionId: Int) = Unit
+
+        override fun onActiveChanged(sessionId: Int, active: Boolean) {
+            if (sessionId != installSessionId || !active) return
+            val current = _state.value as? UpdateState.Installing ?: return
+            _state.value = current.copy(phase = InstallPhase.Updating)
+        }
+
+        override fun onProgressChanged(sessionId: Int, progress: Float) {
+            if (sessionId != installSessionId) return
+            val current = _state.value as? UpdateState.Installing ?: return
+            _state.value = current.copy(phase = InstallPhase.Updating, progress = progress.coerceIn(0f, 1f))
+        }
+
+        override fun onFinished(sessionId: Int, success: Boolean) {
+            if (sessionId == installSessionId) {
+                unregisterInstallCallback()
+            }
+        }
+    }
+
+    private fun unregisterInstallCallback() {
+        if (installSessionId < 0) return
+        runCatching {
+            packageManager.packageInstaller.unregisterSessionCallback(installSessionCallback)
+        }
+        installSessionId = -1
     }
 
     private fun installWithFileProvider(file: File): Boolean {
@@ -662,6 +763,9 @@ class UpdateManager(
     fun onInstallStatus(status: Int, intent: Intent?) {
         when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                currentCandidate()?.let { candidate ->
+                    _state.value = UpdateState.Installing(candidate, InstallPhase.WaitingForConfirmation)
+                }
                 @Suppress("DEPRECATION")
                 val confirm = intent?.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
                 if (confirm != null) {
@@ -674,6 +778,7 @@ class UpdateManager(
                 _state.value = UpdateState.Done
                 pendingInstallFile?.delete()
                 pendingInstallFile = null
+                clearVerified()
                 cleanUpdatesDir(keep = emptySet())
                 UpdateNotifications.cancelAll(context)
             }
@@ -681,7 +786,7 @@ class UpdateManager(
             PackageInstaller.STATUS_FAILURE_ABORTED -> {
                 val file = pendingInstallFile
                 val candidate = currentCandidate()
-                _state.value = if (file != null && candidate != null) {
+                _state.value = if (file != null && file.exists() && candidate != null) {
                     UpdateState.ReadyToInstall(candidate, file)
                 } else {
                     UpdateState.Idle
@@ -708,6 +813,10 @@ class UpdateManager(
                 _state.value = UpdateState.Failed(context.getString(R.string.update_error_installer), currentCandidate())
             }
         }
+
+        if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            unregisterInstallCallback()
+        }
     }
 
     fun onPackageReplaced() {
@@ -715,6 +824,8 @@ class UpdateManager(
         cleanUpdatesDir(keep = emptySet())
         pendingInstallFile?.delete()
         pendingInstallFile = null
+        clearVerified()
+        unregisterInstallCallback()
     }
 
     private fun currentCandidate(): UpdateCandidate? {
@@ -728,6 +839,40 @@ class UpdateManager(
             is UpdateState.Failed -> current.candidate
             else -> null
         }
+    }
+
+    private fun cachedApk(asset: UpdateAsset, candidate: UpdateCandidate): File? {
+        val file = File(updatesDir, asset.name)
+        if (!file.exists() || file.length() == 0L) return null
+        if (asset.size > 0 && file.length() != asset.size) return null
+
+        val digest = parseSha256Digest(asset.digest)
+        if (digest != null) {
+            if (!sha256(file).equals(digest, ignoreCase = true)) return null
+        } else if (!isVerified(file)) {
+            return null
+        }
+
+        if (validateArchive(file, candidate) != null) return null
+        return file
+    }
+
+    private fun markVerified(file: File, candidate: UpdateCandidate) {
+        verifiedDownload = VerifiedDownload(
+            path = file.absolutePath,
+            size = file.length(),
+            lastModified = file.lastModified(),
+            tagName = candidate.tagName,
+            versionCode = candidate.expectedVersionCode,
+        )
+    }
+
+    private fun clearVerified() {
+        verifiedDownload = null
+    }
+
+    private fun isVerified(file: File): Boolean {
+        return verifiedDownload?.matches(file) == true
     }
 
     private fun cleanUpdatesDir(keep: Set<String>) {

@@ -75,7 +75,30 @@ sealed interface UpdateState {
     data class Verifying(val candidate: UpdateCandidate) : UpdateState
     data class ReadyToInstall(val candidate: UpdateCandidate, val file: File) : UpdateState
     data class NeedsPermission(val candidate: UpdateCandidate) : UpdateState
-    data class Installing(val candidate: UpdateCandidate) : UpdateState
+    data class Installing(
+        val candidate: UpdateCandidate,
+        val phase: InstallPhase = InstallPhase.Preparing,
+        val progress: Float? = null,
+    ) : UpdateState
     data object Done : UpdateState
     data class Failed(val message: String, val candidate: UpdateCandidate? = null) : UpdateState
+}
+
+enum class InstallPhase {
+    Preparing,
+    WaitingForConfirmation,
+    Updating,
+}
+
+/** In-memory marker for an APK already size/digest/package/signer verified in this process. */
+data class VerifiedDownload(
+    val path: String,
+    val size: Long,
+    val lastModified: Long,
+    val tagName: String,
+    val versionCode: Long,
+) {
+    fun matches(file: File): Boolean {
+        return file.absolutePath == path && file.length() == size && file.lastModified() == lastModified
+    }
 }
