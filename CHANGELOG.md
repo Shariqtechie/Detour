@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Fixed: download-manager apps show their browser entry in 'Open with' and their download entry only in the download picker.
 - Link editing: tap the pencil or the URL in the sheet to edit the link in a popup. Works in portrait and landscape.
 - Undo capsule: appears after the share and download capsules when a link was edited or cleaned by ClearURLs. Returns to the original link.
 - New setting "Show undo button" under ClearURLs (only visible when ClearURLs is on).
