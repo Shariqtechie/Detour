@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Undo capsule: appears after the share and download capsules when a link was edited or cleaned by ClearURLs. Returns to the original link.
 - New setting "Show undo button" under ClearURLs (only visible when ClearURLs is on).
 - Downloader settings: all items now grey out when the main downloader toggle is off.
+- In-app updater: stable and beta channels, background check, notification, update sheet, resumable downloads, and checksum plus signature checks.
+- Beta builds are published as pre-releases; at most 3 are kept.
 
 ## [0.2.0] - 2026-12-09
 
