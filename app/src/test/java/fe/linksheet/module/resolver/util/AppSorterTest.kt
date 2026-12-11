@@ -2,8 +2,10 @@
 
 package fe.linksheet.module.resolver.util
 
+import android.content.pm.ComponentInfo
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.linksheet.feature.app.core.AppInfo
 import app.linksheet.testing.asPreferredApp
 import app.linksheet.testing.fake.PackageInfoFakes
 import app.linksheet.testing.fake.asDescriptor
@@ -66,5 +68,29 @@ class AppSorterTest : BaseUnitTest {
 
         runTest(true).assert()
         runTest(false).assert()
+    }
+
+    @org.junit.Test
+    fun `same package and label collapses duplicate components`() {
+        fun target(packageName: String, label: String, activity: String): ActivityAppInfo {
+            val appInfo = AppInfo(packageName = packageName, label = label, flags = 0)
+            val componentInfo = ComponentInfo().apply {
+                this.packageName = packageName
+                name = activity
+            }
+            return ActivityAppInfo(appInfo, componentInfo)
+        }
+
+        val result = dedupeAppTargets(
+            listOf(
+                target("p", "Same", "p.First"),
+                target("p", "Same", "p.Second"),
+                target("q", "Same", "q.First"),
+                target("p", "Other", "p.Other"),
+            )
+        )
+
+        assertThat(result.map { it.componentName.flattenToString() })
+            .isEqualTo(listOf("p/p.First", "q/q.First", "p/p.Other"))
     }
 }
