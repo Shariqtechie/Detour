@@ -15,6 +15,7 @@ class BottomSheet(registry: PreferenceRegistry) {
     val expandOnAppSelect = registry.boolean("expand_on_app_select", true)
     val bottomSheetNativeLabel = registry.boolean("bottom_sheet_native_label", true)
     val hideReferringApp = registry.boolean("hide_referrer_from_sheet")
+    val showOpenWithHeader = registry.boolean("show_open_with_header", true)
     val expandFully = registry.boolean("expand_fully")
     val hiddenPackages = registry.mapped(
         key = "hidden_apps",

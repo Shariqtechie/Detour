@@ -58,6 +58,7 @@ fun BottomSheetApps(
     enableManualDownload: Boolean,
     bottomSheetNativeLabel: Boolean,
     gridLayout: Boolean,
+    showOpenWithHeader: Boolean = true,
     appListSelectedIdx: Int,
     controller: BottomSheetStateController,
     showPackage: Boolean,
@@ -125,7 +126,7 @@ fun BottomSheetApps(
                     }
                 )
 
-                if (hasResolvedApps) {
+                if (showOpenWithHeader && hasResolvedApps) {
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 15.dp),
                         color = MaterialTheme.colorScheme.outline.copy(0.25f)
@@ -139,7 +140,7 @@ fun BottomSheetApps(
                     )
                 }
             }
-        } else {
+        } else if (showOpenWithHeader) {
             Row(modifier = Modifier.padding(horizontal = 15.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     modifier = Modifier.weight(1f),
