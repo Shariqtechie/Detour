@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Downloader settings: all items now grey out when the main downloader toggle is off.
 - In-app updater: stable and beta channels, background check, notification, update sheet, resumable downloads, and checksum plus signature checks.
 - Beta builds are published as pre-releases; at most 3 are kept.
+- New setting: show or hide the "Open with" header in the bottom sheet.
+- Fixed: apps showing twice in the sheet for downloadable links.
 
 ## [0.2.0] - 2026-12-09
 

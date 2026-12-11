@@ -40,7 +40,7 @@ class AppSorter(
         ).fold(emptyComparator) { current, next -> current.then(next) }
 
         val sorted = infos.values.sortedWith(comparator)
-        return sorted to filtered
+        return dedupeAppTargets(sorted) to filtered
     }
 
     private fun maybeGetAndRemoveLastChosen(
@@ -87,4 +87,14 @@ class AppSorter(
 
         return map
     }
+}
+
+/**
+ * One row per package and label: extra activities/aliases of the same app
+ * collapse into the first (better ranked) target. Different labels and
+ * different packages are kept.
+ */
+internal fun dedupeAppTargets(apps: List<ActivityAppInfo>): List<ActivityAppInfo> {
+    val seen = HashSet<Pair<String, String>>()
+    return apps.filter { seen.add(it.packageName to it.label) }
 }

@@ -20,6 +20,7 @@ class BottomSheetSettingsViewModel(
     val enableIgnoreLibRedirectButton = preferenceRepository.asViewModelState(AppPreferences.libRedirect.enableIgnoreLibRedirectButton)
     val enableActionBar = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.enable)
     val gridLayout = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.gridLayout)
+    val showOpenWithHeader = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.showOpenWithHeader)
     val dontShowFilteredItem = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.dontShowFilteredItem)
     val enableRequestPrivateBrowsingButton = preferenceRepository.asViewModelState(AppPreferences.browser.enable)
     val usageStatsSorting = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.usageStatsSorting)

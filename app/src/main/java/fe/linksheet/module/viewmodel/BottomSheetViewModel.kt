@@ -88,6 +88,7 @@ class BottomSheetViewModel(
     val urlCopiedToast = preferenceRepository.asFunction(AppPreferences.notifications.urlCopiedToast)
     val downloadStartedToast = preferenceRepository.asFunction(AppPreferences.notifications.downloadStartedToast)
     val gridLayout = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.gridLayout)
+    val showOpenWithHeader = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.showOpenWithHeader)
     val resolveViaToast = preferenceRepository.asViewModelState(AppPreferences.notifications.resolveViaToast)
     val resolveViaFailedToast = preferenceRepository.asViewModelState(AppPreferences.notifications.resolveViaFailedToast)
     val enableActionBar = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.enable)

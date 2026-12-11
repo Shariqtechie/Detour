@@ -571,6 +571,8 @@
     <string name="qs_tile_label">Open copied link</string>
     <string name="qs_tile_no_link">No link in clipboard!</string>
     <string name="qs_tile_failed_to_parse_links">Clipboard content could not be parsed!</string>
+    <string name="settings_bottom_sheet__title_show_open_with_header">Show \"Open with\" header</string>
+    <string name="settings_bottom_sheet__subtitle_show_open_with_header">Display the \"Open with\" title above the app list in the bottom sheet</string>
     <string name="settings_bottom_sheet__title_enable_open_externally_button">Enable \"Open externally\" button</string>
     <string name="settings_bottom_sheet__subtitle_enable_open_externally_button">Show a button in the bottom sheet if the source app requests the URL to be opened in-app which allows the user to open it externally instead</string>
     <string name="settings_bottom_sheet_action_bar__title_action_bar">Bottom sheet action bar</string>

@@ -280,6 +280,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                 val bottomSheetProfileSwitcher by viewModel.bottomSheetProfileSwitcher.collectAsStateWithLifecycle()
                 val bottomSheetNativeLabel by viewModel.bottomSheetNativeLabel.collectAsStateWithLifecycle()
                 val gridLayout by viewModel.gridLayout.collectAsStateWithLifecycle()
+                val showOpenWithHeader by viewModel.showOpenWithHeader.collectAsStateWithLifecycle()
                 val enableActionBar by viewModel.enableActionBar.collectAsStateWithLifecycle()
                 val hideBottomSheetChoiceButtons by viewModel.hideBottomSheetChoiceButtons.collectAsStateWithLifecycle()
                 val alwaysShowPackageName by viewModel.alwaysShowPackageName.collectAsStateWithLifecycle()
@@ -302,6 +303,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                     enableManualDownload = downloaderEnable && downloaderMode == DownloaderMode.Manual,
                     bottomSheetNativeLabel = bottomSheetNativeLabel,
                     gridLayout = gridLayout,
+                    showOpenWithHeader = showOpenWithHeader,
                     appListSelectedIdx = viewModel.appListSelectedIdx.intValue,
                     controller = controller,
                     showPackage = alwaysShowPackageName,
