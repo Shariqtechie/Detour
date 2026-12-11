@@ -1,5 +1,7 @@
 package app.linksheet.feature.downloader.core
 
+import android.content.ComponentName
+
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -30,19 +32,22 @@ class DownloadManagerDiscovery(
         val uri = Uri.parse(url)
         val selfPackage = context.packageName
         val mimeTypes = (listOf(downloadIntentMimeType(contentType)) + PROBE_MIME_TYPES).distinct()
+        val launchers = launcherComponents(packageManager)
 
-        val byPackage = linkedMapOf<String, ResolveInfo>()
+        val byPackage = linkedMapOf<String, MutableList<ResolveInfo>>()
         for (mimeType in mimeTypes) {
             val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mimeType)
             for (handler in queryIntentActivities(packageManager, intent)) {
                 val activityInfo = handler.activityInfo ?: continue
                 if (activityInfo.packageName == selfPackage) continue
                 if (!activityInfo.exported) continue
-                byPackage.putIfAbsent(activityInfo.packageName, handler)
+                byPackage.getOrPut(activityInfo.packageName) { mutableListOf() }.add(handler)
             }
         }
 
-        return byPackage.values.map { appInfoCreator.toActivityAppInfo(it, null) }
+        return byPackage.values.mapNotNull { handlers ->
+            selectDownloadActivity(handlers, launchers)?.let { appInfoCreator.toActivityAppInfo(it, null) }
+        }
     }
 
     /**
@@ -67,13 +72,34 @@ class DownloadManagerDiscovery(
         }
     }
 
-    private companion object {
+    /**
+     * Every handler here matched a typed probe, so a package with both a launcher browser and a
+     * separate download activity must launch the non-launcher download activity.
+     */
+    private fun selectDownloadActivity(
+        handlers: List<ResolveInfo>,
+        launchers: Set<ComponentName>,
+    ): ResolveInfo? {
+        return handlers.firstOrNull { handler ->
+            val info = handler.activityInfo ?: return@firstOrNull false
+            ComponentName(info.packageName, info.name) !in launchers
+        } ?: handlers.firstOrNull()
+    }
+
+    private fun launcherComponents(packageManager: PackageManager): Set<ComponentName> {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return queryIntentActivities(packageManager, intent)
+            .mapNotNull { it.activityInfo?.let { info -> ComponentName(info.packageName, info.name) } }
+            .toSet()
+    }
+
+    companion object {
         private const val DEFAULT_PROBE_URL = "https://example.com/file.bin"
 
         /**
          * MIME types probed for every download, mirroring the types Firefox queries.
          */
-        private val PROBE_MIME_TYPES = listOf(
+        val PROBE_MIME_TYPES = listOf(
             "application/octet-stream",
             "application/zip",
             "application/pdf",

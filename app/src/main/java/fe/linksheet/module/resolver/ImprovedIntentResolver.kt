@@ -38,6 +38,8 @@ import fe.linksheet.module.repository.AppSelectionHistoryRepository
 import fe.linksheet.module.repository.PreferredAppRepository
 import fe.linksheet.module.resolver.module.IntentResolverSettings
 import fe.linksheet.module.resolver.urlresolver.base.ResolvePredicate
+import fe.linksheet.module.resolver.util.resolveLauncherComponents
+import fe.linksheet.module.resolver.util.resolvePlainActivityFacts
 import fe.linksheet.module.resolver.util.resolveTypedActivityComponents
 import fe.linksheet.module.resolver.urlresolver.base.UrlResolver
 import fe.linksheet.module.resolver.util.AppSorter
@@ -317,6 +319,8 @@ class ImprovedIntentResolver(
             host = uri?.host,
             rules = settings.preferredAppSettings.domainRules(),
         )
+        val plainFacts = resolvePlainActivityFacts(context.packageManager, uri)
+        val launcherSet = resolveLauncherComponents(context.packageManager)
         val typedComponents = resolveTypedActivityComponents(context.packageManager, uri)
         val (sortedApps, filtered) = appSorter.sort(
             appList,
@@ -324,6 +328,10 @@ class ImprovedIntentResolver(
             lastUsedApps,
             returnLastChosen = !settings.bottomSheetSettings.dontShowFilteredItem(),
             typedComponents = typedComponents,
+            plainFacts = plainFacts,
+            launcherSet = launcherSet,
+            chosenDownloaders = downloaderSettings.chosenDownloaders(),
+            twoStagePicker = downloaderSettings.enableDownloader() && downloaderSettings.twoStagePicker(),
         )
         val sorted = filterHiddenApps(
             apps = sortedApps,

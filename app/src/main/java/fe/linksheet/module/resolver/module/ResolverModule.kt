@@ -5,6 +5,7 @@ import app.linksheet.api.SensitivePreference
 import app.linksheet.api.preference.AppPreferenceRepository
 import app.linksheet.feature.app.core.AppInfoCreator
 import app.linksheet.feature.downloader.core.DownloaderMode
+import app.linksheet.feature.downloader.core.decodePackageSet
 import fe.composekit.preference.asFunction
 import fe.droidkit.koin.getPackageManager
 import fe.droidkit.koin.getSystemServiceOrThrow
@@ -160,6 +161,8 @@ data class DownloaderSettings(
     val enableDownloader: () -> Boolean,
     val downloaderMode: () -> DownloaderMode,
     val downloaderCheckUrlMimeType: () -> Boolean,
+    val chosenDownloaders: () -> Set<String> = { emptySet() },
+    val twoStagePicker: () -> Boolean = { false },
 )
 
 data class LibRedirectSettings(
@@ -234,6 +237,8 @@ fun createSettings(
             enableDownloader = prefRepo.asFunction(AppPreferences.downloader.enable),
             downloaderMode = prefRepo.asFunction(AppPreferences.downloader.mode),
             downloaderCheckUrlMimeType = prefRepo.asFunction(AppPreferences.downloader.checkUrlMimeType),
+            chosenDownloaders = { decodePackageSet(prefRepo.asFunction(AppPreferences.downloader.chosenDownloaders)()) },
+            twoStagePicker = prefRepo.asFunction(AppPreferences.downloader.twoStagePicker),
         ),
         previewSettings = PreviewSettings(
             previewUrl = prefRepo.asFunction(AppPreferences.bottomSheet.openGraphPreview.enable),

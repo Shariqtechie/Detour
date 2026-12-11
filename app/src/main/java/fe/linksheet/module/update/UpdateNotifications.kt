@@ -61,7 +61,7 @@ object UpdateNotifications {
         if (!canNotify(context)) return false
 
         val notification = NotificationCompat.Builder(context, UPDATE_NOTIFICATION_CHANNEL)
-            .setSmallIcon(R.mipmap.ic_notification_small2)
+            .setSmallIcon(R.drawable.ic_download_monochrome)
             .setContentTitle(context.getString(R.string.update_notification_downloading_title))
             .setContentText(context.getString(R.string.update_notification_downloading_text, candidate.versionName))
             .setProgress(100, (progress.coerceIn(0f, 1f) * 100).toInt(), progress <= 0f)
@@ -85,7 +85,7 @@ object UpdateNotifications {
         if (!canNotify(context)) return false
 
         val notification = NotificationCompat.Builder(context, UPDATE_NOTIFICATION_CHANNEL)
-            .setSmallIcon(R.mipmap.ic_notification_small2)
+            .setSmallIcon(R.drawable.ic_download_monochrome)
             .setContentTitle(context.getString(R.string.update_notification_installing_title))
             .setContentText(context.getString(R.string.update_notification_installing_text, candidate.versionName))
             .setStyle(
@@ -131,7 +131,7 @@ object UpdateNotifications {
         if (!canNotify(context)) return false
 
         val notification = NotificationCompat.Builder(context, UPDATE_NOTIFICATION_CHANNEL)
-            .setSmallIcon(R.mipmap.ic_notification_small2)
+            .setSmallIcon(R.drawable.ic_download_monochrome)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))

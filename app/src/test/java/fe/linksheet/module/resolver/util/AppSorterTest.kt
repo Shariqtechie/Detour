@@ -2,6 +2,7 @@
 
 package fe.linksheet.module.resolver.util
 
+import android.content.ComponentName
 import android.content.pm.ComponentInfo
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -79,6 +80,18 @@ class AppSorterTest : BaseUnitTest {
         return ActivityAppInfo(appInfo, componentInfo)
     }
 
+    private fun plainFactsOf(vararg apps: ActivityAppInfo): Map<ComponentName, PlainActivityFact> =
+        apps.associate {
+            it.componentName to PlainActivityFact(
+                schemes = setOf("https"),
+                hasDataTypeFilter = false,
+                browsable = true,
+            )
+        }
+
+    private fun components(apps: List<ActivityAppInfo>): List<String> =
+        apps.map { it.componentName.flattenToString() }
+
     @org.junit.Test
     fun `package with both roles keeps the open activity in open with`() {
         val browser = target("p", "Same", "p.Browser")
@@ -86,20 +99,35 @@ class AppSorterTest : BaseUnitTest {
 
         val result = openWithTargets(
             apps = listOf(browser, download),
+            plainFacts = plainFactsOf(browser, download),
             typedComponents = setOf(download.componentName),
         )
 
-        assertThat(result.map { it.componentName.flattenToString() })
-            .isEqualTo(listOf("p/p.Browser"))
+        assertThat(components(result)).isEqualTo(listOf("p/p.Browser"))
+    }
+
+    @org.junit.Test
+    fun `1DM style swap keeps the launcher browser and hides the download activity`() {
+        val browser = target("idm", "1DM", "idm.BrowserActivity")
+        val download = target("idm", "1DM", "idm.DownloadActivity")
+
+        val result = openWithTargets(
+            apps = listOf(download, browser),
+            plainFacts = plainFactsOf(browser, download),
+            typedComponents = setOf(browser.componentName, download.componentName),
+            launcherSet = setOf(browser.componentName),
+        )
+
+        assertThat(components(result)).isEqualTo(listOf("idm/idm.BrowserActivity"))
     }
 
     @org.junit.Test
     fun `package with a single role is unchanged`() {
         val only = target("p", "Same", "p.Only")
 
-        assertThat(openWithTargets(listOf(only), setOf(only.componentName)).map { it.componentName.flattenToString() })
+        assertThat(components(openWithTargets(listOf(only), plainFactsOf(only), setOf(only.componentName))))
             .isEqualTo(listOf("p/p.Only"))
-        assertThat(openWithTargets(listOf(only), emptySet()).map { it.componentName.flattenToString() })
+        assertThat(components(openWithTargets(listOf(only), plainFactsOf(only), emptySet())))
             .isEqualTo(listOf("p/p.Only"))
     }
 
@@ -108,10 +136,9 @@ class AppSorterTest : BaseUnitTest {
         val first = target("p", "Same", "p.First")
         val duplicate = target("p", "Same", "p.First")
 
-        val result = openWithTargets(listOf(first, duplicate), typedComponents = null)
+        val result = openWithTargets(listOf(first, duplicate), plainFacts = null, typedComponents = null)
 
-        assertThat(result.map { it.componentName.flattenToString() })
-            .isEqualTo(listOf("p/p.First"))
+        assertThat(components(result)).isEqualTo(listOf("p/p.First"))
     }
 
     @org.junit.Test
@@ -119,42 +146,99 @@ class AppSorterTest : BaseUnitTest {
         val first = target("p", "Same", "p.First")
         val second = target("p", "Same", "p.Second")
 
-        val result = openWithTargets(listOf(first, second), typedComponents = emptySet())
+        val result = openWithTargets(
+            apps = listOf(first, second),
+            plainFacts = plainFactsOf(first, second),
+            typedComponents = emptySet(),
+        )
 
-        assertThat(result.map { it.componentName.flattenToString() })
-            .isEqualTo(listOf("p/p.First"))
+        assertThat(components(result)).isEqualTo(listOf("p/p.First"))
     }
 
     @org.junit.Test
     fun `same package with different roles is not collapsed`() {
         val browser = target("p", "Same", "p.Browser")
         val download = target("p", "Same", "p.Download")
-        val plain = setOf(browser.componentName, download.componentName)
+        val plainFacts = plainFactsOf(browser, download)
         val typed = setOf(download.componentName)
 
         fun roleOf(app: ActivityAppInfo) = classifyRole(
             activityComponent = app.componentName,
-            plainResolvedSet = plain,
+            plainFacts = plainFacts,
             typedResolvedSet = typed,
-            hasDataTypeFilter = app.componentName in typed,
+            launcherSet = emptySet(),
         )
 
         val result = dedupeAppTargets(listOf(browser, download), ::roleOf)
 
-        assertThat(result.map { it.componentName.flattenToString() })
-            .isEqualTo(listOf("p/p.Browser", "p/p.Download"))
+        assertThat(components(result)).isEqualTo(listOf("p/p.Browser", "p/p.Download"))
         assertThat(roleOf(browser)).isEqualTo(ActivityRole.OPEN)
         assertThat(roleOf(download)).isEqualTo(ActivityRole.DOWNLOAD)
     }
 
     @org.junit.Test
-    fun `unknown mime disables splitting and label dedupe`() {
+    fun `unknown evidence keeps both rows without splitting`() {
         val browser = target("p", "Same", "p.Browser")
         val download = target("p", "Same", "p.Download")
 
-        val result = openWithTargets(listOf(browser, download), typedComponents = null)
+        val result = openWithTargets(listOf(browser, download), plainFacts = null, typedComponents = null)
 
-        assertThat(result.map { it.componentName.flattenToString() })
-            .isEqualTo(listOf("p/p.Browser", "p/p.Download"))
+        assertThat(components(result)).isEqualTo(listOf("p/p.Browser", "p/p.Download"))
+    }
+
+    @org.junit.Test
+    fun `chosen single activity downloader is hidden only when two stage picker is on`() {
+        val only = target("p", "Same", "p.Download")
+        val plainFacts = plainFactsOf(only)
+        val typed = setOf(only.componentName)
+
+        val on = openWithTargets(
+            apps = listOf(only),
+            plainFacts = plainFacts,
+            typedComponents = typed,
+            chosenDownloaders = setOf("p"),
+            twoStagePicker = true,
+        )
+        assertThat(on).isEqualTo(emptyList<ActivityAppInfo>())
+
+        val off = openWithTargets(
+            apps = listOf(only),
+            plainFacts = plainFacts,
+            typedComponents = typed,
+            chosenDownloaders = setOf("p"),
+            twoStagePicker = false,
+        )
+        assertThat(components(off)).isEqualTo(listOf("p/p.Download"))
+    }
+
+    @org.junit.Test
+    fun `unchosen single activity downloader stays in open with`() {
+        val only = target("p", "Same", "p.Download")
+
+        val result = openWithTargets(
+            apps = listOf(only),
+            plainFacts = plainFactsOf(only),
+            typedComponents = setOf(only.componentName),
+            chosenDownloaders = setOf("q"),
+            twoStagePicker = true,
+        )
+
+        assertThat(components(result)).isEqualTo(listOf("p/p.Download"))
+    }
+
+    @org.junit.Test
+    fun `chosen launcher activity is never hidden`() {
+        val only = target("p", "Same", "p.Browser")
+
+        val result = openWithTargets(
+            apps = listOf(only),
+            plainFacts = plainFactsOf(only),
+            typedComponents = setOf(only.componentName),
+            launcherSet = setOf(only.componentName),
+            chosenDownloaders = setOf("p"),
+            twoStagePicker = true,
+        )
+
+        assertThat(components(result)).isEqualTo(listOf("p/p.Browser"))
     }
 }

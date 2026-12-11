@@ -9,39 +9,44 @@ enum class ActivityRole {
 }
 
 /**
- * Classifies a resolved activity for one link.
+ * Classifies one activity from its resolution facts for a link, in order:
  *
- * - [ActivityRole.OPEN] when the activity resolves the plain untyped web link.
- * - [ActivityRole.DOWNLOAD] when it only resolves the typed link, or when it
- *   declares a data type filter and shares its package with an open-role
- *   activity (a download-manager package exposing both roles).
- * - [ActivityRole.BOTH_UNKNOWN] when there is not enough evidence; callers
- *   must treat this as [ActivityRole.OPEN] so nothing disappears.
+ * 1. Typed-only activity (not a plain web handler) -> [ActivityRole.DOWNLOAD].
+ * 2. A plain handler that is the package launcher -> [ActivityRole.OPEN], always: the launcher
+ *    entry is never hidden from "Open with" and is never the download target of a two-role package.
+ * 3. A plain, non-launcher handler that also matches the typed probe is [ActivityRole.DOWNLOAD]
+ *    when the package exposes another open activity.
+ * 4. Everything else, including no evidence, -> [ActivityRole.OPEN].
  */
 fun classifyRole(
     activityComponent: ComponentName,
-    plainResolvedSet: Set<ComponentName>,
+    plainFacts: Map<ComponentName, PlainActivityFact>,
     typedResolvedSet: Set<ComponentName>,
-    hasDataTypeFilter: Boolean,
+    launcherSet: Set<ComponentName>,
 ): ActivityRole {
-    val inPlain = activityComponent in plainResolvedSet
+    val inPlain = activityComponent in plainFacts
     val inTyped = activityComponent in typedResolvedSet
 
     return when {
-        !inPlain && (inTyped || hasDataTypeFilter) -> ActivityRole.DOWNLOAD
-        inPlain && inTyped && hasDataTypeFilter &&
-            hasOpenSibling(activityComponent, plainResolvedSet, typedResolvedSet) -> ActivityRole.DOWNLOAD
-        inPlain -> ActivityRole.OPEN
-        else -> ActivityRole.BOTH_UNKNOWN
+        !inPlain && inTyped -> ActivityRole.DOWNLOAD
+        inPlain && activityComponent in launcherSet -> ActivityRole.OPEN
+        inPlain && inTyped && hasAnotherOpenActivity(
+            activityComponent,
+            plainFacts.keys,
+            typedResolvedSet,
+            launcherSet,
+        ) -> ActivityRole.DOWNLOAD
+        else -> ActivityRole.OPEN
     }
 }
 
-private fun hasOpenSibling(
+private fun hasAnotherOpenActivity(
     activityComponent: ComponentName,
-    plainResolvedSet: Set<ComponentName>,
+    plainComponents: Set<ComponentName>,
     typedResolvedSet: Set<ComponentName>,
-): Boolean = plainResolvedSet.any {
+    launcherSet: Set<ComponentName>,
+): Boolean = plainComponents.any {
     it.packageName == activityComponent.packageName &&
         it != activityComponent &&
-        it !in typedResolvedSet
+        (it in launcherSet || it !in typedResolvedSet)
 }

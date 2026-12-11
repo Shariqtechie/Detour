@@ -14,44 +14,52 @@ import org.robolectric.annotation.Config
 class RoleClassifierTest : BaseUnitTest {
     private val browser = ComponentName("p", "p.Browser")
     private val download = ComponentName("p", "p.Download")
-    private val plain = setOf(browser, download)
-    private val typed = setOf(download)
+
+    private fun facts(vararg components: ComponentName): Map<ComponentName, PlainActivityFact> =
+        components.associateWith {
+            PlainActivityFact(schemes = setOf("https"), hasDataTypeFilter = false, browsable = true)
+        }
 
     @org.junit.Test
     fun `plain only is open`() {
-        assertThat(classifyRole(browser, plain, typed, hasDataTypeFilter = false))
+        assertThat(classifyRole(browser, facts(browser, download), setOf(download), emptySet()))
             .isEqualTo(ActivityRole.OPEN)
     }
 
     @org.junit.Test
     fun `typed only is download`() {
-        assertThat(classifyRole(download, setOf(browser), typed, hasDataTypeFilter = true))
+        assertThat(classifyRole(download, facts(browser), setOf(download), emptySet()))
             .isEqualTo(ActivityRole.DOWNLOAD)
     }
 
     @org.junit.Test
-    fun `plain and typed with an open sibling is download`() {
-        assertThat(classifyRole(download, plain, typed, hasDataTypeFilter = true))
-            .isEqualTo(ActivityRole.DOWNLOAD)
-    }
-
-    @org.junit.Test
-    fun `plain and typed without an open sibling is open`() {
-        assertThat(classifyRole(download, setOf(download), typed, hasDataTypeFilter = true))
+    fun `launcher in plain is open even when it matches the typed probe`() {
+        assertThat(classifyRole(browser, facts(browser, download), setOf(browser, download), setOf(browser)))
             .isEqualTo(ActivityRole.OPEN)
     }
 
     @org.junit.Test
-    fun `data type filter without plain or typed is download`() {
-        val component = ComponentName("q", "q.Download")
-        assertThat(classifyRole(component, emptySet(), emptySet(), hasDataTypeFilter = true))
+    fun `1DM style download activity is download when the launcher is the open sibling`() {
+        assertThat(classifyRole(download, facts(browser, download), setOf(browser, download), setOf(browser)))
             .isEqualTo(ActivityRole.DOWNLOAD)
     }
 
     @org.junit.Test
-    fun `unknown component is both unknown`() {
+    fun `non launcher typed with an open sibling is download`() {
+        assertThat(classifyRole(download, facts(browser, download), setOf(download), emptySet()))
+            .isEqualTo(ActivityRole.DOWNLOAD)
+    }
+
+    @org.junit.Test
+    fun `single role non launcher stays open`() {
+        assertThat(classifyRole(download, facts(download), setOf(download), emptySet()))
+            .isEqualTo(ActivityRole.OPEN)
+    }
+
+    @org.junit.Test
+    fun `unknown component falls back to open`() {
         val component = ComponentName("q", "q.Unknown")
-        assertThat(classifyRole(component, emptySet(), emptySet(), hasDataTypeFilter = false))
-            .isEqualTo(ActivityRole.BOTH_UNKNOWN)
+        assertThat(classifyRole(component, emptyMap(), emptySet(), emptySet()))
+            .isEqualTo(ActivityRole.OPEN)
     }
 }

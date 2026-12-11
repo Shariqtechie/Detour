@@ -28,9 +28,12 @@ class AppSorter(
         historyMap: Map<String, Long>,
         returnLastChosen: Boolean = true,
         typedComponents: Set<ComponentName>? = null,
+        plainFacts: Map<ComponentName, PlainActivityFact>? = null,
+        launcherSet: Set<ComponentName> = emptySet(),
+        chosenDownloaders: Set<String> = emptySet(),
+        twoStagePicker: Boolean = false,
     ): Pair<List<ActivityAppInfo>, ActivityAppInfo?> {
         val infos = toDisplay(appList.apps, appList.browsers)
-        val plainComponents = infos.values.map { it.componentName }.toSet()
         val filtered = when {
             lastChosen?.alwaysPreferred == true || returnLastChosen -> maybeGetAndRemoveLastChosen(infos, lastChosen)
             else -> null
@@ -43,7 +46,14 @@ class AppSorter(
         ).fold(emptyComparator) { current, next -> current.then(next) }
 
         val sorted = infos.values.sortedWith(comparator)
-        return openWithTargets(sorted, typedComponents, plainComponents) to filtered
+        return openWithTargets(
+            apps = sorted,
+            plainFacts = plainFacts,
+            typedComponents = typedComponents,
+            launcherSet = launcherSet,
+            chosenDownloaders = chosenDownloaders,
+            twoStagePicker = twoStagePicker,
+        ) to filtered
     }
 
     private fun maybeGetAndRemoveLastChosen(
@@ -93,28 +103,41 @@ class AppSorter(
 }
 
 /**
- * Resolves the "Open with" rows for one link. When the link's MIME type is
- * known, download-role activities of packages that also expose an open-role
- * activity are removed here: those packages belong in the downloader picker.
- * A null [typedComponents] means the MIME type is unknown, so no splitting
- * happens and only identical components are collapsed.
+ * Resolves the "Open with" rows for one link from per-activity facts.
+ * Download-role activities of two-role packages are removed; a chosen downloader with exactly one
+ * matching activity is removed too when the two-stage picker is on (empty selection = no rule).
+ * Launcher activities are never hidden. Null facts disable splitting and collapse components only.
  */
 internal fun openWithTargets(
     apps: List<ActivityAppInfo>,
+    plainFacts: Map<ComponentName, PlainActivityFact>?,
     typedComponents: Set<ComponentName>?,
-    plainComponents: Set<ComponentName> = apps.map { it.componentName }.toSet(),
+    launcherSet: Set<ComponentName> = emptySet(),
+    chosenDownloaders: Set<String> = emptySet(),
+    twoStagePicker: Boolean = false,
 ): List<ActivityAppInfo> {
-    if (typedComponents == null) return dedupeAppTargets(apps)
+    if (plainFacts == null || typedComponents == null) return dedupeAppTargets(apps)
 
     fun roleOf(app: ActivityAppInfo): ActivityRole = classifyRole(
         activityComponent = app.componentName,
-        plainResolvedSet = plainComponents,
+        plainFacts = plainFacts,
         typedResolvedSet = typedComponents,
-        hasDataTypeFilter = app.componentName in typedComponents,
+        launcherSet = launcherSet,
     )
 
+    val chosenHidden = if (twoStagePicker && chosenDownloaders.isNotEmpty()) {
+        apps.filter { app ->
+            app.packageName in chosenDownloaders &&
+                plainFacts.keys.count { it.packageName == app.packageName } == 1 &&
+                app.componentName in typedComponents &&
+                app.componentName !in launcherSet
+        }.mapTo(HashSet()) { it.componentName }
+    } else {
+        emptySet()
+    }
+
     return dedupeAppTargets(apps, ::roleOf)
-        .filter { roleOf(it) != ActivityRole.DOWNLOAD }
+        .filter { roleOf(it) != ActivityRole.DOWNLOAD && it.componentName !in chosenHidden }
 }
 
 /**
