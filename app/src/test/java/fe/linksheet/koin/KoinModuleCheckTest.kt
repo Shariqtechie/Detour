@@ -312,6 +312,10 @@ internal class KoinModuleCheckTest : BaseUnitTest {
         definition<fe.linksheet.module.viewmodel.AboutSettingsViewModel>(
             Gson::class,
             SystemInfoService::class,
+            AppPreferenceRepository::class,
+            fe.linksheet.module.update.UpdateManager::class
+        ),
+        definition<fe.linksheet.module.update.UpdateManager>(
             AppPreferenceRepository::class
         ),
         definition<LoadDumpedPreferencesViewModel>(AppPreferenceRepository::class),

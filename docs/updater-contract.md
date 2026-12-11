@@ -9,11 +9,12 @@ the APK that matches the device.
 | Channel | Tag | Release kind | Workflow |
 | --- | --- | --- | --- |
 | Stable | `vX.Y.Z` | normal release, marked latest | `release.yml` |
-| Beta | `ci-<N>` | pre-release, not latest | `beta.yml` |
+| Beta | `ci-<NNNNN>` | pre-release, not latest | `beta.yml` |
 
-`N` is the GitHub run number of the beta workflow. It goes up by one for each
-beta run. Only the newest 5 `ci-*` pre-releases are kept; older ones and their
-tags are deleted after a new beta is published.
+`N` is the GitHub run number of the beta workflow, zero-padded to five digits
+(for example `ci-00012`). Only the 3 highest `ci-*` pre-releases by number are
+kept; older ones and their tags are deleted after a new beta is published.
+Beta assets are named `detour-<abi>-ci-<NNNNN>.apk`.
 
 Beta releases are pre-releases. The stable endpoint `/releases/latest` skips
 pre-releases, so a beta never shows up in the stable channel.
@@ -74,7 +75,8 @@ GET https://api.github.com/repos/Shariqtechie/Detour/releases?per_page=10
 ```
 
 Then pick the newest entry with `prerelease: true` and `tag_name` matching
-`ci-<N>`. If there is none, the beta channel is empty.
+`ci-<N>`; parse `N` as a plain integer, so `ci-00012` means 12. If there is
+none, the beta channel is empty.
 
 Send `Accept: application/vnd.github+json` and a `User-Agent` header. An
 unauthenticated request is limited to 60 per hour per IP.

@@ -275,5 +275,21 @@
                     android:value="androidx.startup"
                     tools:node="remove" />
         </provider>
+
+        <receiver
+                android:name=".module.update.UpdateInstallReceiver"
+                android:exported="false" />
+
+        <receiver
+                android:name=".module.update.UpdateCancelReceiver"
+                android:exported="false" />
+
+        <receiver
+                android:name=".module.update.UpdatePackageReplacedReceiver"
+                android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

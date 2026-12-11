@@ -1,6 +1,14 @@
 package fe.linksheet.composable.page.settings.about
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bolt
@@ -8,20 +16,34 @@ import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.delay
+import android.text.format.DateFormat as AndroidDateFormat
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.ContextCompat
+import androidx.core.app.ActivityCompat
 import app.linksheet.compose.page.SaneScaffoldSettingsPage
 import fe.android.compose.dialog.helper.confirm.ConfirmActionDialog
 import fe.android.compose.dialog.helper.confirm.rememberConfirmActionDialog
@@ -34,18 +56,26 @@ import fe.android.compose.text.StringResourceContent.Companion.textContent
 import fe.android.span.helper.composable.fromStringRes
 import fe.composekit.component.ContentType
 import fe.composekit.component.list.column.group.ListItemData
+import fe.composekit.component.list.item.ContentPosition
+import fe.composekit.component.list.item.EnabledContent
 import fe.composekit.component.list.item.default.DefaultTwoLineIconClickableShapeListItem
+import fe.composekit.component.list.item.type.SwitchListItem
 import fe.composekit.layout.column.group
+import fe.composekit.preference.collectAsStateWithLifecycle
 import fe.fastforwardkt.FastForwardRules
 import fe.libredirectkt.LibRedirectMetadata
-import fe.linksheet.BuildConfig
 import fe.linksheet.R
+import fe.linksheet.module.update.LastChecked
+import fe.linksheet.module.update.formatLastChecked
 import fe.linksheet.module.viewmodel.AboutSettingsViewModel
 import fe.linksheet.navigation.creditsSettingsRoute
 import fe.linksheet.util.LinkSheet
 import fe.std.javatime.extension.unixMillisUtc
 import fe.std.javatime.time.ISO8601DateTimeFormatter
 import org.koin.androidx.compose.koinViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 
 object AboutSettingsRouteData {
@@ -78,7 +108,6 @@ fun AboutSettingsRoute(
 //    val buildType = AppSignature.checkSignature(activity)
 
     var devClicks by remember { mutableIntStateOf(0) }
-    var showUpdateDialog by remember { mutableStateOf(false) }
 
 //    LaunchedEffect(Unit) {
 //        while (true) {
@@ -93,6 +122,28 @@ fun AboutSettingsRoute(
     val coroutineScope = rememberCoroutineScope()
     val state = rememberConfirmActionDialog<String>()
 
+    val autoCheck by viewModel.updateAutoCheck.collectAsStateWithLifecycle()
+    val betaChannel by viewModel.updateBetaChannel.collectAsStateWithLifecycle()
+    val lastChecked by viewModel.lastChecked.collectAsState()
+
+    var lastCheckedNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                lastCheckedNow = System.currentTimeMillis()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            lastCheckedNow = System.currentTimeMillis()
+        }
+    }
+
     ConfirmActionDialog(
         state = state,
         onConfirm = { input -> },
@@ -105,7 +156,7 @@ fun AboutSettingsRoute(
 
         divider(id = R.string.links)
 
-        group(size = if (BuildConfig.SELF_UPDATE) 3 else 2) {
+        group(size = 2) {
             item(key = R.string.credits) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(
                     shape = shape,
@@ -127,16 +178,77 @@ fun AboutSettingsRoute(
                     onClick = { uriHandler.openUri(LinkSheet.Repo) }
                 )
             }
+        }
 
-            if (BuildConfig.SELF_UPDATE) {
-                item(key = R.string.update_check) { padding, shape ->
+        if (viewModel.updaterActive) {
+            divider(id = R.string.settings_about__divider_updates)
+
+            group(size = 4) {
+                item(key = R.string.update_check_now) { padding, shape ->
                     DefaultTwoLineIconClickableShapeListItem(
                         shape = shape,
                         padding = padding,
-                        headlineContent = textContent(R.string.update_check),
-                        supportingContent = textContent(R.string.update_check_explainer),
+                        headlineContent = textContent(R.string.update_check_now),
+                        supportingContent = textContent(R.string.update_check_now_explainer),
                         icon = Icons.Outlined.Refresh.iconPainter,
-                        onClick = { showUpdateDialog = true }
+                        onClick = viewModel::checkForUpdates
+                    )
+                }
+
+                item(key = R.string.update_auto_check) { padding, shape ->
+                    SwitchListItem(
+                        enabled = EnabledContent.all,
+                        shape = shape,
+                        padding = padding,
+                        position = ContentPosition.Trailing,
+                        checked = autoCheck,
+                        onCheckedChange = { enabled ->
+                            viewModel.setUpdateAutoCheck(enabled)
+                        },
+                        headlineContent = textContent(R.string.update_auto_check),
+                        supportingContent = textContent(R.string.update_auto_check_explainer),
+                    )
+                }
+
+                item(key = R.string.update_beta_channel) { padding, shape ->
+                    AnimatedVisibility(
+                        visible = autoCheck,
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut(),
+                    ) {
+                        SwitchListItem(
+                            enabled = EnabledContent.all,
+                            shape = shape,
+                            padding = padding,
+                            position = ContentPosition.Trailing,
+                            checked = betaChannel,
+                            onCheckedChange = viewModel::setUpdateBetaChannel,
+                            headlineContent = textContent(R.string.update_beta_channel),
+                            supportingContent = textContent(R.string.update_beta_channel_explainer),
+                        )
+                    }
+                }
+
+                item(key = R.string.update_last_checked) { padding, shape ->
+                    val formatted = remember(lastChecked, lastCheckedNow) {
+                        if (lastChecked <= 0L) {
+                            null
+                        } else {
+                            formatLastCheckedText(context, lastChecked, lastCheckedNow)
+                        }
+                    }
+
+                    DefaultTwoLineIconClickableShapeListItem(
+                        shape = shape,
+                        padding = padding,
+                        headlineContent = textContent(R.string.update_last_checked),
+                        supportingContent = if (formatted != null) {
+                            textContent(R.string.update_last_checked_value, formatted)
+                        } else {
+                            textContent(R.string.update_last_checked_never)
+                        },
+                        icon = Icons.Outlined.Schedule.iconPainter,
+                        onClick = { }
                     )
                 }
             }
@@ -188,13 +300,9 @@ fun AboutSettingsRoute(
                 shape = shape,
                 padding = padding,
                 data = data,
-                timestamp = data.additional!!
+                timestamp = data.additional ?: 0L
             )
         }
-    }
-
-    if (showUpdateDialog) {
-        UpdateCheckDialog(onDismiss = { showUpdateDialog = false })
     }
 }
 
@@ -211,6 +319,37 @@ private fun AnnotatedString.Builder.appendBuildInfo(
 
     append(info)
     return this
+}
+
+private fun formatLastCheckedText(
+    context: android.content.Context,
+    lastChecked: Long,
+    now: Long,
+): String {
+    val timeFormat = AndroidDateFormat.getTimeFormat(context)
+    val dateFormat = AndroidDateFormat.getMediumDateFormat(context)
+    return when (val bucket = formatLastChecked(now, lastChecked)) {
+        LastChecked.Never -> context.getString(R.string.update_last_checked_never)
+        LastChecked.JustNow -> context.getString(R.string.update_last_checked_just_now)
+        is LastChecked.MinutesAgo -> context.resources.getQuantityString(
+            R.plurals.update_last_checked_minutes,
+            bucket.minutes,
+            bucket.minutes,
+        )
+        is LastChecked.Today -> context.getString(
+            R.string.update_last_checked_today,
+            timeFormat.format(Date(bucket.millis)),
+        )
+        is LastChecked.Yesterday -> context.getString(
+            R.string.update_last_checked_yesterday,
+            timeFormat.format(Date(bucket.millis)),
+        )
+        is LastChecked.Older -> context.getString(
+            R.string.update_last_checked_older,
+            dateFormat.format(Date(bucket.millis)),
+            timeFormat.format(Date(bucket.millis)),
+        )
+    }
 }
 
 @Composable

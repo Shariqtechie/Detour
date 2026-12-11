@@ -53,7 +53,7 @@ jobs:
             exit 1
           fi
           beta_name="${last_stable#v}-ci.${RUN_NUMBER}"
-          beta_tag="ci-${RUN_NUMBER}"
+          beta_tag="ci-$(printf '%05d' "$RUN_NUMBER")"
           source_sha="$GITHUB_SHA"
           {
             echo "beta_tag=$beta_tag"
@@ -236,7 +236,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       BETA_TAG: ${{ needs.prepare.outputs.beta_tag }}
       BETA_NAME: ${{ needs.prepare.outputs.beta_name }}
+      BETA_CODE: ${{ needs.prepare.outputs.beta_code }}
       LAST_STABLE: ${{ needs.prepare.outputs.last_stable }}
+      SOURCE_SHA: ${{ needs.prepare.outputs.source_sha }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -267,8 +269,19 @@ jobs:
             echo '```text'
             (cd release-assets && sha256sum *.apk)
             echo '```'
+            echo
+            echo "Built from \`${SOURCE_SHA}\`."
+            echo
+            echo "<!-- detour: versionCode=${BETA_CODE} versionName=${BETA_NAME} -->"
           } > release-notes.md
           cat release-notes.md
+      - name: Fail if the beta release already exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$BETA_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "release $BETA_TAG already exists"; exit 1
+          fi
       - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.prepare.outputs.beta_tag }}
@@ -283,17 +296,30 @@ jobs:
       - name: Prune old beta releases
         shell: bash
         env:
-          KEEP: '5'
+          KEEP: '3'
         run: |
           set -euo pipefail
+          tags="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 \
+            --json tagName,isPrerelease \
+            --jq '[.[] | select(.isPrerelease) | .tagName | select(test("^ci-[0-9]+$"))] | sort_by(sub("^ci-"; "") | tonumber) | reverse | .[]')"
+          total=0
+          while read -r tag; do
+            [[ -n "$tag" ]] || continue
+            total=$((total + 1))
+          done <<< "$tags"
+          if (( total <= KEEP )); then
+            echo "only $total beta releases; nothing to prune"
+            exit 0
+          fi
           count=0
           while read -r tag; do
             [[ -n "$tag" ]] || continue
             count=$((count + 1))
             if (( count > KEEP )); then
+              if [[ "$tag" == "$BETA_TAG" ]]; then
+                echo "refusing to delete the release being published: $tag"; exit 1
+              fi
               echo "Deleting old beta release $tag"
               gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
             fi
-          done < <(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 \
-            --json tagName,isPrerelease,publishedAt \
-            --jq '[.[] | select(.isPrerelease) | select(.tagName | test("^ci-[0-9]+$"))] | sort_by(.publishedAt) | reverse | .[].tagName')
+          done <<< "$tags"
