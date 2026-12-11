@@ -38,6 +38,7 @@ import fe.linksheet.module.repository.AppSelectionHistoryRepository
 import fe.linksheet.module.repository.PreferredAppRepository
 import fe.linksheet.module.resolver.module.IntentResolverSettings
 import fe.linksheet.module.resolver.urlresolver.base.ResolvePredicate
+import fe.linksheet.module.resolver.util.resolveTypedActivityComponents
 import fe.linksheet.module.resolver.urlresolver.base.UrlResolver
 import fe.linksheet.module.resolver.util.AppSorter
 import fe.linksheet.module.resolver.util.CustomTabHandler
@@ -316,11 +317,13 @@ class ImprovedIntentResolver(
             host = uri?.host,
             rules = settings.preferredAppSettings.domainRules(),
         )
+        val typedComponents = resolveTypedActivityComponents(context.packageManager, uri)
         val (sortedApps, filtered) = appSorter.sort(
             appList,
             preferredApp,
             lastUsedApps,
-            returnLastChosen = !settings.bottomSheetSettings.dontShowFilteredItem()
+            returnLastChosen = !settings.bottomSheetSettings.dontShowFilteredItem(),
+            typedComponents = typedComponents,
         )
         val sorted = filterHiddenApps(
             apps = sortedApps,

@@ -70,27 +70,91 @@ class AppSorterTest : BaseUnitTest {
         runTest(false).assert()
     }
 
-    @org.junit.Test
-    fun `same package and label collapses duplicate components`() {
-        fun target(packageName: String, label: String, activity: String): ActivityAppInfo {
-            val appInfo = AppInfo(packageName = packageName, label = label, flags = 0)
-            val componentInfo = ComponentInfo().apply {
-                this.packageName = packageName
-                name = activity
-            }
-            return ActivityAppInfo(appInfo, componentInfo)
+    private fun target(packageName: String, label: String, activity: String): ActivityAppInfo {
+        val appInfo = AppInfo(packageName = packageName, label = label, flags = 0)
+        val componentInfo = ComponentInfo().apply {
+            this.packageName = packageName
+            name = activity
         }
+        return ActivityAppInfo(appInfo, componentInfo)
+    }
 
-        val result = dedupeAppTargets(
-            listOf(
-                target("p", "Same", "p.First"),
-                target("p", "Same", "p.Second"),
-                target("q", "Same", "q.First"),
-                target("p", "Other", "p.Other"),
-            )
+    @org.junit.Test
+    fun `package with both roles keeps the open activity in open with`() {
+        val browser = target("p", "Same", "p.Browser")
+        val download = target("p", "Same", "p.Download")
+
+        val result = openWithTargets(
+            apps = listOf(browser, download),
+            typedComponents = setOf(download.componentName),
         )
 
         assertThat(result.map { it.componentName.flattenToString() })
-            .isEqualTo(listOf("p/p.First", "q/q.First", "p/p.Other"))
+            .isEqualTo(listOf("p/p.Browser"))
+    }
+
+    @org.junit.Test
+    fun `package with a single role is unchanged`() {
+        val only = target("p", "Same", "p.Only")
+
+        assertThat(openWithTargets(listOf(only), setOf(only.componentName)).map { it.componentName.flattenToString() })
+            .isEqualTo(listOf("p/p.Only"))
+        assertThat(openWithTargets(listOf(only), emptySet()).map { it.componentName.flattenToString() })
+            .isEqualTo(listOf("p/p.Only"))
+    }
+
+    @org.junit.Test
+    fun `identical component is collapsed`() {
+        val first = target("p", "Same", "p.First")
+        val duplicate = target("p", "Same", "p.First")
+
+        val result = openWithTargets(listOf(first, duplicate), typedComponents = null)
+
+        assertThat(result.map { it.componentName.flattenToString() })
+            .isEqualTo(listOf("p/p.First"))
+    }
+
+    @org.junit.Test
+    fun `same package role and label is collapsed`() {
+        val first = target("p", "Same", "p.First")
+        val second = target("p", "Same", "p.Second")
+
+        val result = openWithTargets(listOf(first, second), typedComponents = emptySet())
+
+        assertThat(result.map { it.componentName.flattenToString() })
+            .isEqualTo(listOf("p/p.First"))
+    }
+
+    @org.junit.Test
+    fun `same package with different roles is not collapsed`() {
+        val browser = target("p", "Same", "p.Browser")
+        val download = target("p", "Same", "p.Download")
+        val plain = setOf(browser.componentName, download.componentName)
+        val typed = setOf(download.componentName)
+
+        fun roleOf(app: ActivityAppInfo) = classifyRole(
+            activityComponent = app.componentName,
+            plainResolvedSet = plain,
+            typedResolvedSet = typed,
+            hasDataTypeFilter = app.componentName in typed,
+        )
+
+        val result = dedupeAppTargets(listOf(browser, download), ::roleOf)
+
+        assertThat(result.map { it.componentName.flattenToString() })
+            .isEqualTo(listOf("p/p.Browser", "p/p.Download"))
+        assertThat(roleOf(browser)).isEqualTo(ActivityRole.OPEN)
+        assertThat(roleOf(download)).isEqualTo(ActivityRole.DOWNLOAD)
+    }
+
+    @org.junit.Test
+    fun `unknown mime disables splitting and label dedupe`() {
+        val browser = target("p", "Same", "p.Browser")
+        val download = target("p", "Same", "p.Download")
+
+        val result = openWithTargets(listOf(browser, download), typedComponents = null)
+
+        assertThat(result.map { it.componentName.flattenToString() })
+            .isEqualTo(listOf("p/p.Browser", "p/p.Download"))
     }
 }

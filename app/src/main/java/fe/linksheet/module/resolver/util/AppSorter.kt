@@ -1,6 +1,7 @@
 package fe.linksheet.module.resolver.util
 
 import android.app.usage.UsageStats
+import android.content.ComponentName
 import android.content.pm.ResolveInfo
 import app.linksheet.feature.app.core.ActivityAppInfo
 import app.linksheet.feature.app.core.IAppInfo
@@ -26,8 +27,10 @@ class AppSorter(
         lastChosen: PreferredApp?,
         historyMap: Map<String, Long>,
         returnLastChosen: Boolean = true,
+        typedComponents: Set<ComponentName>? = null,
     ): Pair<List<ActivityAppInfo>, ActivityAppInfo?> {
         val infos = toDisplay(appList.apps, appList.browsers)
+        val plainComponents = infos.values.map { it.componentName }.toSet()
         val filtered = when {
             lastChosen?.alwaysPreferred == true || returnLastChosen -> maybeGetAndRemoveLastChosen(infos, lastChosen)
             else -> null
@@ -40,7 +43,7 @@ class AppSorter(
         ).fold(emptyComparator) { current, next -> current.then(next) }
 
         val sorted = infos.values.sortedWith(comparator)
-        return dedupeAppTargets(sorted) to filtered
+        return openWithTargets(sorted, typedComponents, plainComponents) to filtered
     }
 
     private fun maybeGetAndRemoveLastChosen(
@@ -90,11 +93,45 @@ class AppSorter(
 }
 
 /**
- * One row per package and label: extra activities/aliases of the same app
- * collapse into the first (better ranked) target. Different labels and
- * different packages are kept.
+ * Resolves the "Open with" rows for one link. When the link's MIME type is
+ * known, download-role activities of packages that also expose an open-role
+ * activity are removed here: those packages belong in the downloader picker.
+ * A null [typedComponents] means the MIME type is unknown, so no splitting
+ * happens and only identical components are collapsed.
  */
-internal fun dedupeAppTargets(apps: List<ActivityAppInfo>): List<ActivityAppInfo> {
-    val seen = HashSet<Pair<String, String>>()
-    return apps.filter { seen.add(it.packageName to it.label) }
+internal fun openWithTargets(
+    apps: List<ActivityAppInfo>,
+    typedComponents: Set<ComponentName>?,
+    plainComponents: Set<ComponentName> = apps.map { it.componentName }.toSet(),
+): List<ActivityAppInfo> {
+    if (typedComponents == null) return dedupeAppTargets(apps)
+
+    fun roleOf(app: ActivityAppInfo): ActivityRole = classifyRole(
+        activityComponent = app.componentName,
+        plainResolvedSet = plainComponents,
+        typedResolvedSet = typedComponents,
+        hasDataTypeFilter = app.componentName in typedComponents,
+    )
+
+    return dedupeAppTargets(apps, ::roleOf)
+        .filter { roleOf(it) != ActivityRole.DOWNLOAD }
+}
+
+/**
+ * Collapses only true duplicates: identical components, or rows with the same
+ * package, role and label. Different roles of the same package are kept.
+ * Without a [roleOf] all rows are treated as unknown and only identical
+ * components collapse.
+ */
+internal fun dedupeAppTargets(
+    apps: List<ActivityAppInfo>,
+    roleOf: ((ActivityAppInfo) -> ActivityRole)? = null,
+): List<ActivityAppInfo> {
+    if (roleOf == null) {
+        val seen = HashSet<String>()
+        return apps.filter { seen.add(it.componentName.flattenToString()) }
+    }
+
+    val seen = HashSet<Triple<String, ActivityRole, String>>()
+    return apps.filter { seen.add(Triple(it.packageName, roleOf(it), it.label)) }
 }
