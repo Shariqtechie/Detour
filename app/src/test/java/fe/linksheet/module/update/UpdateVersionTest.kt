@@ -144,6 +144,49 @@ class UpdateVersionTest {
     }
 
     @Test
+    fun `padded and plain ci run numbers parse as plain integers`() {
+        assertEquals(7, parseBetaTagRunNumber("ci-7"))
+        assertEquals(11, parseBetaTagRunNumber("ci-11"))
+        assertEquals(12, parseBetaTagRunNumber("ci-00012"))
+        assertEquals(123, parseBetaTagRunNumber("ci-00123"))
+        assertEquals(UpdateChannel.BETA, channelForTag("ci-00012"))
+    }
+
+    @Test
+    fun `padded beta without marker keeps the integer version code and name`() {
+        val body = betaBody("0.2.0")
+        assertEquals(20_100_012L, betaVersionCode("ci-00012", body))
+        assertEquals("0.2.0-ci.12", expectedVersionName("ci-00012", body))
+    }
+
+    @Test
+    fun `padded beta marker still wins over computed code`() {
+        val body = betaBody(
+            "0.2.0",
+            "<!-- detour: versionCode=20100012 versionName=0.2.0-ci.12 -->",
+        )
+        assertEquals(20_100_012L, expectedVersionCode("ci-00012", body))
+        assertEquals("0.2.0-ci.12", expectedVersionName("ci-00012", body))
+    }
+
+    @Test
+    fun `asset pick matches the padded beta asset name`() {
+        val assets = listOf(
+            UpdateAsset("detour-arm64-v8a-ci-00012.apk", 100, "https://example/arm64", null),
+            UpdateAsset("detour-universal-ci-00012.apk", 500, "https://example/universal", null),
+        )
+
+        assertEquals(
+            "detour-arm64-v8a-ci-00012.apk",
+            pickUpdateAsset(assets, "ci-00012", listOf("arm64-v8a"))?.name,
+        )
+        assertEquals(
+            "detour-universal-ci-00012.apk",
+            pickUpdateAsset(assets, "ci-00012", listOf("x86"))?.name,
+        )
+    }
+
+    @Test
     fun `digest parse requires sha256 prefix and hex`() {
         val hex = "a".repeat(64)
         assertEquals(hex, parseSha256Digest("sha256:$hex"))

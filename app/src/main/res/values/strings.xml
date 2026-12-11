@@ -662,8 +662,13 @@
     <string name="update_notification_channel_description">Notifications about available Detour updates</string>
     <string name="update_notification_available_title">Update available</string>
     <string name="update_notification_available_text">Detour %s is ready to download.</string>
+    <string name="update_notification_available_text_beta">Detour %s (beta) is ready to download.</string>
     <string name="update_notification_ready_title">Update ready to install</string>
     <string name="update_notification_ready_text">Detour %s was downloaded and verified.</string>
     <string name="update_notification_downloading_title">Downloading update</string>
     <string name="update_notification_downloading_text">Downloading Detour %s...</string>
+    <string name="update_notification_installing_title">Installing update</string>
+    <string name="update_notification_installing_text">Installing Detour %s...</string>
+    <string name="update_notification_error_title">Update failed</string>
+    <string name="update_notification_error_text">Detour %s could not be downloaded or verified.</string>
 </resources>

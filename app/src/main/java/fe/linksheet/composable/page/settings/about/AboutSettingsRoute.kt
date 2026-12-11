@@ -144,21 +144,6 @@ fun AboutSettingsRoute(
         }
     }
 
-    val notificationPermissionRequest = {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            (context as? Activity)?.let { activity ->
-                ActivityCompat.requestPermissions(
-                    activity,
-                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                    NOTIFICATION_PERMISSION_REQUEST,
-                )
-            }
-        }
-    }
-
     ConfirmActionDialog(
         state = state,
         onConfirm = { input -> },
@@ -219,7 +204,6 @@ fun AboutSettingsRoute(
                         checked = autoCheck,
                         onCheckedChange = { enabled ->
                             viewModel.setUpdateAutoCheck(enabled)
-                            if (enabled) notificationPermissionRequest()
                         },
                         headlineContent = textContent(R.string.update_auto_check),
                         supportingContent = textContent(R.string.update_auto_check_explainer),
@@ -336,8 +320,6 @@ private fun AnnotatedString.Builder.appendBuildInfo(
     append(info)
     return this
 }
-
-private const val NOTIFICATION_PERMISSION_REQUEST = 7100
 
 private fun formatLastCheckedText(
     context: android.content.Context,

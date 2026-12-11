@@ -161,6 +161,7 @@ class UpdateManager(
             _lastChecked.value = now
 
             if (candidate == null) {
+                UpdateNotifications.cancelAll(context)
                 _state.value = UpdateState.UpToDate
             } else {
                 val cached = candidate.assetFor(Build.SUPPORTED_ABIS.toList())
@@ -169,6 +170,9 @@ class UpdateManager(
                     pendingInstallFile = cached
                     markVerified(cached, candidate)
                     _state.value = UpdateState.ReadyToInstall(candidate, cached)
+                    if (!manual) {
+                        UpdateNotifications.notifyReady(context, candidate)
+                    }
                 } else {
                     _state.value = UpdateState.Available(candidate)
                     if (!manual) {
@@ -293,13 +297,42 @@ class UpdateManager(
     }
 
     private fun maybeNotify(candidate: UpdateCandidate) {
-        if (sheetVisible) return
         val lastNotified = preferenceRepository.get(AppPreferences.updateLastNotifiedVersionCode)
-        if (lastNotified == candidate.expectedVersionCode) return
+        val ignored = preferenceRepository.get(AppPreferences.updateIgnoredVersionCode)
+        if (!shouldPostUpdateAvailable(
+                expectedVersionCode = candidate.expectedVersionCode,
+                installedVersionCode = installedVersionCode,
+                ignoredVersionCode = ignored,
+                lastNotifiedVersionCode = lastNotified,
+                stage = notificationStage(),
+                notificationsAllowed = UpdateNotifications.canNotify(context),
+                sheetVisible = sheetVisible,
+            )
+        ) {
+            return
+        }
 
         if (UpdateNotifications.notifyAvailable(context, candidate)) {
             preferenceRepository.put(AppPreferences.updateLastNotifiedVersionCode, candidate.expectedVersionCode)
         }
+    }
+
+    private fun notificationStage(): UpdateNotificationStage {
+        return when (_state.value) {
+            is UpdateState.Downloading,
+            is UpdateState.Verifying -> UpdateNotificationStage.Downloading
+
+            is UpdateState.ReadyToInstall -> UpdateNotificationStage.Ready
+            is UpdateState.Installing -> UpdateNotificationStage.Installing
+            is UpdateState.Available -> UpdateNotificationStage.Available
+            else -> UpdateNotificationStage.None
+        }
+    }
+
+    private fun notifyDownloadFailed(candidate: UpdateCandidate) {
+        UpdateNotifications.notifyError(context, candidate)
+        // A later automatic check may offer the same version again.
+        preferenceRepository.put(AppPreferences.updateLastNotifiedVersionCode, 0L)
     }
 
     private fun rateLimitMessage(retryAtMillis: Long?): String {
@@ -317,6 +350,7 @@ class UpdateManager(
         val candidate = currentCandidate() ?: return
         preferenceRepository.put(AppPreferences.updateIgnoredVersionCode, candidate.expectedVersionCode)
         _state.value = UpdateState.UpToDate
+        UpdateNotifications.cancelAll(context)
     }
 
     fun retryFailed() {
@@ -335,6 +369,12 @@ class UpdateManager(
         downloadJob?.cancel()
         _state.value = UpdateState.Available(current.candidate)
         UpdateNotifications.cancelProgress(context)
+        if (UpdateNotifications.notifyAvailable(context, current.candidate)) {
+            preferenceRepository.put(
+                AppPreferences.updateLastNotifiedVersionCode,
+                current.candidate.expectedVersionCode,
+            )
+        }
     }
 
     fun download() {
@@ -362,6 +402,7 @@ class UpdateManager(
         } else {
             UpdateState.Downloading(candidate, 0f, 0L, asset.size.coerceAtLeast(0L))
         }
+        UpdateNotifications.notifyProgress(context, candidate, 0f)
 
         downloadJob = scope.launch {
             try {
@@ -390,6 +431,7 @@ class UpdateManager(
                     clearVerified()
                     UpdateNotifications.cancelProgress(context)
                     _state.value = UpdateState.Failed(error, candidate)
+                    notifyDownloadFailed(candidate)
                     return@launch
                 }
 
@@ -403,9 +445,11 @@ class UpdateManager(
             } catch (e: UpdateException) {
                 UpdateNotifications.cancelProgress(context)
                 _state.value = UpdateState.Failed(e.message ?: context.getString(R.string.update_error_download), candidate)
+                notifyDownloadFailed(candidate)
             } catch (e: Exception) {
                 UpdateNotifications.cancelProgress(context)
                 _state.value = UpdateState.Failed(context.getString(R.string.update_error_download), candidate)
+                notifyDownloadFailed(candidate)
             }
         }
     }
@@ -641,6 +685,7 @@ class UpdateManager(
         val file = ready.file
         pendingInstallFile = file
         _state.value = UpdateState.Installing(candidate, InstallPhase.Preparing)
+        UpdateNotifications.notifyInstalling(context, candidate)
 
         scope.launch {
             try {

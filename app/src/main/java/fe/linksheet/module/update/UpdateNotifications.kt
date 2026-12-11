@@ -14,9 +14,7 @@ import androidx.core.content.ContextCompat
 import fe.linksheet.R
 import fe.linksheet.activity.main.MainActivity
 
-private const val NOTIFICATION_AVAILABLE_ID = 7101
-private const val NOTIFICATION_PROGRESS_ID = 7102
-private const val NOTIFICATION_READY_ID = 7103
+private const val NOTIFICATION_ID = 7101
 
 object UpdateNotifications {
     fun ensureChannel(context: Context) {
@@ -34,11 +32,17 @@ object UpdateNotifications {
     }
 
     fun notifyAvailable(context: Context, candidate: UpdateCandidate): Boolean {
+        val textRes = if (candidate.channel == UpdateChannel.BETA) {
+            R.string.update_notification_available_text_beta
+        } else {
+            R.string.update_notification_available_text
+        }
+
         return notify(
             context = context,
-            id = NOTIFICATION_AVAILABLE_ID,
+            id = NOTIFICATION_ID,
             title = context.getString(R.string.update_notification_available_title),
-            text = context.getString(R.string.update_notification_available_text, candidate.versionName),
+            text = context.getString(textRes, candidate.versionName),
             ongoing = false,
         )
     }
@@ -46,7 +50,7 @@ object UpdateNotifications {
     fun notifyReady(context: Context, candidate: UpdateCandidate): Boolean {
         return notify(
             context = context,
-            id = NOTIFICATION_READY_ID,
+            id = NOTIFICATION_ID,
             title = context.getString(R.string.update_notification_ready_title),
             text = context.getString(R.string.update_notification_ready_text, candidate.versionName),
             ongoing = false,
@@ -63,7 +67,7 @@ object UpdateNotifications {
             .setProgress(100, (progress.coerceIn(0f, 1f) * 100).toInt(), progress <= 0f)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setContentIntent(openSheetIntent(context, NOTIFICATION_PROGRESS_ID))
+            .setContentIntent(openSheetIntent(context, NOTIFICATION_ID))
             .addAction(
                 0,
                 context.getString(R.string.update_cancel_download),
@@ -72,20 +76,49 @@ object UpdateNotifications {
             .build()
 
         return runCatching {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_PROGRESS_ID, notification)
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
             true
         }.getOrDefault(false)
     }
 
+    fun notifyInstalling(context: Context, candidate: UpdateCandidate): Boolean {
+        if (!canNotify(context)) return false
+
+        val notification = NotificationCompat.Builder(context, UPDATE_NOTIFICATION_CHANNEL)
+            .setSmallIcon(R.mipmap.ic_notification_small2)
+            .setContentTitle(context.getString(R.string.update_notification_installing_title))
+            .setContentText(context.getString(R.string.update_notification_installing_text, candidate.versionName))
+            .setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText(context.getString(R.string.update_notification_installing_text, candidate.versionName)),
+            )
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(openSheetIntent(context, NOTIFICATION_ID))
+            .build()
+
+        return runCatching {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+            true
+        }.getOrDefault(false)
+    }
+
+    fun notifyError(context: Context, candidate: UpdateCandidate): Boolean {
+        return notify(
+            context = context,
+            id = NOTIFICATION_ID,
+            title = context.getString(R.string.update_notification_error_title),
+            text = context.getString(R.string.update_notification_error_text, candidate.versionName),
+            ongoing = false,
+        )
+    }
+
     fun cancelProgress(context: Context) {
-        NotificationManagerCompat.from(context).cancel(NOTIFICATION_PROGRESS_ID)
+        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
     }
 
     fun cancelAll(context: Context) {
-        val manager = NotificationManagerCompat.from(context)
-        manager.cancel(NOTIFICATION_AVAILABLE_ID)
-        manager.cancel(NOTIFICATION_PROGRESS_ID)
-        manager.cancel(NOTIFICATION_READY_ID)
+        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
     }
 
     private fun notify(
@@ -139,7 +172,7 @@ object UpdateNotifications {
         )
     }
 
-    private fun canNotify(context: Context): Boolean {
+    fun canNotify(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED

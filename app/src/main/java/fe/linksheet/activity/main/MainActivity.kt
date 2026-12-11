@@ -1,9 +1,13 @@
 package fe.linksheet.activity.main
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.collection.valueIterator
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.SnackbarHost
@@ -13,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.rememberNavController
 import app.linksheet.feature.remoteconfig.ui.RemoteConfigDialogLauncher
@@ -25,6 +30,7 @@ import fe.linksheet.composable.page.settings.about.UpdateSheetHost
 import fe.linksheet.composable.ui.BoxAppHost
 import fe.linksheet.extension.compose.AddIntentDeepLinkHandler
 import fe.linksheet.extension.compose.ObserveDestination
+import fe.linksheet.module.preference.app.AppPreferences
 import fe.linksheet.module.update.OPEN_UPDATE_SHEET_EXTRA
 import fe.linksheet.module.update.UpdateManager
 import fe.linksheet.module.viewmodel.MainViewModel
@@ -36,6 +42,11 @@ import org.koin.core.component.inject
 class MainActivity : UiEventReceiverBaseComponentActivity(), KoinComponent {
     private val viewModel by viewModel<MainViewModel>()
     private val updateManager: UpdateManager by inject()
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {
+        viewModel.preferenceRepository.put(AppPreferences.updateNotificationPermissionAsked, true)
+    }
 
     @SuppressLint("RestrictedApi")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,6 +57,21 @@ class MainActivity : UiEventReceiverBaseComponentActivity(), KoinComponent {
             BoxAppHost(updateEdgeToEdge = ::enableEdgeToEdge) {
                 val snackbarHostState = remember { SnackbarHostState() }
                 val navController = rememberNavController()
+
+                LaunchedEffect(key1 = Unit) {
+                    val preferences = viewModel.preferenceRepository
+                    if (!preferences.get(AppPreferences.updateNotificationPermissionAsked) &&
+                        preferences.get(AppPreferences.updateAutoCheck) &&
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(
+                            this@MainActivity,
+                            Manifest.permission.POST_NOTIFICATIONS,
+                        ) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        preferences.put(AppPreferences.updateNotificationPermissionAsked, true)
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
 
                 val uiEvent by events.collectAsStateWithLifecycle()
                 LaunchedEffect(key1 = uiEvent) {
