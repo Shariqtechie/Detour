@@ -133,6 +133,9 @@
                 android:name=".intent.ViewIntentHandler"
                 android:exported="true"
                 android:targetActivity=".activity.BottomSheetActivity">
+            <!-- Untyped http(s) links. A filter that declares a mimeType never matches an
+                 intent without a type (AOSP IntentFilter.matchData -> NO_MATCH_TYPE), so the
+                 scheme-only filter is what catches ordinary link taps. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
 
@@ -143,11 +146,7 @@
                 <data android:scheme="http"/>
                 <data android:scheme="https"/>
             </intent-filter>
-        </activity-alias>
-        <activity-alias
-                android:name=".intent.ViewIntentWithMimeTypeHandler"
-                android:exported="true"
-                android:targetActivity=".activity.BottomSheetActivity">
+            <!-- Typed http(s) links. Kept as a separate filter so untyped matches above are unaffected. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
 
