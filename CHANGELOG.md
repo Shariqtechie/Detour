@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Beta builds are published as pre-releases; at most 3 are kept.
 - New setting: show or hide the "Open with" header in the bottom sheet.
 - Fixed: apps showing twice in the sheet for downloadable links.
+- Fixed: Detour could appear twice in the Android chooser for the same link. The two overlapping link handlers are now one.
+- Fixed: a crash when an app was installed or removed while Detour was running on Android 14 and newer.
 
 ## [0.2.0] - 2026-12-09
 
