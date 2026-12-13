@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import app.linksheet.api.eventbus.BroadcastEventBus
 import app.linksheet.api.eventbus.IntentEventHandler
@@ -16,7 +17,17 @@ val BroadcastEventBusModule = module {
 //    single { PackageStateChangedReceiver() }
     service<BroadcastReceiverService> {
         BroadcastReceiverService(
-            registerReceiver = applicationContext::registerReceiver,
+            registerReceiver = { receiver, filter ->
+                // The only filter on this bus is IntentFilters.packageState (system package
+                // broadcasts). NOT_EXPORTED stops other apps from injecting spoofed events on
+                // Android 14+, where the legacy 2-arg overload throws.
+                ContextCompat.registerReceiver(
+                    applicationContext,
+                    receiver,
+                    filter,
+                    ContextCompat.RECEIVER_NOT_EXPORTED,
+                )
+            },
             unregisterReceiver = applicationContext::unregisterReceiver,
         )
     }.bind<BroadcastEventBus>()
