@@ -31,6 +31,29 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="http" android:mimeType="*/*" />
         </intent>
+        <!-- Defense-in-depth behind QUERY_ALL_PACKAGES: keep app discovery working if a
+             future policy or OEM restricts the broad permission. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="http" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="text/plain" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.WEB_SEARCH" />
+        </intent>
     </queries>
 
     <permission-group android:name="${applicationId}.permission-group.INTERCONNECT"
