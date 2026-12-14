@@ -61,9 +61,9 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
-import java.io.File
 import java.util.Locale
 import android.widget.Toast
+import java.io.File
 
 class BottomSheetViewModel(
     val context: Application,
@@ -134,6 +134,9 @@ class BottomSheetViewModel(
     private val _resolveResultFlow = MutableStateFlow<BottomSheetState>(BottomSheetState.Pending)
     val resolveResultFlow = _resolveResultFlow.asStateFlow()
 
+    // Metadata updates which arrived before the sheet showed their link.
+    private val metadataMerger = MetadataUpdateMerger()
+
     private val _urlTools = MutableStateFlow(UrlTools())
     val urlTools = _urlTools.asStateFlow()
 
@@ -143,12 +146,7 @@ class BottomSheetViewModel(
         viewModelScope.launch {
             intentResolver.metadataUpdates.collect { update ->
                 try {
-                    withContext(Dispatchers.IO) {
-                        val current = _resolveResultFlow.value
-                        if (current is BottomSheetState.Default && current.result.uri == update.uri) {
-                            _resolveResultFlow.emit(buildBottomSheetState(update))
-                        }
-                    }
+                    applyMetadataUpdate(update)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
@@ -157,6 +155,37 @@ class BottomSheetViewModel(
                     logger.error("Failed to merge metadata update", e)
                 }
             }
+        }
+    }
+
+    /**
+     * A metadata update can arrive before the first resolve result is emitted,
+     * for example when the download check is answered from the cache right
+     * away. Such an update is kept until the sheet shows the link it belongs
+     * to, otherwise the download button would never appear.
+     */
+    private suspend fun applyMetadataUpdate(update: IntentResolveResult.Default) {
+        val current = (_resolveResultFlow.value as? BottomSheetState.Default)?.result
+        val apply = metadataMerger.onUpdate(update, current)
+        if (apply != null) {
+            emitMetadataState(apply)
+        }
+    }
+
+    /**
+     * The update which arrived before the result is applied now, otherwise the
+     * download button would never appear.
+     */
+    private suspend fun applyPendingMetadataUpdate(resolveResult: IntentResolveResult) {
+        if (resolveResult !is IntentResolveResult.Default) return
+
+        val update = metadataMerger.onResult(resolveResult) ?: return
+        emitMetadataState(update)
+    }
+
+    private suspend fun emitMetadataState(update: IntentResolveResult.Default) {
+        withContext(Dispatchers.IO) {
+            _resolveResultFlow.emit(buildBottomSheetState(update))
         }
     }
 
@@ -185,11 +214,15 @@ class BottomSheetViewModel(
     fun resolveAsync(intent: SafeIntent, options: ResolveOptions, reset: Boolean = true): Job {
         return viewModelScope.launch(Dispatchers.IO) {
             if (reset) {
+                metadataMerger.clear()
                 _resolveResultFlow.emit(BottomSheetState.Pending)
             }
             val resolveResult = intentResolver.resolve(intent, options)
             val state = buildBottomSheetState(resolveResult)
             _resolveResultFlow.emit(state)
+            // The metadata update can arrive before the result above, so it is
+            // applied now.
+            applyPendingMetadataUpdate(resolveResult)
         }
     }
 

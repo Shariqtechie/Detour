@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed: the Download button now shows up as soon as the check is done, instead of waiting for the link preview to finish as well.
 - Fixed: opening the same link again does not ask the server a second time whether it is a download; the answer is remembered for five minutes, and a failed check is tried again.
 - New: while the download check is still running, the Download button shows a spinner.
+- Fixed: opening a link a second time no longer leaves the Download button spinning forever, and the answer of the check is shown right away.
 - Internal: cached resolve responses are now size-bounded and expire after two minutes.
 - Fixed: apps showing twice in the sheet for downloadable links.
 - Fixed: Detour could appear twice in the Android chooser for the same link. The two overlapping link handlers are now one.
