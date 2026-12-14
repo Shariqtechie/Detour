@@ -65,6 +65,12 @@ class Downloader(
     }
 
     /**
+     * The answer of the last check for [url], if it was made recently. Lets
+     * the caller show the result right away instead of checking again.
+     */
+    fun cachedDownloadCheck(url: StdUrl): DownloadCheckResult? = checkCache.get(url.toString())
+
+    /**
      * Detects whether [url] serves a file. An instant URL path check runs first, then a HEAD request
      * (falling back to a one byte ranged GET when HEAD is rejected) inside an overall budget of about
      * two seconds. Never downloads the body. The answer is cached, so the same link is not checked

@@ -16,6 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 
 
 @RunWith(AndroidJUnit4::class)
@@ -112,23 +113,28 @@ internal class DownloaderTest : BaseUnitTest {
     }
 
     @Test
-    fun `test download check result is cached`() = runBlocking {
-        var requestCount = 0
-        val cachedDownloader = Downloader(HttpClient(MockEngine {
-            requestCount++
-            respond(
-                content = "",
-                headers = headersOf(HttpHeaders.ContentType, "application/pdf"),
-            )
-        }))
-        val url = "https://example.com/download?id=42".toStdUrlOrThrow()
+    fun `test download check result is cached`() {
+        runBlocking {
+            var requestCount = 0
+            val cachedDownloader = Downloader(HttpClient(MockEngine {
+                requestCount++
+                respond(
+                    content = "",
+                    headers = headersOf(HttpHeaders.ContentType, "application/pdf"),
+                )
+            }))
+            val url = "https://example.com/download?id=42".toStdUrlOrThrow()
 
-        val first = cachedDownloader.checkIsDownloadable(url)
-        val second = cachedDownloader.checkIsDownloadable(url)
+            assertNull(cachedDownloader.cachedDownloadCheck(url))
 
-        assertIs<DownloadCheckResult.Downloadable>(first)
-        assertIs<DownloadCheckResult.Downloadable>(second)
-        assertEquals(1, requestCount)
+            val first = cachedDownloader.checkIsDownloadable(url)
+            val second = cachedDownloader.checkIsDownloadable(url)
+
+            assertIs<DownloadCheckResult.Downloadable>(first)
+            assertIs<DownloadCheckResult.Downloadable>(second)
+            assertEquals(1, requestCount)
+            assertIs<DownloadCheckResult.Downloadable>(cachedDownloader.cachedDownloadCheck(url))
+        }
     }
 
     @Test
