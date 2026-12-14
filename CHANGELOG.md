@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed: opening the same link again does not ask the server a second time whether it is a download; the answer is remembered for five minutes, and a failed check is tried again.
 - New: while the download check is still running, the Download button shows a spinner.
 - Fixed: opening a link a second time no longer leaves the Download button spinning forever, and the answer of the check is shown right away.
+- Internal: the log is now written to disk while the app runs, so it survives a crash or a restart of the phone. Turn off "Disable log persistence" in Settings > Privacy to keep it.
 - Internal: cached resolve responses are now size-bounded and expire after two minutes.
 - Fixed: apps showing twice in the sheet for downloadable links.
 - Fixed: Detour could appear twice in the Android chooser for the same link. The two overlapping link handlers are now one.

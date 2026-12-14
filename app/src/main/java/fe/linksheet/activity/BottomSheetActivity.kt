@@ -110,6 +110,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        logger.info("sheet opened")
         // Set to true to so we always have a partial expanded state, otherwise bottom sheet cuts off always/once buttons for small app lists (e.g. one app)
         ComposeMaterial3Flags.isBottomSheetPartiallyExpandedDeterministicEnabled = false
         // Set to true so .show() is always called, otherwise sheet will not properly show up in cases where first
