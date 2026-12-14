@@ -1,11 +1,6 @@
 package fe.linksheet.composable.page.settings.about
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -183,7 +178,7 @@ fun AboutSettingsRoute(
         if (viewModel.updaterActive) {
             divider(id = R.string.settings_about__divider_updates)
 
-            group(size = 4) {
+            group(base = 3, autoCheck) {
                 item(key = R.string.update_check_now) { padding, shape ->
                     DefaultTwoLineIconClickableShapeListItem(
                         shape = shape,
@@ -210,12 +205,8 @@ fun AboutSettingsRoute(
                     )
                 }
 
-                item(key = R.string.update_beta_channel) { padding, shape ->
-                    AnimatedVisibility(
-                        visible = autoCheck,
-                        enter = expandVertically() + fadeIn(),
-                        exit = shrinkVertically() + fadeOut(),
-                    ) {
+                if (autoCheck) {
+                    item(key = R.string.update_beta_channel) { padding, shape ->
                         SwitchListItem(
                             enabled = EnabledContent.all,
                             shape = shape,
@@ -322,6 +313,24 @@ private fun AnnotatedString.Builder.appendBuildInfo(
 }
 
 private fun formatLastCheckedText(
+    context: android.content.Context,
+    lastChecked: Long,
+    now: Long,
+): String {
+    // The relative buckets and the platform date/time formats are only
+    // exercised when this row is composed, so a failure here (unexpected
+    // stored value, device-specific format behaviour) must degrade to the
+    // plain timestamp instead of taking down the whole screen. This is
+    // the rendering used before the relative format was introduced.
+    return runCatching { formatLastCheckedTextUnsafe(context, lastChecked, now) }
+        .getOrElse {
+            runCatching {
+                SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(lastChecked))
+            }.getOrDefault("")
+        }
+}
+
+private fun formatLastCheckedTextUnsafe(
     context: android.content.Context,
     lastChecked: Long,
     now: Long,

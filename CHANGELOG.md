@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 - Link editing: tap the pencil or the URL in the sheet to edit the link in a popup. Works in portrait and landscape.
+- Fixed: Undo now appears for links shared into Detour from another app's share sheet, because the original shared link is read from the shared text as well as the data URI.
+- Fixed: on tablets, the bottom sheet no longer stays at its old height after the link preview or download check loads, which left the app list below the screen.
+- Changed: the ClearURLs settings page now separates "Use ClearURLs" and "Clean Instagram share links" with an Options header.
+- Changed: the Undo features page labels and descriptions now describe the undo switch (for example "Undo ClearURLs") instead of repeating the feature names.
 - Instagram share-link cleaner (off by default in the ClearURLs page) resolves share links to their canonical post or reel. The "Show undo button" master switch and per-feature undo controls now live in Settings > Bottom sheet, and Undo restores the original link.
 - Downloader settings: all items now grey out when the main downloader toggle is off.
 - In-app updater: stable and beta channels, background check, notification, update sheet, resumable downloads, and checksum plus signature checks.
@@ -16,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New setting "Close with one back gesture": a single back press closes the sheet at any height. Off by default, so back still shrinks the sheet first.
 - Fixed: taps on the sheet are no longer swallowed while it animates. The "ignore accidental taps" experiment is now off by default.
 - Fixed: apps that other apps are not allowed to launch are no longer listed, which removes the duplicate entry that crashed when tapped.
+- Fixed: a crash when opening Settings > About.
+- Fixed: crash reports now keep the stack trace, so a shared log shows what actually went wrong.
 - New: every action bar button can hide its label under Settings > Bottom sheet > Action bar > Button labels, leaving just the icon. Labels stay on by default and screen readers still announce each button.
 - Fixed: links opened from an in-app browser tab keep the calling app's extras when Detour hands them to a browser, so sign-in links like Samsung Account's are no longer stripped of their parameters.
 - Faster: the sheet now shows the app list immediately and fills in the link preview and download button in the background, instead of making you wait for those network checks.

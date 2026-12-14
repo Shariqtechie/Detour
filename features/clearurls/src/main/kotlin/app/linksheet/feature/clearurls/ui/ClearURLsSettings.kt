@@ -9,6 +9,7 @@ import app.linksheet.feature.clearurls.viewmodel.ClearURLsSettingsViewModel
 import fe.android.compose.text.AnnotatedStringResourceContent.Companion.annotatedStringResource
 import fe.android.compose.text.StringResourceContent.Companion.textContent
 import org.koin.androidx.compose.koinViewModel
+import app.linksheet.compose.R as CommonR
 
 @Composable
 internal fun ClearURLsSettings(
@@ -19,7 +20,7 @@ internal fun ClearURLsSettings(
         headline = stringResource(id = R.string.clear_urls_version),
         onBackPressed = onBackPressed,
     ) {
-        group(size = 2) {
+        group(size = 1) {
             item(key = R.string.use_clear_urls) { padding, shape ->
                 PreferenceSwitchListItem(
                     shape = shape,
@@ -29,6 +30,11 @@ internal fun ClearURLsSettings(
                     supportingContent = annotatedStringResource(R.string.use_clear_urls_explainer),
                 )
             }
+        }
+
+        divider(id = CommonR.string.options)
+
+        group(size = 1) {
             item(key = R.string.instagram_share_link_cleaner_title) { padding, shape ->
                 PreferenceSwitchListItem(
                     shape = shape,

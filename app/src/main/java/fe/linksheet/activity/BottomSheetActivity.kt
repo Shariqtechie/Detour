@@ -25,6 +25,7 @@ import app.linksheet.feature.downloader.core.DownloaderMode
 import app.linksheet.feature.libredirect.database.entity.LibRedirectDefault
 import app.linksheet.feature.profile.core.switchTo
 import app.linksheet.m3sheet.androidx.compose.material3_1_5_0_rc01.ComposeMaterial3Flags
+import app.linksheet.m3sheet.androidx.compose.material3_1_5_0_rc01.SheetValue
 import app.linksheet.mozilla.components.support.utils.WebURLFinder
 import app.linksheet.mozilla.components.support.utils.toSafeIntent
 import fe.android.compose.extension.thenIf
@@ -50,6 +51,8 @@ import fe.linksheet.module.viewmodel.BottomSheetViewModel
 import fe.linksheet.module.viewmodel.UrlTools
 import fe.linksheet.util.intent.Intents
 import fe.linksheet.util.intent.StandardIntents
+import fe.linksheet.util.intent.parser.IntentParser
+import fe.std.result.getOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
@@ -159,6 +162,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
         }
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun Wrapper() {
         val event by viewModel.events.collectOnIO()
@@ -221,6 +225,19 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                 } else {
                     sheetState.partialExpand()
                 }
+            }
+        }
+
+        // A metadata update (preview, download check) can make the sheet taller after it has
+        // settled. Re-apply the target anchor so the sheet follows the new height instead of
+        // staying at the old offset with the app list below the screen.
+        LaunchedEffect(resolveResult) {
+            if (resolveResult !is BottomSheetState.Default) return@LaunchedEffect
+            when {
+                viewModel.expandFully.value && sheetState.state.currentValue != SheetValue.Hidden ->
+                    sheetState.expand()
+                sheetState.state.currentValue == SheetValue.PartiallyExpanded ->
+                    sheetState.partialExpand()
             }
         }
 
@@ -620,7 +637,11 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
     /** Keeps the intent and the url the sheet was opened with, so undo can always go back to them. */
     private fun rememberOpenedIntent(intent: Intent) {
         originalIntent = Intent(intent)
-        openedUrl = intent.data?.toString()
+        // A share sheet (ACTION_SEND) carries the link in an extra, not in the data URI.
+        openedUrl = IntentParser.getUriFromIntent(
+            intent = intent.toSafeIntent(),
+            parseTextUrlsToHttps = viewModel.parseTextUrlsToHttps(),
+        ).getOrNull()?.toString() ?: intent.data?.toString()
         editedUrl = null
     }
 
