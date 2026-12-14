@@ -90,11 +90,10 @@ class AppSorter(
 }
 
 /**
- * One row per package and label: extra activities/aliases of the same app
- * collapse into the first (better ranked) target. Different labels and
- * different packages are kept.
+ * One row per package: extra activities/aliases of the same app collapse into
+ * the first (better ranked) target. Different packages are kept.
  */
 internal fun dedupeAppTargets(apps: List<ActivityAppInfo>): List<ActivityAppInfo> {
-    val seen = HashSet<Pair<String, String>>()
-    return apps.filter { seen.add(it.packageName to it.label) }
+    val seen = HashSet<String>()
+    return apps.filter { seen.add(it.packageName) }
 }

@@ -38,6 +38,7 @@ import fe.linksheet.activity.bottomsheet.compat.m3fix.rememberM3FixModalBottomSh
 import fe.linksheet.activity.bottomsheet.content.failure.FailureSheetContentWrapper
 import fe.linksheet.activity.bottomsheet.content.pending.LoadingIndicatorWrapper
 import fe.linksheet.activity.bottomsheet.content.success.download.DownloadPickerSheet
+import fe.linksheet.activity.bottomsheet.content.success.url.ActionBarLabels
 import fe.linksheet.composable.ui.AppTheme
 import fe.linksheet.extension.android.showToast
 import fe.linksheet.module.resolver.*
@@ -162,7 +163,8 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
 ////            }
 //        )
 
-        LaunchedEffect(key1 = resolveResult) {
+        val sheetContentType = resolveResult::class
+        LaunchedEffect(key1 = sheetContentType) {
             val expand = resolveResult != BottomSheetState.Pending
             logger.debug("Resolve result: $resolveResult, will expand=$expand")
             if (expand) {
@@ -211,6 +213,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
 
         val themeAmoled by viewModel.themeAmoled.collectAsStateWithLifecycle()
         val interceptAccidentalTaps by viewModel.interceptAccidentalTaps.collectAsStateWithLifecycle()
+        val closeOnBackPress by viewModel.closeOnBackPress.collectAsStateWithLifecycle()
         val bottomSheetLog by LocalUiDebug.current.bottomSheetLog.collectAsStateWithLifecycle()
         val debug by LocalUiDebug.current.drawBorders.collectAsStateWithLifecycle()
         M3FixModalBottomSheet(
@@ -225,6 +228,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
             debug = debug,
             // TODO: Replace with pref
             isBlackTheme = themeAmoled,
+            closeOnBackPress = closeOnBackPress,
             sheetState = sheetState,
             shape = RoundedCornerShape(
                 topStart = 22.0.dp,
@@ -290,6 +294,14 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                 val downloaderMode by viewModel.downloaderMode.collectAsStateWithLifecycle()
                 val doubleTapUrl by viewModel.doubleTapUrl.collectAsStateWithLifecycle()
                 val enableOpenExternallyButton by viewModel.enableOpenExternallyButton.collectAsStateWithLifecycle()
+                val showCopyLabel by viewModel.showCopyLabel.collectAsStateWithLifecycle()
+                val showShareLabel by viewModel.showShareLabel.collectAsStateWithLifecycle()
+                val showDownloadLabel by viewModel.showDownloadLabel.collectAsStateWithLifecycle()
+                val showUndoLabel by viewModel.showUndoLabel.collectAsStateWithLifecycle()
+                val showIgnoreLibRedirectLabel by viewModel.showIgnoreLibRedirectLabel.collectAsStateWithLifecycle()
+                val showManualRedirectLabel by viewModel.showManualRedirectLabel.collectAsStateWithLifecycle()
+                val showOpenExternallyLabel by viewModel.showOpenExternallyLabel.collectAsStateWithLifecycle()
+                val showProfileLabel by viewModel.showProfileLabel.collectAsStateWithLifecycle()
 
                 BottomSheetApps(
                     modifier = modifier,
@@ -312,7 +324,17 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                     urlCardDoubleTap = doubleTapUrl,
                     urlTools = urlTools,
                     onUndoClean = onUndoClean,
-                    onEditUrl = onEditUrl
+                    onEditUrl = onEditUrl,
+                    actionBarLabels = ActionBarLabels(
+                        copy = showCopyLabel,
+                        share = showShareLabel,
+                        download = showDownloadLabel,
+                        undo = showUndoLabel,
+                        ignoreLibRedirect = showIgnoreLibRedirectLabel,
+                        manualRedirect = showManualRedirectLabel,
+                        openExternally = showOpenExternallyLabel,
+                        profile = showProfileLabel,
+                    )
                 )
             }
 

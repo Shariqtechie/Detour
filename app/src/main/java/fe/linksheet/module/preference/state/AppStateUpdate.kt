@@ -76,6 +76,15 @@ class NewDefaults20261029(private val preferenceRepository: AppPreferenceReposit
     }
 }
 
+object NewDefaults20261214 : AppStateUpdate {
+    // The tap interceptor can leave the sheet ignoring taps when it thinks an
+    // animation never finishes, so it is no longer on by default. Users who
+    // turned it on can turn it back on from Settings > Advanced > Experiments.
+    override fun execute(experimentsRepository: ExperimentRepository) {
+        experimentsRepository.put(Experiments.interceptAccidentalTaps, false)
+    }
+}
+
 private fun migrate(
     experimentsRepository: ExperimentRepository,
     preferenceRepository: AppPreferenceRepository,

@@ -31,6 +31,7 @@ internal fun M3FixModalBottomSheetPreApi30(
     debug: Boolean = false,
     containerColor: Color = MaterialTheme.colorScheme.surface,
     isBlackTheme: Boolean = isSystemInDarkTheme(),
+    closeOnBackPress: Boolean = false,
     sheetState: SheetState = rememberModalBottomSheetState(),
     shape: Shape = BottomSheetDefaults.ExpandedShape,
     hide: () -> Unit,
@@ -52,6 +53,7 @@ internal fun M3FixModalBottomSheetPreApi30(
         scrimColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0f),
         sheetState = sheetState,
         contentWindowInsets = { WindowInsets(0.dp, 0.dp, 0.dp, 0.dp) },
+        dismissOnBackPressImmediately = closeOnBackPress,
         onDismissRequest = hide
     ) {
             if (landscape) {

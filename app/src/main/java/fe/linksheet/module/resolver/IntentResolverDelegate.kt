@@ -1,5 +1,6 @@
 package fe.linksheet.module.resolver
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import app.linksheet.mozilla.components.support.utils.SafeIntent
 
@@ -19,6 +20,9 @@ class IntentResolverDelegate(
 
     override val interactions: StateFlow<ResolverInteraction>
         get() = delegate.interactions
+
+    override val metadataUpdates: Flow<IntentResolveResult.Default>
+        get() = delegate.metadataUpdates
 
     override suspend fun resolve(
         intent: SafeIntent,

@@ -56,6 +56,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
@@ -89,6 +90,7 @@ class BottomSheetViewModel(
     val downloadStartedToast = preferenceRepository.asFunction(AppPreferences.notifications.downloadStartedToast)
     val gridLayout = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.gridLayout)
     val showOpenWithHeader = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.showOpenWithHeader)
+    val closeOnBackPress = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.closeOnBackPress)
     val resolveViaToast = preferenceRepository.asViewModelState(AppPreferences.notifications.resolveViaToast)
     val resolveViaFailedToast = preferenceRepository.asViewModelState(AppPreferences.notifications.resolveViaFailedToast)
     val enableActionBar = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.enable)
@@ -105,6 +107,14 @@ class BottomSheetViewModel(
     val bottomSheetNativeLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.bottomSheetNativeLabel)
     val expandFully = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.expandFully)
     val doubleTapUrl = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.doubleTapUrl)
+    val showCopyLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showCopyLabel)
+    val showShareLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showShareLabel)
+    val showDownloadLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showDownloadLabel)
+    val showUndoLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showUndoLabel)
+    val showIgnoreLibRedirectLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showIgnoreLibRedirectLabel)
+    val showManualRedirectLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showManualRedirectLabel)
+    val showOpenExternallyLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showOpenExternallyLabel)
+    val showProfileLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showProfileLabel)
     val interceptAccidentalTaps = experimentRepository.asViewModelState(Experiments.interceptAccidentalTaps)
     val downloaderEnabled = preferenceRepository.asViewModelState(AppPreferences.downloader.enable)
     val preferredDownloadManager = preferenceRepository.asViewModelState(AppPreferences.downloader.preferredManager)
@@ -125,6 +135,21 @@ class BottomSheetViewModel(
 
     private val _urlTools = MutableStateFlow(UrlTools())
     val urlTools = _urlTools.asStateFlow()
+
+    init {
+        // Downloadability and previews resolve after the sheet has already shown
+        // the app choices; merge them into the current sheet state.
+        viewModelScope.launch {
+            intentResolver.metadataUpdates.collectLatest { update ->
+                withContext(Dispatchers.IO) {
+                    val current = _resolveResultFlow.value
+                    if (current is BottomSheetState.Default && current.result.uri == update.uri) {
+                        _resolveResultFlow.emit(buildBottomSheetState(update))
+                    }
+                }
+            }
+        }
+    }
 
     fun setUrlTools(tools: UrlTools) {
         _urlTools.value = tools

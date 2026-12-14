@@ -102,7 +102,7 @@ fun BottomSheetSettingsRoute(
     }
 
     SaneScaffoldSettingsPage(headline = stringResource(id = R.string.bottom_sheet), onBackPressed = onBackPressed) {
-        group(size = 4) {
+        group(size = 5) {
             item(key = R.string.display_grid_layout) { padding, shape ->
                 PreferenceSwitchListItem(
                     shape = shape,
@@ -120,6 +120,16 @@ fun BottomSheetSettingsRoute(
                     onContentClick = {},
                     headlineContent = textContent(R.string.settings_bottom_sheet__title_show_open_with_header),
                     supportingContent = textContent(R.string.settings_bottom_sheet__subtitle_show_open_with_header),
+                )
+            }
+            item(key = R.string.settings_bottom_sheet__title_close_on_back_press) { padding, shape ->
+                PreferenceDividedSwitchListItem(
+                    shape = shape,
+                    padding = padding,
+                    statePreference = viewModel.closeOnBackPress,
+                    onContentClick = {},
+                    headlineContent = textContent(R.string.settings_bottom_sheet__title_close_on_back_press),
+                    supportingContent = textContent(R.string.settings_bottom_sheet__subtitle_close_on_back_press),
                 )
             }
             item(key = R.string.settings_bottom_sheet_action_bar__title_enable_action_bar) { padding, shape ->

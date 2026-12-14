@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.linksheet.mozilla.components.support.utils.toSafeIntent
 import assertk.assertThat
 import assertk.assertions.isDataClassEqualTo
+import assertk.assertions.isEqualTo
 import fe.composekit.intent.buildIntent
 import fe.linksheet.testlib.core.BaseUnitTest
 import org.junit.runner.RunWith
@@ -54,8 +55,29 @@ class CustomTabHandlerTest : BaseUnitTest {
 
     @org.junit.Test
     fun `custom tab handling, don't allow custom tab`() {
-        assertThat(CustomTabHandler.getInfo(customTabIntent, false)).isDataClassEqualTo(CustomTabInfo(false, null))
-        assertThat(CustomTabHandler.getInfo2(customTabIntent, false)).isDataClassEqualTo(CustomTabInfo2.NotAllowed)
+        // The session binder cannot follow a plain VIEW intent, but the
+        // calling app's own extras are kept so the target app still sees them.
+        val customTabExtras = listOf(
+            "android.support.customtabs.extra.SESSION",
+            "android.support.customtabs.extra.EXTRA_ENABLE_INSTANT_APPS",
+            "androidx.browser.customtabs.extra.TOOLBAR_CORNER_RADIUS_DP",
+            "androidx.browser.customtabs.extra.INITIAL_ACTIVITY_HEIGHT_IN_PIXEL",
+            "androidx.browser.customtabs.extra.ENABLE_BACKGROUND_INTERACTION",
+            "androidx.browser.customtabs.extra.TOOLBAR_CORNER_RADIUS_IN_PIXEL",
+            "androidx.browser.customtabs.extra.INITIAL_ACTIVITY_HEIGHT_PX",
+            "androidx.browser.customtabs.extra.ACTIVITY_HEIGHT_RESIZE_BEHAVIOR",
+            "androidx.browser.customtabs.extra.SHARE_STATE",
+            "com.android.browser.headers",
+            "org.chromium.chrome.browser.customtabs.EXTRA_DISABLE_STAR_BUTTON",
+        )
+
+        val info = CustomTabHandler.getInfo(customTabIntent, false)
+        assertThat(info.isCustomTab).isEqualTo(false)
+        assertThat(info.dropExtras?.sorted()).isEqualTo(customTabExtras.sorted())
+
+        val info2 = CustomTabHandler.getInfo2(customTabIntent, false)
+        assertThat(info2 is CustomTabInfo2.NotAllowed).isEqualTo(true)
+        assertThat(info2.dropExtras?.sorted()).isEqualTo(customTabExtras.sorted())
     }
 
     @org.junit.Test

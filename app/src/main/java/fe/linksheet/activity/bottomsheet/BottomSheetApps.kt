@@ -32,6 +32,7 @@ import coil3.ImageLoader
 import fe.linksheet.R
 import fe.linksheet.activity.bottomsheet.content.success.AppContentRoot
 import fe.linksheet.activity.bottomsheet.content.success.PreferredAppColumn
+import fe.linksheet.activity.bottomsheet.content.success.url.ActionBarLabels
 import fe.linksheet.activity.bottomsheet.content.success.url.UrlBarWrapper
 import fe.linksheet.module.database.entity.PreferredApp
 import fe.linksheet.module.resolver.FilteredBrowserList
@@ -69,6 +70,7 @@ fun BottomSheetApps(
     urlTools: UrlTools = UrlTools(),
     onUndoClean: () -> Unit = {},
     onEditUrl: (String) -> Unit = {},
+    actionBarLabels: ActionBarLabels = ActionBarLabels(),
 ) {
     val hasUri = state.result.uri != null
     val hasResolvedApps = state.result.resolved.isNotEmpty()
@@ -97,6 +99,7 @@ fun BottomSheetApps(
                     enableUrlCardDoubleTap = urlCardDoubleTap,
                     enableManualRedirect = enableManualRedirect,
                     enableManualDownload = enableManualDownload,
+                    labels = actionBarLabels,
                     controller = controller,
                     urlTools = urlTools,
                     onUndoClean = onUndoClean,

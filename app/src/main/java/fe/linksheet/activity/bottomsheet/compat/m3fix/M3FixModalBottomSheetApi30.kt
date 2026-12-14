@@ -33,6 +33,7 @@ internal fun M3FixModalBottomSheetApi30(
     debug: Boolean = false,
     containerColor: Color = MaterialTheme.colorScheme.surface,
     isBlackTheme: Boolean = isSystemInDarkTheme(),
+    closeOnBackPress: Boolean = false,
     sheetState: SheetState = rememberModalBottomSheetState(),
     shape: Shape = BottomSheetDefaults.ExpandedShape,
     hide: () -> Unit,
@@ -53,6 +54,7 @@ internal fun M3FixModalBottomSheetApi30(
 //        windowInsets = androidx.compose.material3.fix.BottomSheetDefaults.windowInsets,
 //        windowInsets =  WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
 //        windowInsets = if (landscape) WindowInsets.systemBars else WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+        dismissOnBackPressImmediately = closeOnBackPress,
         onDismissRequest = hide
     ) {
 //        sheetContent(contentModifier)

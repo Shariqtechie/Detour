@@ -69,6 +69,91 @@ fun BottomSheetActionBarSettingsRoute(
             )
         }
 
+        divider(id = R.string.settings_bottom_sheet_action_bar__divider_labels)
+
+        group(size = 8) {
+            item(key = R.string.settings_bottom_sheet_action_bar__label_copy) { padding, shape ->
+                PreferenceSwitchListItem(
+                    enabled = enableActionBar.toEnabledContentSet(),
+                    shape = shape,
+                    padding = padding,
+                    statePreference = viewModel.showCopyLabel,
+                    headlineContent = textContent(R.string.settings_bottom_sheet_action_bar__label_copy),
+                    supportingContent = textContent(R.string.settings_bottom_sheet_action_bar__subtitle_labels),
+                )
+            }
+
+            item(key = R.string.settings_bottom_sheet_action_bar__label_share) { padding, shape ->
+                PreferenceSwitchListItem(
+                    enabled = enableActionBar.toEnabledContentSet(),
+                    shape = shape,
+                    padding = padding,
+                    statePreference = viewModel.showShareLabel,
+                    headlineContent = textContent(R.string.settings_bottom_sheet_action_bar__label_share),
+                )
+            }
+
+            item(key = R.string.settings_bottom_sheet_action_bar__label_download) { padding, shape ->
+                PreferenceSwitchListItem(
+                    enabled = enableActionBar.toEnabledContentSet(),
+                    shape = shape,
+                    padding = padding,
+                    statePreference = viewModel.showDownloadLabel,
+                    headlineContent = textContent(R.string.settings_bottom_sheet_action_bar__label_download),
+                )
+            }
+
+            item(key = R.string.settings_bottom_sheet_action_bar__label_undo) { padding, shape ->
+                PreferenceSwitchListItem(
+                    enabled = enableActionBar.toEnabledContentSet(),
+                    shape = shape,
+                    padding = padding,
+                    statePreference = viewModel.showUndoLabel,
+                    headlineContent = textContent(R.string.settings_bottom_sheet_action_bar__label_undo),
+                )
+            }
+
+            item(key = R.string.settings_bottom_sheet_action_bar__label_ignore_libredirect) { padding, shape ->
+                PreferenceSwitchListItem(
+                    enabled = enableActionBar.toEnabledContentSet(),
+                    shape = shape,
+                    padding = padding,
+                    statePreference = viewModel.showIgnoreLibRedirectLabel,
+                    headlineContent = textContent(R.string.settings_bottom_sheet_action_bar__label_ignore_libredirect),
+                )
+            }
+
+            item(key = R.string.settings_bottom_sheet_action_bar__label_manual_redirect) { padding, shape ->
+                PreferenceSwitchListItem(
+                    enabled = enableActionBar.toEnabledContentSet(),
+                    shape = shape,
+                    padding = padding,
+                    statePreference = viewModel.showManualRedirectLabel,
+                    headlineContent = textContent(R.string.settings_bottom_sheet_action_bar__label_manual_redirect),
+                )
+            }
+
+            item(key = R.string.settings_bottom_sheet_action_bar__label_open_externally) { padding, shape ->
+                PreferenceSwitchListItem(
+                    enabled = enableActionBar.toEnabledContentSet(),
+                    shape = shape,
+                    padding = padding,
+                    statePreference = viewModel.showOpenExternallyLabel,
+                    headlineContent = textContent(R.string.settings_bottom_sheet_action_bar__label_open_externally),
+                )
+            }
+
+            item(key = R.string.settings_bottom_sheet_action_bar__label_profile) { padding, shape ->
+                PreferenceSwitchListItem(
+                    enabled = enableActionBar.toEnabledContentSet(),
+                    shape = shape,
+                    padding = padding,
+                    statePreference = viewModel.showProfileLabel,
+                    headlineContent = textContent(R.string.settings_bottom_sheet_action_bar__label_profile),
+                )
+            }
+        }
+
         divider(id = CommonR.string.options)
 
         group(size = 3) {

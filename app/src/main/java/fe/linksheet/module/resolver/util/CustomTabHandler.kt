@@ -16,7 +16,7 @@ object CustomTabHandler {
         return when (val info = getInfo2(intent, allowCustomTab)) {
             is CustomTabInfo2.Allowed -> CustomTabInfo(true, info.dropExtras)
             // Not strictly correct as isCustomTab should be true even if we don't allow custom tabs; This is addressed by getInfo2
-            CustomTabInfo2.NotAllowed -> CustomTabInfo(false, null)
+            is CustomTabInfo2.NotAllowed -> CustomTabInfo(false, info.dropExtras)
             CustomTabInfo2.NotApplicable -> CustomTabInfo(false, null)
         }
     }
@@ -28,7 +28,10 @@ object CustomTabHandler {
         }
 
         if (!allowCustomTab) {
-            return CustomTabInfo2.NotAllowed
+            // The link is opened as a plain VIEW intent, so the session binder
+            // cannot be reused. Keep the calling app's own extras and drop the
+            // browser-owned custom tab extras (upstream #740).
+            return CustomTabInfo2.NotAllowed(filterExtras(intent.extras, true))
         }
 
         val nonCustomTabExtrasToDrop = filterExtras(intent.extras, false)
@@ -49,10 +52,12 @@ object CustomTabHandler {
 data class CustomTabInfo(val isCustomTab: Boolean, val dropExtras: List<String>?)
 
 sealed interface CustomTabInfo2 {
-    val dropExtras: List<String>
-        get() = emptyList()
+    val dropExtras: List<String>?
 
-    data object NotApplicable : CustomTabInfo2
-    data object NotAllowed : CustomTabInfo2
+    data object NotApplicable : CustomTabInfo2 {
+        override val dropExtras: List<String>? = null
+    }
+
+    data class NotAllowed(override val dropExtras: List<String>) : CustomTabInfo2
     data class Allowed(override val dropExtras: List<String>) : CustomTabInfo2
 }

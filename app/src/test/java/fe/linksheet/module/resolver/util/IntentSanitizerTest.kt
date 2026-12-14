@@ -2,9 +2,11 @@ package fe.linksheet.module.resolver.util
 
 import android.content.Intent
 import android.os.Build
+import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.linksheet.mozilla.components.support.utils.toSafeIntent
 import assertk.assertThat
+import assertk.assertions.isFalse
 import assertk.assertions.isTrue
 import fe.composekit.flag.IntentFlags
 import fe.composekit.intent.buildIntent
@@ -30,5 +32,39 @@ internal class IntentSanitizerTest : BaseUnitTest {
         assertThat(sanitized.flags)
             .transform { !IntentFlags.ACTIVITY_FORWARD_RESULT.contains(it) }
             .isTrue()
+    }
+
+    @org.junit.Test
+    fun `extras are forwarded and filtered when a drop list is provided`() {
+        val intent = buildIntent(Intent.ACTION_VIEW, "https://example.com".toUri()) {
+            putExtra("app.extra", "kept")
+            putExtra("android.support.customtabs.extra.SESSION", null as String?)
+        }.toSafeIntent()
+
+        val sanitized = IntentSanitizer.sanitize(
+            intent = intent,
+            action = Intent.ACTION_VIEW,
+            uri = null,
+            dropExtras = listOf("android.support.customtabs.extra.SESSION")
+        )
+
+        assertThat(sanitized.hasExtra("app.extra")).isTrue()
+        assertThat(sanitized.hasExtra("android.support.customtabs.extra.SESSION")).isFalse()
+    }
+
+    @org.junit.Test
+    fun `extras are dropped when no drop list is provided`() {
+        val intent = buildIntent(Intent.ACTION_VIEW, "https://example.com".toUri()) {
+            putExtra("app.extra", "dropped")
+        }.toSafeIntent()
+
+        val sanitized = IntentSanitizer.sanitize(
+            intent = intent,
+            action = Intent.ACTION_VIEW,
+            uri = null,
+            dropExtras = null
+        )
+
+        assertThat(sanitized.hasExtra("app.extra")).isFalse()
     }
 }

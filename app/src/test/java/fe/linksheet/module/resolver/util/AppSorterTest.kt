@@ -71,7 +71,7 @@ class AppSorterTest : BaseUnitTest {
     }
 
     @org.junit.Test
-    fun `same package and label collapses duplicate components`() {
+    fun `same package collapses duplicate components even with different labels`() {
         fun target(packageName: String, label: String, activity: String): ActivityAppInfo {
             val appInfo = AppInfo(packageName = packageName, label = label, flags = 0)
             val componentInfo = ComponentInfo().apply {
@@ -91,6 +91,6 @@ class AppSorterTest : BaseUnitTest {
         )
 
         assertThat(result.map { it.componentName.flattenToString() })
-            .isEqualTo(listOf("p/p.First", "q/q.First", "p/p.Other"))
+            .isEqualTo(listOf("p/p.First", "q/q.First"))
     }
 }

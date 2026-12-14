@@ -70,6 +70,7 @@ fun UrlBarWrapper(
     urlTools: UrlTools = UrlTools(),
     onUndoClean: () -> Unit = {},
     onEditUrl: (String) -> Unit = {},
+    labels: ActionBarLabels = ActionBarLabels(),
 ) {
     val uriString = result.uri.toString()
     val context = LocalContext.current
@@ -128,6 +129,7 @@ fun UrlBarWrapper(
         urlTools = urlTools,
         onUndoClean = onUndoClean,
         onEditUrl = onEditUrl,
+        labels = labels,
     )
 }
 
@@ -135,6 +137,17 @@ fun UrlBarWrapper(
 inline fun <T> Boolean.if2(fn: T): T? {
     return if(this) fn else null
 }
+
+data class ActionBarLabels(
+    val copy: Boolean = true,
+    val share: Boolean = true,
+    val download: Boolean = true,
+    val undo: Boolean = true,
+    val ignoreLibRedirect: Boolean = true,
+    val manualRedirect: Boolean = true,
+    val openExternally: Boolean = true,
+    val profile: Boolean = true,
+)
 
 @Composable
 fun UrlBar(
@@ -158,6 +171,7 @@ fun UrlBar(
     urlTools: UrlTools = UrlTools(),
     onUndoClean: () -> Unit = {},
     onEditUrl: (String) -> Unit = {},
+    labels: ActionBarLabels = ActionBarLabels(),
 ) {
     // The url is edited in a popup of its own, so the sheet never has to move for the keyboard
     var editOpen by remember { mutableStateOf(false) }
@@ -193,6 +207,8 @@ fun UrlBar(
                 UrlActionButton(
                     text = textContent(R.string.copy_url),
                     icon = Icons.Filled.ContentCopy.iconPainter,
+                    showLabel = labels.copy,
+                    contentDescription = stringResource(R.string.copy_url),
                     onClick = { copyUri(uri) }
                 )
             }
@@ -201,6 +217,8 @@ fun UrlBar(
                 UrlActionButton(
                     text = textContent(R.string.share),
                     icon = Icons.Outlined.Share.iconPainter,
+                    showLabel = labels.share,
+                    contentDescription = stringResource(R.string.share),
                     onClick = { shareUri(uri) }
                 )
             }
@@ -210,6 +228,8 @@ fun UrlBar(
                     UrlActionButton(
                         text = textContent(R.string.download),
                         icon = Icons.Filled.Download.iconPainter,
+                        showLabel = labels.download,
+                        contentDescription = stringResource(R.string.download),
                         onClick = { downloadUri!!(uri, downloadable as DownloadCheckResult.Downloadable) }
                     )
                 }
@@ -218,6 +238,8 @@ fun UrlBar(
                     UrlActionButton(
                         text = textContent(DownloaderR.string.action_downloader__try_to_download),
                         icon = Icons.Rounded.Search.iconPainter,
+                        showLabel = labels.download,
+                        contentDescription = stringResource(DownloaderR.string.action_downloader__try_to_download),
                         onClick = { manualDownload(uri) }
                     )
                 }
@@ -229,6 +251,8 @@ fun UrlBar(
                     UrlActionButton(
                         text = textContent(R.string.undo),
                         icon = Icons.AutoMirrored.Filled.Undo.iconPainter,
+                        showLabel = labels.undo,
+                        contentDescription = stringResource(R.string.undo),
                         onClick = onUndoClean
                     )
                 }
@@ -239,6 +263,8 @@ fun UrlBar(
                     UrlActionButton(
                         text = textContent(R.string.ignore_libredirect),
                         icon = Icons.Filled.FastForward.iconPainter,
+                        showLabel = labels.ignoreLibRedirect,
+                        contentDescription = stringResource(R.string.ignore_libredirect),
                         onClick = { ignoreLibRedirect!!(libRedirected) }
                     )
                 }
@@ -249,6 +275,8 @@ fun UrlBar(
                     UrlActionButton(
                         text = textContent(R.string.bottom_sheet__button_manual_redirect),
                         icon = Icons.Rounded.DoubleArrow.iconPainter,
+                        showLabel = labels.manualRedirect,
+                        contentDescription = stringResource(R.string.bottom_sheet__button_manual_redirect),
                         onClick = { manualRedirect(uri) }
                     )
                 }
@@ -259,6 +287,8 @@ fun UrlBar(
                     UrlActionButton(
                         text = textContent(R.string.bottom_sheet__button_open_externally),
                         icon = Icons.AutoMirrored.Rounded.OpenInNew.iconPainter,
+                        showLabel = labels.openExternally,
+                        contentDescription = stringResource(R.string.bottom_sheet__button_open_externally),
                         onClick = openExternally
                     )
                 }
@@ -270,6 +300,8 @@ fun UrlBar(
                         UrlActionButton(
                             text = text(target.switchLabel),
                             icon = bitmap(target.drawable.toImageBitmap()),
+                            showLabel = labels.profile,
+                            contentDescription = target.switchLabel,
                             onClick = { switchProfile(target, uri) }
                         )
                     }
@@ -280,7 +312,13 @@ fun UrlBar(
 }
 
 @Composable
-private fun UrlActionButton(text: TextContent, icon: IconPainter, onClick: () -> Unit) {
+private fun UrlActionButton(
+    text: TextContent,
+    icon: IconPainter,
+    onClick: () -> Unit,
+    showLabel: Boolean = true,
+    contentDescription: String? = null,
+) {
     val painter = icon.rememberPainter()
 
     ElevatedAssistChip(
@@ -292,10 +330,14 @@ private fun UrlActionButton(text: TextContent, icon: IconPainter, onClick: () ->
                 modifier = Modifier.size(18.dp),
                 painter = painter,
                 tint = MaterialTheme.colorScheme.onSurface,
-                contentDescription = null
+                contentDescription = if (showLabel) null else contentDescription
             )
         },
-        label = text.content
+        label = {
+            if (showLabel) {
+                text.content()
+            }
+        },
     )
 }
 

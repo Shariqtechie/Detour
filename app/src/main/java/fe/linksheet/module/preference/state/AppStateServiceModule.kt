@@ -43,6 +43,7 @@ internal class AppStateService(
         AppStatePreferences.newDefaults.`2025-12-15` to NewDefaults20251215(preferenceRepository),
         AppStatePreferences.newDefaults.`2026-04-27` to NewDefaults20260427,
         AppStatePreferences.newDefaults.`2026-10-29` to NewDefaults20261029(preferenceRepository),
+        AppStatePreferences.newDefaults.`2026-12-14` to NewDefaults20261214,
     )
 
     override suspend fun onAppInitialized(owner: LifecycleOwner) {

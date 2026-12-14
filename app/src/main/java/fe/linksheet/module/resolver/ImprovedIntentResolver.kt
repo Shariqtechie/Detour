@@ -51,7 +51,9 @@ import fe.linksheet.util.intent.parser.UriParseException
 import fe.std.result.getOrNull
 import fe.std.result.isFailure
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import me.saket.unfurl.UnfurlResult
 import me.saket.unfurl.Unfurler
@@ -90,6 +92,11 @@ class ImprovedIntentResolver(
     private val _interactions =
         MutableStateFlow<ResolverInteraction>(value = ResolverInteraction.Idle)
     override val interactions = _interactions.asStateFlow()
+
+    private val metadataScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val _metadataUpdates =
+        MutableSharedFlow<IntentResolveResult.Default>(extraBufferCapacity = 1)
+    override val metadataUpdates = _metadataUpdates.asSharedFlow()
 
     private fun emitEvent(event: ResolveEvent) {
         _events.tryEmit(event)
@@ -155,6 +162,7 @@ class ImprovedIntentResolver(
 
         emitEvent(ResolveEvent.QueryingBrowsers)
         val browsers = packageIntentHandler.findHttpBrowsable(null)
+            .filter { it.activityInfo.exported }
 
         val resolveEmbeds = settings.resolveEmbeds()
         val useClearUrls = settings.useClearUrls() && !intent.getBooleanExtra(IntentKeySkipClearUrls, false)
@@ -295,6 +303,7 @@ class ImprovedIntentResolver(
             uri = uri
         )
         var resolveList = packageIntentHandler.findHandlers(uri, referringPackage?.packageName)
+            .filter { it.activityInfo.exported }
         resolveList = maybeFilterReferrer(
             resolveList = resolveList,
             referringPackage = referringPackage,
@@ -336,30 +345,18 @@ class ImprovedIntentResolver(
             isRegularPreferredApp = isRegularPreferredApp,
             hasManualFlag = intent.getBooleanExtra(IntentKeyDownloader, false),
         )
-        var downloadable: DownloadCheckResult? = null
-        if (shouldRunDownloader) {
-            downloadable = cancelable(ResolveEvent.CheckingDownloader) {
-                checkDownloadable(
-                    downloader = downloader,
-                    uri = uri,
-                    checkUrlMimeType = downloaderSettings.downloaderCheckUrlMimeType(),
-                    requestTimeout = settings.requestTimeout()
-                )
-            } ?: DownloadCheckResult.NonDownloadable
-        }
 
-        var unfurl: UnfurlResult? = null
         val shouldRunPreviewUrl = shouldRunPreviewUrl(
             enabled = previewSettings.previewUrl(),
             previewUrlSkipBrowser = previewSettings.previewUrlSkipBrowser(),
             isReferrerBrowser = isReferrerBrowser,
             isRegularPreferredApp = isRegularPreferredApp
         )
-        if (shouldRunPreviewUrl) {
-            unfurl = cancelable(ResolveEvent.GeneratingPreview) { tryUnfurl(uri = uri) }
-        }
 
-        return@scope IntentResolveResult.Default(
+        fun result(
+            downloadable: DownloadCheckResult?,
+            unfurl: UnfurlResult?,
+        ) = IntentResolveResult.Default(
             intent = newIntent,
             uri = uri,
             referrer = options.referrer,
@@ -374,6 +371,44 @@ class ImprovedIntentResolver(
             downloadable = downloadable,
             customTab = customTab
         )
+
+        val baseResult = result(downloadable = null, unfurl = null)
+
+        // Download checks and previews need network roundtrips; the app choices
+        // are usable before they finish, so they are merged in afterwards.
+        if (shouldRunDownloader || shouldRunPreviewUrl) {
+            metadataScope.launch {
+                val download = async {
+                    if (shouldRunDownloader) {
+                        runCatching {
+                            checkDownloadable(
+                                downloader = downloader,
+                                uri = uri,
+                                checkUrlMimeType = downloaderSettings.downloaderCheckUrlMimeType(),
+                                requestTimeout = settings.requestTimeout()
+                            )
+                        }.getOrElse {
+                            logger.error("Download check failed", it)
+                            DownloadCheckResult.NonDownloadable
+                        }
+                    } else null
+                }
+                val preview = async {
+                    if (shouldRunPreviewUrl) {
+                        runCatching { tryUnfurl(uri = uri) }.getOrElse {
+                            logger.error("Preview fetch failed", it)
+                            null
+                        }
+                    } else null
+                }
+
+                _metadataUpdates.emit(
+                    result(downloadable = download.await(), unfurl = preview.await())
+                )
+            }
+        }
+
+        return@scope baseResult
     }
 
     private fun maybeFilterReferrer(

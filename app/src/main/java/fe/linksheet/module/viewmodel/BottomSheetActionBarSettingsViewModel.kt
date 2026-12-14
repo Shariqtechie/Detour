@@ -18,4 +18,13 @@ class BottomSheetActionBarSettingsViewModel(
     val urlPreview = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.openGraphPreview.enable)
     val hideAfterCopying = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.hideAfterCopying)
     val doubleTapUrl = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.doubleTapUrl)
+
+    val showCopyLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showCopyLabel)
+    val showShareLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showShareLabel)
+    val showDownloadLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showDownloadLabel)
+    val showUndoLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showUndoLabel)
+    val showIgnoreLibRedirectLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showIgnoreLibRedirectLabel)
+    val showManualRedirectLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showManualRedirectLabel)
+    val showOpenExternallyLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showOpenExternallyLabel)
+    val showProfileLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showProfileLabel)
 }

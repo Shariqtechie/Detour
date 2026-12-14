@@ -74,6 +74,8 @@ import kotlinx.coroutines.launch
  *   `Modifier.imePadding` should be applied to the [modifier] parameter.
  * @param properties [ModalBottomSheetProperties] for further customization of this modal bottom
  *   sheet's window behavior.
+ * @param dismissOnBackPressImmediately whether a back press dismisses the sheet in one step
+ *   instead of first collapsing an expanded sheet to its partially expanded state.
  * @param content The content to be displayed inside the bottom sheet.
  */
 @Composable
@@ -92,6 +94,7 @@ public fun ModalBottomSheet(
     dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
     contentWindowInsets: @Composable () -> WindowInsets = { BottomSheetDefaults.modalWindowInsets },
     properties: ModalBottomSheetProperties = ModalBottomSheetProperties(),
+    dismissOnBackPressImmediately: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -108,7 +111,10 @@ public fun ModalBottomSheet(
     }
 
     val settleToDismiss: () -> Unit = {
-        if (sheetState.currentValue == Expanded && sheetState.hasPartiallyExpandedState) {
+        if (!dismissOnBackPressImmediately &&
+            sheetState.currentValue == Expanded &&
+            sheetState.hasPartiallyExpandedState
+        ) {
             // Smoothly animate away predictive back transformations since we are not fully
             // dismissing. We don't need to do this in the else below because we want to
             // preserve the predictive back transformations (scale) during the hide animation.

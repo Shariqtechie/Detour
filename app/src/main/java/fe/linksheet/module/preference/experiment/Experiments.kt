@@ -25,7 +25,7 @@ object Experiments : PreferenceDefinition(
     "experiment_disable_log_persistence",
     "experiment_bottom_sheet_expand_fix"
 ) {
-    val interceptAccidentalTaps = boolean(key = "experiment_intercept_accidental_taps", default = true)
+    val interceptAccidentalTaps = boolean(key = "experiment_intercept_accidental_taps", default = false)
     val libRedirectJsEngine = boolean(key = "experiment_enable_libredirect_js_engine")
     val enableAnalytics = boolean(key = "experiment_enable_analytics", default = false)
     val noBottomSheetStateSave = boolean(key = "experiment_no_bottom_sheet_state_save")
