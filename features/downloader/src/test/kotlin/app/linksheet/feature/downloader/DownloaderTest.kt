@@ -9,6 +9,7 @@ import fe.std.uri.toStdUrlOrThrow
 import io.ktor.client.*
 import io.ktor.client.engine.mock.*
 import io.ktor.http.*
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -108,5 +109,62 @@ internal class DownloaderTest : BaseUnitTest {
     @Test
     fun `test findExtension`()  {
 
+    }
+
+    @Test
+    fun `test download check result is cached`() = runBlocking {
+        var requestCount = 0
+        val cachedDownloader = Downloader(HttpClient(MockEngine {
+            requestCount++
+            respond(
+                content = "",
+                headers = headersOf(HttpHeaders.ContentType, "application/pdf"),
+            )
+        }))
+        val url = "https://example.com/download?id=42".toStdUrlOrThrow()
+
+        val first = cachedDownloader.checkIsDownloadable(url)
+        val second = cachedDownloader.checkIsDownloadable(url)
+
+        assertIs<DownloadCheckResult.Downloadable>(first)
+        assertIs<DownloadCheckResult.Downloadable>(second)
+        assertEquals(1, requestCount)
+    }
+
+    @Test
+    fun `test non downloadable result is cached`() = runBlocking {
+        var requestCount = 0
+        val cachedDownloader = Downloader(HttpClient(MockEngine {
+            requestCount++
+            respond(
+                content = "<html></html>",
+                headers = headersOf(HttpHeaders.ContentType, "text/html"),
+            )
+        }))
+        val url = "https://example.com/page?id=43".toStdUrlOrThrow()
+
+        val first = cachedDownloader.checkIsDownloadable(url)
+        val second = cachedDownloader.checkIsDownloadable(url)
+
+        assertEquals(DownloadCheckResult.NonDownloadable, first)
+        assertEquals(DownloadCheckResult.NonDownloadable, second)
+        assertEquals(1, requestCount)
+    }
+
+    @Test
+    fun `test failed download check is not cached`() = runBlocking {
+        var requestCount = 0
+        val failingDownloader = Downloader(HttpClient(MockEngine {
+            requestCount++
+            respond(content = "", status = HttpStatusCode.InternalServerError)
+        }))
+        val url = "https://example.com/download?id=44".toStdUrlOrThrow()
+
+        val first = failingDownloader.checkIsDownloadable(url)
+        val second = failingDownloader.checkIsDownloadable(url)
+
+        assertEquals(DownloadCheckResult.NonDownloadable, first)
+        assertEquals(DownloadCheckResult.NonDownloadable, second)
+        assertEquals(2, requestCount)
     }
 }

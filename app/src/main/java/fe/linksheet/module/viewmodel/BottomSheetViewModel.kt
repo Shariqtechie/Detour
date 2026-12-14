@@ -52,11 +52,12 @@ import fe.linksheet.module.resolver.workaround.GithubWorkaround
 import fe.linksheet.module.viewmodel.base.BaseViewModel
 import fe.linksheet.util.intent.StandardIntents
 import fe.std.result.isSuccess
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
@@ -140,12 +141,20 @@ class BottomSheetViewModel(
         // Downloadability and previews resolve after the sheet has already shown
         // the app choices; merge them into the current sheet state.
         viewModelScope.launch {
-            intentResolver.metadataUpdates.collectLatest { update ->
-                withContext(Dispatchers.IO) {
-                    val current = _resolveResultFlow.value
-                    if (current is BottomSheetState.Default && current.result.uri == update.uri) {
-                        _resolveResultFlow.emit(buildBottomSheetState(update))
+            intentResolver.metadataUpdates.collect { update ->
+                try {
+                    withContext(Dispatchers.IO) {
+                        val current = _resolveResultFlow.value
+                        if (current is BottomSheetState.Default && current.result.uri == update.uri) {
+                            _resolveResultFlow.emit(buildBottomSheetState(update))
+                        }
                     }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    // A failed merge must not kill the collector, otherwise no
+                    // download button or preview ever shows up again.
+                    logger.error("Failed to merge metadata update", e)
                 }
             }
         }
