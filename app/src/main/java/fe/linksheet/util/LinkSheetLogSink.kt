@@ -19,6 +19,14 @@ class LinkSheetLogSink(
         fun setEnabled(enabled: Boolean) {
             linkSheetSinks.forEach { it.enabled = enabled }
         }
+
+        /**
+         * True when logging was switched off, e.g. because incognito mode is on
+         * and the user asked for no logs. Before the first sink exists nothing
+         * is known yet, so logging is assumed to be allowed.
+         */
+        val isLoggingDisabled: Boolean
+            get() = linkSheetSinks.isNotEmpty() && linkSheetSinks.none { it.enabled }
     }
 
 
