@@ -57,6 +57,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import me.saket.unfurl.UnfurlResult
 import me.saket.unfurl.Unfurler
+import java.util.concurrent.atomic.AtomicReference
 
 @Stable
 class ImprovedIntentResolver(
@@ -369,6 +370,9 @@ class ImprovedIntentResolver(
             resolveModuleStatus = resolveStatus,
             libRedirectResult = libRedirectResult,
             downloadable = downloadable,
+            // The download button only shows up once the check is done; until
+            // then the sheet says that the check is still running.
+            isDownloadCheckRunning = shouldRunDownloader && downloadable == null,
             customTab = customTab
         )
 
@@ -402,9 +406,20 @@ class ImprovedIntentResolver(
                     } else null
                 }
 
-                _metadataUpdates.emit(
-                    result(downloadable = download.await(), unfurl = preview.await())
-                )
+                // Publish each result as soon as it is ready: a slow preview
+                // must not hold back the download button.
+                val downloadable = AtomicReference<DownloadCheckResult?>(null)
+                val unfurl = AtomicReference<UnfurlResult?>(null)
+
+                launch {
+                    downloadable.set(download.await())
+                    _metadataUpdates.emit(result(downloadable.get(), unfurl.get()))
+                }
+
+                launch {
+                    unfurl.set(preview.await())
+                    _metadataUpdates.emit(result(downloadable.get(), unfurl.get()))
+                }
             }
         }
 

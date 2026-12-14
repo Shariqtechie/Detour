@@ -3,6 +3,7 @@ package fe.linksheet.module.resolver.urlresolver
 import app.linksheet.api.CachedRequest
 import fe.httpkt.Request
 import fe.composekit.mozilla.components.support.base.log.logger.Logger
+import fe.linksheet.util.TtlLruCache
 import java.io.IOException
 import java.net.HttpURLConnection
 
@@ -23,49 +24,9 @@ data class CacheStatus(
 )
 
 /**
- * Small LRU cache whose entries expire so a reused connection is never stale
- * for longer than [ttlMillis]. Both bounds keep memory flat across many links.
+ * Reuses connections for repeated requests to the same URL, so a link which is
+ * opened again does not hit the network a second time.
  */
-internal class TtlLruCache<K : Any, V : Any>(
-    private val maxSize: Int = 16,
-    private val ttlMillis: Long = 2 * 60 * 1000L,
-    private val now: () -> Long = System::currentTimeMillis,
-) {
-    private data class Entry<V>(val value: V, val storedAt: Long)
-
-    private val entries = object : LinkedHashMap<K, Entry<V>>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, Entry<V>>): Boolean {
-            return size > maxSize
-        }
-    }
-
-    @Synchronized
-    fun get(key: K): V? {
-        val entry = entries[key] ?: return null
-        if (now() - entry.storedAt > ttlMillis) {
-            entries.remove(key)
-            return null
-        }
-
-        return entry.value
-    }
-
-    @Synchronized
-    fun put(key: K, value: V) {
-        entries[key] = Entry(value, now())
-    }
-
-    @Synchronized
-    fun remove(key: K) {
-        entries.remove(key)
-    }
-
-    @Synchronized
-    fun clear() {
-        entries.clear()
-    }
-}
-
 class RealCachedRequest(private val request: Request) : CachedRequest {
     private val logger = Logger("RealCachedRequest")
     private val headCache = TtlLruCache<String, HttpURLConnection>()

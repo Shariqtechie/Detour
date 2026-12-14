@@ -18,6 +18,7 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.DoubleArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedAssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
@@ -84,6 +87,7 @@ fun UrlBarWrapper(
         },
         unfurlResult = result.unfurlResult,
         downloadable = result.downloadable,
+        isDownloadCheckRunning = result.isDownloadCheckRunning,
         libRedirected = if (enableIgnoreLibRedirectButton) result.libRedirectResult as? LibRedirectResult.Redirected else null,
         canOpenExternally = enableOpenExternallyButton && result.customTab,
         copyUri = { uri ->
@@ -156,6 +160,7 @@ fun UrlBar(
     unfurlResult: UnfurlResult?,
     profiles: List<CrossProfile>?,
     downloadable: DownloadCheckResult?,
+    isDownloadCheckRunning: Boolean = false,
     libRedirected: LibRedirectResult.Redirected?,
     canOpenExternally: Boolean,
     copyUri: (String) -> Unit,
@@ -231,6 +236,19 @@ fun UrlBar(
                         showLabel = labels.download,
                         contentDescription = stringResource(R.string.download),
                         onClick = { downloadUri!!(uri, downloadable as DownloadCheckResult.Downloadable) }
+                    )
+                }
+            } else if (isDownloadCheckRunning) {
+                // The check is still running, so the download button shows a
+                // spinner instead of appearing out of nowhere.
+                item {
+                    UrlActionButton(
+                        text = textContent(R.string.download),
+                        icon = Icons.Filled.Download.iconPainter,
+                        showLabel = labels.download,
+                        contentDescription = stringResource(R.string.resolve_event__download_check),
+                        onClick = {},
+                        loading = true,
                     )
                 }
             } else if (manualDownload != null) {
@@ -318,21 +336,33 @@ private fun UrlActionButton(
     onClick: () -> Unit,
     showLabel: Boolean = true,
     contentDescription: String? = null,
+    loading: Boolean = false,
 ) {
     val painter = icon.rememberPainter()
 
     val iconContent: (@Composable () -> Unit) = {
-        Icon(
-            modifier = Modifier.size(18.dp),
-            painter = painter,
-            tint = MaterialTheme.colorScheme.onSurface,
-            contentDescription = if (showLabel) null else contentDescription
-        )
+        if (loading) {
+            CircularProgressIndicator(
+                modifier = Modifier
+                    .size(18.dp)
+                    .semantics { this.contentDescription = contentDescription.orEmpty() },
+                strokeWidth = 2.dp,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        } else {
+            Icon(
+                modifier = Modifier.size(18.dp),
+                painter = painter,
+                tint = MaterialTheme.colorScheme.onSurface,
+                contentDescription = if (showLabel) null else contentDescription
+            )
+        }
     }
 
     if (showLabel) {
         ElevatedAssistChip(
             onClick = onClick,
+            enabled = !loading,
             elevation = AssistChipDefaults.assistChipElevation(),
             shape = CircleShape,
             leadingIcon = iconContent,
@@ -343,6 +373,7 @@ private fun UrlActionButton(
         // an empty gap where the label would have been.
         ElevatedAssistChip(
             onClick = onClick,
+            enabled = !loading,
             elevation = AssistChipDefaults.assistChipElevation(),
             shape = CircleShape,
             label = iconContent,
