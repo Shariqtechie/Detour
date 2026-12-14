@@ -88,6 +88,8 @@ import kotlin.math.min
  * @param gesturesEnabled Whether gestures are enabled.
  * @param backHandlerEnabled Whether dismissing via back press and predictive back behavior is
  *   enabled
+ * @param dismissOnBackPressImmediately Whether a back press dismisses the sheet in one step
+ *   instead of first collapsing an expanded sheet to its partially expanded state.
  * @param dragHandle Optional visual marker to indicate the sheet is draggable.
  * @param contentWindowInsets Window insets to be applied to the content.
  * @param shape The shape of the bottom sheet.
@@ -106,6 +108,7 @@ public fun BottomSheet(
     maxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
     gesturesEnabled: Boolean = true,
     backHandlerEnabled: Boolean = true,
+    dismissOnBackPressImmediately: Boolean = false,
     dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
     contentWindowInsets: @Composable () -> WindowInsets = {
         BottomSheetDefaults.standardWindowInsets
@@ -129,7 +132,9 @@ public fun BottomSheet(
     val predictiveBackProgress = remember { Animatable(initialValue = 0f) }
     val scope = rememberCoroutineScope()
     val settleToDismiss: () -> Unit = {
-        if (state.currentValue == Expanded && state.hasPartiallyExpandedState) {
+        if (!dismissOnBackPressImmediately &&
+            state.currentValue == Expanded && state.hasPartiallyExpandedState
+        ) {
             scope.launch { state.partialExpand() }
             scope.launch { predictiveBackProgress.animateTo(0f) }
         } else {

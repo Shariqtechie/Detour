@@ -321,24 +321,33 @@ private fun UrlActionButton(
 ) {
     val painter = icon.rememberPainter()
 
-    ElevatedAssistChip(
-        onClick = onClick,
-        elevation = AssistChipDefaults.assistChipElevation(),
-        shape = CircleShape,
-        leadingIcon = {
-            Icon(
-                modifier = Modifier.size(18.dp),
-                painter = painter,
-                tint = MaterialTheme.colorScheme.onSurface,
-                contentDescription = if (showLabel) null else contentDescription
-            )
-        },
-        label = {
-            if (showLabel) {
-                text.content()
-            }
-        },
-    )
+    val iconContent: (@Composable () -> Unit) = {
+        Icon(
+            modifier = Modifier.size(18.dp),
+            painter = painter,
+            tint = MaterialTheme.colorScheme.onSurface,
+            contentDescription = if (showLabel) null else contentDescription
+        )
+    }
+
+    if (showLabel) {
+        ElevatedAssistChip(
+            onClick = onClick,
+            elevation = AssistChipDefaults.assistChipElevation(),
+            shape = CircleShape,
+            leadingIcon = iconContent,
+            label = { text.content() },
+        )
+    } else {
+        // Without a label the icon takes the label slot, otherwise the chip keeps
+        // an empty gap where the label would have been.
+        ElevatedAssistChip(
+            onClick = onClick,
+            elevation = AssistChipDefaults.assistChipElevation(),
+            shape = CircleShape,
+            label = iconContent,
+        )
+    }
 }
 
 @Preview(name = "UrlPreview", showBackground = true)

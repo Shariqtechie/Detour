@@ -153,6 +153,7 @@ public fun ModalBottomSheet(
                 maxWidth = sheetMaxWidth,
                 gesturesEnabled = sheetGesturesEnabled,
                 backHandlerEnabled = properties.shouldDismissOnBackPress,
+                dismissOnBackPressImmediately = dismissOnBackPressImmediately,
                 shape = shape,
                 containerColor = containerColor,
                 contentColor = contentColor,
