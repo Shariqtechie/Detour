@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New: every action bar button can hide its label under Settings > Bottom sheet > Action bar > Button labels, leaving just the icon. Labels stay on by default and screen readers still announce each button.
 - Fixed: links opened from an in-app browser tab keep the calling app's extras when Detour hands them to a browser, so sign-in links like Samsung Account's are no longer stripped of their parameters.
 - Faster: the sheet now shows the app list immediately and fills in the link preview and download button in the background, instead of making you wait for those network checks.
+- Internal: the log is now written to disk while the app runs, so it survives a crash or a restart of the phone. Turn off "Disable log persistence" in Settings > Privacy to keep it.
 - Internal: cached resolve responses are now size-bounded and expire after two minutes.
 - Fixed: apps showing twice in the sheet for downloadable links.
 - Fixed: Detour could appear twice in the Android chooser for the same link. The two overlapping link handlers are now one.
