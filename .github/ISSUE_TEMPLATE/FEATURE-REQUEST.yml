@@ -1,5 +1,5 @@
 name: Feature request
-description: Request a new feature
+description: Suggest something Detour should do
 labels: [ "feature request" ]
 assignees:
   - Shariqtechie
@@ -8,6 +8,7 @@ body:
     id: description
     attributes:
       label: Feature description
-      description: Describe the feature you would like to see in LinkSheet in as much detail as possible. Also include why this feature is needed, who it benefits and (if applicable) what possible alternatives would be
+      description: What should Detour do, and what problem does it solve for you? Mention alternatives you have tried, if any.
+      placeholder: When I tap a link, I want to ...
     validations:
       required: true

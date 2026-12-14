@@ -1,5 +1,5 @@
 name: Bug Report
-description: Create a bug report
+description: Something in Detour isn't working
 labels: [ "bug" ]
 assignees:
   - Shariqtechie
@@ -8,28 +8,28 @@ body:
     id: description
     attributes:
       label: Bug description
-      description: Describe the bug you encountered (and the steps to reproduce it) and what you expected to happen instead.
-      placeholder: What happened?
+      description: What happened, and what did you expect to happen instead? Include the steps to reproduce it.
+      placeholder: Tapped a link, the sheet ... instead of ...
     validations:
       required: true
-  - type: textarea
+  - type: input
     id: version
     attributes:
-      label: Version
-      description: Which LinkSheet version are you using (Settings -> About -> Version)?
-      placeholder: 0.0.31
+      label: Detour version
+      description: Settings -> About -> Version. Latest APK is on [Releases](https://github.com/Shariqtechie/Detour/releases).
+      placeholder: 0.3.0 (arm64-v8a)
     validations:
       required: true
   - type: input
     id: previous-version
     attributes:
       label: Previous version
-      description: Do you know of a previous LinkSheet version where this bug did not occur? If so, enter the version number, or else leave blank
+      description: Did an earlier Detour version work? Enter it if you know it, otherwise leave blank.
   - type: input
     id: device
     attributes:
       label: Device
-      description: What device are you using?
+      description: Phone or tablet model
       placeholder: Google Pixel 7
     validations:
       required: true
@@ -37,22 +37,23 @@ body:
     id: android-version
     attributes:
       label: Android version
-      description: Which Android version is your device running?
-      placeholder: Android 13 (Stock)
+      description: Which Android version is the device running?
+      placeholder: Android 15 (Stock)
     validations:
       required: true
   - type: textarea
     id: log
     attributes:
       label: Application log or crash log
-      description: If you are using version 0.0.32 or higher, the application log can be copied in Settings -> Debug -> Logs (if the issue occurred on a previous app run, please choose the relevant log from the list, or else choose "Current session"). If the application crashed, copy the crashlog.
+      description: Settings -> Debug -> Logs. Pick the log from when it happened, or "Current session". Paste the crash log if Detour crashed.
   - type: dropdown
-    id: reproducible-nightly
+    id: reproducible-latest
     attributes:
-      label: Reproducible on latest nightly build
-      description: Is this issue reproducible on the [latest nightly build](https://nightly.link/LinkSheet/LinkSheet/workflows/build-nightly/master/linksheet-nightly.zip)?
+      label: Reproducible on the latest release
+      description: Does this still happen with the newest build from [Releases](https://github.com/Shariqtechie/Detour/releases/latest)?
       options:
         - "Yes"
         - "No"
+        - "Haven't tried"
     validations:
       required: true
