@@ -5,6 +5,7 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import org.junit.Test
 
@@ -96,5 +97,14 @@ class DomainRuleTest {
         assertThat(parseDomainRules("|com.a")).isEmpty()
         assertThat(parseDomainRules("example.com|com.a\n\n*.b.com|com.b"))
             .isEqualTo(listOf(DomainRule("example.com", "com.a"), DomainRule("*.b.com", "com.b")))
+    }
+
+    @Test
+    fun `a plain domain rule uses the default kind and has no scope or target`() {
+        val rule = DomainRule("example.com", "com.a")
+
+        assertThat(rule.kind).isEqualTo(RuleKind.Domain)
+        assertThat(rule.sourcePackage).isNull()
+        assertThat(rule.targetId).isNull()
     }
 }
