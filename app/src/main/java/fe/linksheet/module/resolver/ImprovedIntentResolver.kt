@@ -379,32 +379,6 @@ class ImprovedIntentResolver(
             isRegularPreferredApp = isRegularPreferredApp
         )
 
-        fun result(
-            downloadable: DownloadCheckResult?,
-            unfurl: UnfurlResult?,
-            // The bypass of the sheet launches the fallback browser instead of the app of a rule,
-            // so the result can carry another preferred app.
-            regularPreferredApp: Boolean = isRegularPreferredApp,
-            preferredItem: ActivityAppInfo? = filtered,
-        ) = IntentResolveResult.Default(
-            intent = newIntent,
-            uri = uri,
-            referrer = options.referrer,
-            unfurlResult = unfurl,
-            referringPackageName = referringPackage?.packageName,
-            resolved = sorted,
-            filteredItem = preferredItem,
-            isRegularPreferredApp = regularPreferredApp,
-            hasSingleMatchingOption = appList.isSingleOption || appList.noBrowsersOnlySingleApp,
-            resolveModuleStatus = resolveStatus,
-            libRedirectResult = libRedirectResult,
-            downloadable = downloadable,
-            // The download button only shows up once the check is done; until
-            // then the sheet says that the check is still running.
-            isDownloadCheckRunning = shouldRunDownloader && downloadable == null,
-            customTab = customTab
-        )
-
         // A link which was checked a moment ago is answered from the cache, so
         // the sheet shows the download button right away instead of waiting.
         val cachedDownloadable = if (shouldRunDownloader) {
@@ -438,12 +412,40 @@ class ImprovedIntentResolver(
                 ?.let { appInfoCreator.toActivityAppInfo(it, null) }
         } else null
 
-        val baseResult = result(
-            downloadable = cachedDownloadable,
-            unfurl = null,
-            regularPreferredApp = bypassTarget != null || isRegularPreferredApp,
-            preferredItem = bypassTarget ?: filtered,
+        // The bypass replaces the app the sheet would open, so every result of this resolve - the
+        // first one and the metadata updates which follow - carries the same app. A result built
+        // from the values of before the bypass would show the ordinary app list again and would
+        // cancel the auto launch of the fallback browser.
+        val bypassRegularPreferredApp = bypassTarget != null || isRegularPreferredApp
+        val bypassPreferredItem = bypassTarget ?: filtered
+
+        fun result(
+            downloadable: DownloadCheckResult?,
+            unfurl: UnfurlResult?,
+            // The bypass of the sheet launches the fallback browser instead of the app of a rule,
+            // so the result can carry another preferred app.
+            regularPreferredApp: Boolean = bypassRegularPreferredApp,
+            preferredItem: ActivityAppInfo? = bypassPreferredItem,
+        ) = IntentResolveResult.Default(
+            intent = newIntent,
+            uri = uri,
+            referrer = options.referrer,
+            unfurlResult = unfurl,
+            referringPackageName = referringPackage?.packageName,
+            resolved = sorted,
+            filteredItem = preferredItem,
+            isRegularPreferredApp = regularPreferredApp,
+            hasSingleMatchingOption = appList.isSingleOption || appList.noBrowsersOnlySingleApp,
+            resolveModuleStatus = resolveStatus,
+            libRedirectResult = libRedirectResult,
+            downloadable = downloadable,
+            // The download button only shows up once the check is done; until
+            // then the sheet says that the check is still running.
+            isDownloadCheckRunning = shouldRunDownloader && downloadable == null,
+            customTab = customTab
         )
+
+        val baseResult = result(downloadable = cachedDownloadable, unfurl = null)
 
         // Download checks and previews need network roundtrips; the app choices
         // are usable before they finish, so they are merged in afterwards.
@@ -481,13 +483,25 @@ class ImprovedIntentResolver(
                 download?.let { deferred ->
                     launch {
                         downloadable.set(deferred.await())
-                        _metadataUpdates.emit(result(downloadable.get(), unfurl.get()))
+                        _metadataUpdates.emit(
+                            baseResult.withMetadata(
+                                downloadable = downloadable.get(),
+                                unfurlResult = unfurl.get(),
+                                isDownloadCheckRunning = shouldRunDownloader && downloadable.get() == null,
+                            )
+                        )
                     }
                 }
 
                 launch {
                     unfurl.set(preview.await())
-                    _metadataUpdates.emit(result(downloadable.get(), unfurl.get()))
+                    _metadataUpdates.emit(
+                        baseResult.withMetadata(
+                            downloadable = downloadable.get(),
+                            unfurlResult = unfurl.get(),
+                            isDownloadCheckRunning = shouldRunDownloader && downloadable.get() == null,
+                        )
+                    )
                 }
             }
         }
