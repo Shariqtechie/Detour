@@ -2,6 +2,7 @@ package app.linksheet.feature.downloader.core
 
 import app.linksheet.feature.downloader.core.DownloadCheckResult.Downloadable
 import fe.linksheet.extension.ktor.contentDisposition
+import fe.linksheet.util.TtlLruCache
 import fe.linksheet.util.mime.MimeType
 import fe.linksheet.web.ContentDispositionHelper
 import fe.mimetype.KnownMimeTypes
@@ -31,6 +32,17 @@ fun DownloadCheckResult.isDownloadable() = this is Downloadable
 class Downloader(
     private val client: HttpClient
 ) {
+    /**
+     * Download checks cost a network roundtrip, so the answer is remembered for
+     * a while: opening the same link again does not ask the server a second
+     * time. Only definitive answers are cached, a check which could not be
+     * completed is tried again the next time.
+     */
+    private val checkCache = TtlLruCache<String, DownloadCheckResult>(
+        maxSize = 32,
+        ttlMillis = CACHE_TTL_MS,
+    )
+
     fun checkIsNonHtmlFileEnding(url: StdUrl): DownloadCheckResult {
         val lastSegment = url.pathSegments.lastOrNull() ?: return DownloadCheckResult.MimeTypeDetectionFailed
         val (fileNameOnly, extension) = getFileNameAndExtension(lastSegment)
@@ -53,19 +65,41 @@ class Downloader(
     }
 
     /**
+     * The answer of the last check for [url], if it was made recently. Lets
+     * the caller show the result right away instead of checking again.
+     */
+    fun cachedDownloadCheck(url: StdUrl): DownloadCheckResult? = checkCache.get(url.toString())
+
+    /**
      * Detects whether [url] serves a file. An instant URL path check runs first, then a HEAD request
      * (falling back to a one byte ranged GET when HEAD is rejected) inside an overall budget of about
-     * two seconds. Never downloads the body.
+     * two seconds. Never downloads the body. The answer is cached, so the same link is not checked
+     * against the server again.
      */
     suspend fun checkIsDownloadable(url: StdUrl): DownloadCheckResult {
+        val key = url.toString()
+        checkCache.get(key)?.let { return it }
+
+        val result = checkIsDownloadableUncached(url)
+        if (result != null) checkCache.put(key, result)
+
+        return result ?: DownloadCheckResult.NonDownloadable
+    }
+
+    /**
+     * Returns null when the server could not be asked, either because the request failed, timed out
+     * or answered with an error status. Such an answer is not cached, so the next check can try
+     * again instead of remembering a wrong result.
+     */
+    private suspend fun checkIsDownloadableUncached(url: StdUrl): DownloadCheckResult? {
         if (isDownloadUrlPath(url)) {
             val fileName = url.pathSegments.lastOrNull() ?: "download"
             return Downloadable(fileName, downloadMimeTypeForFileName(fileName))
         }
 
         return withTimeoutOrNull(NETWORK_BUDGET_MS) {
-            val response = headOrRangeGet(url) ?: return@withTimeoutOrNull DownloadCheckResult.NonDownloadable
-            if (!response.status.isSuccess()) return@withTimeoutOrNull DownloadCheckResult.NonDownloadable
+            val response = headOrRangeGet(url) ?: return@withTimeoutOrNull null
+            if (!response.status.isSuccess()) return@withTimeoutOrNull null
 
             val header = response.contentDisposition()
             val fileName = header?.let { ContentDispositionHelper.getFileName(it) }
@@ -78,7 +112,7 @@ class Downloader(
             }
 
             Downloadable(fileNameFromHeaders(fileName, contentType, url), contentType)
-        } ?: DownloadCheckResult.NonDownloadable
+        }
     }
 
     /**
@@ -142,5 +176,6 @@ class Downloader(
 
     private companion object {
         private const val NETWORK_BUDGET_MS = 2_000L
+        private const val CACHE_TTL_MS = 5 * 60 * 1000L
     }
 }

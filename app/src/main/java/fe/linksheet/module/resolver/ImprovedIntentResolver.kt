@@ -57,6 +57,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import me.saket.unfurl.UnfurlResult
 import me.saket.unfurl.Unfurler
+import java.util.concurrent.atomic.AtomicReference
 
 @Stable
 class ImprovedIntentResolver(
@@ -369,17 +370,28 @@ class ImprovedIntentResolver(
             resolveModuleStatus = resolveStatus,
             libRedirectResult = libRedirectResult,
             downloadable = downloadable,
+            // The download button only shows up once the check is done; until
+            // then the sheet says that the check is still running.
+            isDownloadCheckRunning = shouldRunDownloader && downloadable == null,
             customTab = customTab
         )
 
-        val baseResult = result(downloadable = null, unfurl = null)
+        // A link which was checked a moment ago is answered from the cache, so
+        // the sheet shows the download button right away instead of waiting.
+        val cachedDownloadable = if (shouldRunDownloader) {
+            runCatching {
+                uri?.toStdUrl()?.let { downloader.cachedDownloadCheck(it) }
+            }.getOrNull()
+        } else null
+
+        val baseResult = result(downloadable = cachedDownloadable, unfurl = null)
 
         // Download checks and previews need network roundtrips; the app choices
         // are usable before they finish, so they are merged in afterwards.
         if (shouldRunDownloader || shouldRunPreviewUrl) {
             metadataScope.launch {
-                val download = async {
-                    if (shouldRunDownloader) {
+                val download = if (shouldRunDownloader && cachedDownloadable == null) {
+                    async {
                         runCatching {
                             checkDownloadable(
                                 downloader = downloader,
@@ -391,8 +403,8 @@ class ImprovedIntentResolver(
                             logger.error("Download check failed", it)
                             DownloadCheckResult.NonDownloadable
                         }
-                    } else null
-                }
+                    }
+                } else null
                 val preview = async {
                     if (shouldRunPreviewUrl) {
                         runCatching { tryUnfurl(uri = uri) }.getOrElse {
@@ -402,9 +414,22 @@ class ImprovedIntentResolver(
                     } else null
                 }
 
-                _metadataUpdates.emit(
-                    result(downloadable = download.await(), unfurl = preview.await())
-                )
+                // Publish each result as soon as it is ready: a slow preview
+                // must not hold back the download button.
+                val downloadable = AtomicReference<DownloadCheckResult?>(cachedDownloadable)
+                val unfurl = AtomicReference<UnfurlResult?>(null)
+
+                download?.let { deferred ->
+                    launch {
+                        downloadable.set(deferred.await())
+                        _metadataUpdates.emit(result(downloadable.get(), unfurl.get()))
+                    }
+                }
+
+                launch {
+                    unfurl.set(preview.await())
+                    _metadataUpdates.emit(result(downloadable.get(), unfurl.get()))
+                }
             }
         }
 

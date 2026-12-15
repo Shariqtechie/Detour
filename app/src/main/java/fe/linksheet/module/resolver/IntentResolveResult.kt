@@ -35,7 +35,10 @@ sealed interface IntentResolveResult {
         val resolveModuleStatus: ResolveModuleStatus,
         val libRedirectResult: LibRedirectResult? = null,
         val downloadable: DownloadCheckResult? = DownloadCheckResult.NonDownloadable,
-        val customTab: Boolean = false
+        val customTab: Boolean = false,
+        // True while the download check is still running, so the sheet can show
+        // that the download button is on its way instead of hiding it.
+        val isDownloadCheckRunning: Boolean = false
     ) : IntentResolveResult {
         val app = filteredItem ?: resolved.firstOrNull()
 
