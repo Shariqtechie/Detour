@@ -29,15 +29,15 @@ import java.util.concurrent.atomic.AtomicReference
 class DomainRulesSettingsViewModel(
     private val allAppsUseCase: AllAppsUseCase,
     private val launcherService: PackageLauncherService,
-    preferenceRepository: AppPreferenceRepository,
+    private val preferenceRepository: AppPreferenceRepository,
 ) : BaseViewModel(preferenceRepository) {
     private val domainRules = preferenceRepository.asViewModelState(AppPreferences.domainRules.rules)
     private val ruleTargets = preferenceRepository.asViewModelState(AppPreferences.domainRules.targets)
 
     // The preference's async initial reload can land after a user write, so the local list stays
-    // authoritative until the preference shows the value that was written. A value that comes from
-    // somewhere else (a backup restore, for example) is followed again, so the screen never stops
-    // watching the preference.
+    // authoritative until the write has landed in the preference. A value that comes from somewhere
+    // else (a backup restore, for example) is followed again, so the screen never stops watching
+    // the preference.
     private val lastWrite = AtomicReference<TargetWrite?>(null)
     private val _ruleTargets = MutableStateFlow(ruleTargets.value)
 
@@ -121,12 +121,11 @@ class DomainRulesSettingsViewModel(
                 _ruleTargets.value = when {
                     // Nothing was written yet: the preference is the only source.
                     write == null -> loaded
-                    // The write landed: the local list is what the preference holds.
-                    loaded == write.written -> write.written
-                    // A late reload of the value from before the write must not roll the write back.
-                    loaded in write.previous -> write.written
-                    // A change from somewhere else is followed, so the screen and the resolver do
-                    // not disagree about the targets.
+                    // A late reload of the value from before the write must not roll the write back
+                    // - but only until the write has landed. After that every change comes from
+                    // somewhere else and is followed, even when it carries the value from before the
+                    // write: a restore of an older backup is such a change.
+                    !write.landed && loaded in write.previous -> write.written
                     else -> loaded
                 }
             }
@@ -197,18 +196,25 @@ class DomainRulesSettingsViewModel(
     /**
      * Writes the target list to the preference and shows it right away.
      *
-     * The write is remembered, so the asynchronous reload of the preference cannot roll it back,
-     * while a change from somewhere else is still followed.
+     * The preference is written before the state flow is reloaded, so every value the state flow
+     * shows is a value the preference really holds. The write is remembered until it has landed,
+     * so the asynchronous reload of the preference cannot roll it back, while a change from
+     * somewhere else is still followed.
      */
     private fun writeTargets(updated: List<RuleTarget>) {
-        lastWrite.set(
-            TargetWrite(
-                written = updated,
-                previous = setOf(_ruleTargets.value, ruleTargets.value),
-            )
+        val write = TargetWrite(
+            written = updated,
+            previous = setOf(_ruleTargets.value, ruleTargets.value),
         )
+        lastWrite.set(write)
         _ruleTargets.value = updated
-        ruleTargets(updated)
+        viewModelScope.launch(Dispatchers.IO) {
+            preferenceRepository.put(AppPreferences.domainRules.targets, updated)
+            // The write has landed in the preference: every value from now on comes from somewhere
+            // else, so it is followed even when it carries a value from before the write.
+            write.landed = true
+            ruleTargets.reload()
+        }
     }
 
     /** Keeps the package hint of the rules which use the target in sync with the target. */
@@ -376,12 +382,16 @@ class DomainRulesSettingsViewModel(
  * A write of the target list: what was written and what the list looked like before.
  *
  * The values from before the write are the ones a late reload of the preference can show, and they
- * must not roll the write back.
+ * must not roll the write back - but only until the write has landed in the preference. After that
+ * a change that carries one of them comes from somewhere else and has to be followed.
  */
 private data class TargetWrite(
     val written: List<RuleTarget>,
     val previous: Set<List<RuleTarget>>,
-)
+) {
+    /** Whether the preference holds the written value. */
+    @Volatile var landed: Boolean = false
+}
 
 sealed interface DomainRuleDraft {
     data object Idle : DomainRuleDraft

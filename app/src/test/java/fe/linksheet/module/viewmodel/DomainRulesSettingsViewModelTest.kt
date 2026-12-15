@@ -271,6 +271,25 @@ class DomainRulesSettingsViewModelTest : BaseUnitTest {
     }
 
     @Test
+    fun `a restore to the value from before the write is followed`() {
+        val viewModel = viewModel()
+        val shown = shownTargets(viewModel)
+
+        viewModel.saveTarget("Work browser", "com.work", existingId = "target-1")
+        // The write has landed in the preference: from here on every value comes from somewhere else.
+        awaitUntil { repository.get(AppPreferences.domainRules.targets).any { it.id == "target-1" } }
+        awaitUntil { shown.any { it.id == "target-1" } }
+
+        // A backup taken before the target existed restores exactly the list from before the write.
+        // It is a change from somewhere else, so the screen has to follow it - the resolver reads
+        // the same preference and would route to a target the screen does not show otherwise.
+        repository.put(AppPreferences.domainRules.targets, emptyList())
+        repository.reload(AppPreferences.domainRules.targets.key)
+
+        awaitUntil { shown.isEmpty() }
+    }
+
+    @Test
     fun `a rule of a re-pointed target keeps the app of the target when the target is deleted`() {
         val viewModel = viewModel()
         val rules = shownRules(viewModel)
