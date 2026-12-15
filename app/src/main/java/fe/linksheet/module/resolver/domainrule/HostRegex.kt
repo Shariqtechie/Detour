@@ -24,6 +24,8 @@ import java.util.regex.Pattern
  *   the classic catastrophic backtracking shape
  * - a group quantified by `?` or `{0,1}` unless its body holds exactly one quantifier on a plain atom
  *   and neither an alternation nor a nested group
+ * - a sequence with more than one repeating quantifier (`a*a*`, `.*.*z`), because two of them can
+ *   match the same text in more than one way, which is the shape that backtracks catastrophically
  * - `\p{...}` outside the ASCII whitelist, patterns longer than [MaxPatternLength] characters and
  *   patterns that do not compile
  */
@@ -151,7 +153,10 @@ private class HostRegexParser(private val source: String) {
     fun isSafe(): Boolean {
         val branches = parseBranches() ?: return false
         if (failed || position != source.length) return false
-        return branches.all { branch -> branch.all { hasSafeGroupQuantifiers(it) } }
+        if (!branches.all { branch -> branch.all { hasSafeGroupQuantifiers(it) } }) return false
+        // A sequence may hold at most one repeating quantifier: two of them in the same sequence can
+        // match the same text in more than one way, which is the shape that backtracks catastrophically.
+        return branches.all { branch -> repeatCountOf(branch) <= 1 }
     }
 
     /** Parses the branches of an alternation, the whole pattern when it is not inside a group. */
@@ -450,6 +455,23 @@ private fun hasSafeGroupQuantifiers(node: RegexNode): Boolean = when (node) {
         if (quantifier != null && !hasSafeGroupQuantifier(node, quantifier)) return false
         node.body.all { hasSafeGroupQuantifiers(it) }
     }
+}
+
+/**
+ * Counts the repeating quantifiers of a sequence, including the ones inside its groups.
+ *
+ * Only the largest count of the alternation branches is used, because a pattern takes one branch.
+ */
+private fun repeatCountOf(nodes: List<RegexNode>): Int = nodes.sumOf { repeatCountOf(it) }
+
+/** Counts the repeating quantifiers of a single node. */
+private fun repeatCountOf(node: RegexNode): Int = when (node) {
+    is RegexAtom -> if (node.quantifier?.kind == QuantifierKind.REPEAT) 1 else 0
+    is RegexGroup -> {
+        val own = if (node.quantifier?.kind == QuantifierKind.REPEAT) 1 else 0
+        own + repeatCountOf(node.body)
+    }
+    is RegexAlternation -> node.branches.maxOf { repeatCountOf(it) }
 }
 
 /**

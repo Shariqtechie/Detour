@@ -19,6 +19,17 @@ import org.junit.jupiter.api.Test
  */
 class RegexSafetyTest {
 
+    /** The patterns of the safe subset: the corpus every change of the validator has to keep. */
+    private val acceptedPatterns = listOf(
+        "^(.+\\.)?youtu\\.be$",
+        "^(.+\\.)?example\\.com$",
+        "^.*\\.example\\.com$",
+        "^m\\.(twitter|x)\\.com$",
+        "^localhost$",
+        "(a+)?",
+        "(a{2,3})?",
+    )
+
     @Test
     fun `a group with a quantifier inside is rejected`() {
         assertThat(validateHostRegex("(a+)+$")).isFalse()
@@ -89,6 +100,25 @@ class RegexSafetyTest {
     }
 
     @Test
+    fun `a sequence of unbounded quantifiers is rejected`() {
+        // Two repeating quantifiers in the same sequence can match the same text in more than one
+        // way, so the matcher backtracks over every combination of them.
+        assertThat(validateHostRegex("a*a*a*a*a*b")).isFalse()
+        assertThat(validateHostRegex(".*.*.*.*.*z")).isFalse()
+        assertThat(validateHostRegex("[a-z]*[a-z]*[a-z]*z")).isFalse()
+        assertThat(validateHostRegex("a+?a+?a+?b")).isFalse()
+        assertThat(validateHostRegex("(a*)(a*)")).isFalse()
+        assertThat(validateHostRegex("^(a*)(b*)$")).isFalse()
+    }
+
+    @Test
+    fun `the accepted corpus is still accepted`() {
+        acceptedPatterns.forEach { pattern ->
+            assertThat(validateHostRegex(pattern)).isTrue()
+        }
+    }
+
+    @Test
     fun `an optional group with a single quantifier on a plain atom is accepted`() {
         assertThat(validateHostRegex("(a+)?")).isTrue()
         assertThat(validateHostRegex("(a{2,3})?")).isTrue()
@@ -103,16 +133,9 @@ class RegexSafetyTest {
     @Test
     fun `matching the accepted patterns against a long host stays fast`() {
         val host = "a".repeat(253)
-        val patterns = listOf(
-            "^(.+\\.)?youtu\\.be$",
-            "^(.+\\.)?example\\.com$",
-            "^.*\\.example\\.com$",
-            "^m\\.(twitter|x)\\.com$",
-            "^localhost$",
-        )
 
         val start = System.nanoTime()
-        patterns.forEach { pattern ->
+        acceptedPatterns.forEach { pattern ->
             val compiled = compileHostRegex(pattern)
             assertThat(compiled).isNotNull()
             compiled!!.matcher(host).matches()
