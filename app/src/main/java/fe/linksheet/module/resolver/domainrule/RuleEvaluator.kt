@@ -8,11 +8,15 @@ import java.net.IDN
  * [sourcePackage] is null when the source is unknown (share sheet, clipboard tile or Detour itself).
  * [viablePackages] holds the packages that can actually handle this exact link, which is what makes a
  * rule "viable" - a rule pointing at an app that is not installed or cannot open the link never wins.
+ *
+ * [fallbackBrowser] is the global fallback browser. It is only used when a rule matched but none of
+ * the matched rules had a usable target; it never applies to a link no rule applies to.
  */
 data class RuleQuery(
     val host: String?,
     val sourcePackage: String?,
     val viablePackages: Set<String>,
+    val fallbackBrowser: String? = null,
 )
 
 /** What happened to a single rule while the rules were evaluated. */
@@ -69,7 +73,8 @@ data class Evaluation(
  * to the source app beats an unscoped rule, domain rules beat regex rules, the longest pattern wins, a
  * wildcard beats a bare domain of the same length, and the raw pattern and then the target key break
  * the remaining ties. The first viable rule wins; a rule whose target is not viable is skipped and the
- * next rule is tried, so a missing app never ends in a dead end.
+ * next rule is tried, so a missing app never ends in a dead end. When every matched rule had an
+ * unusable target, the global fallback browser takes over - but only for a link a rule applies to.
  *
  * [RuleQuery.sourcePackage] comes from the intent referrer, which any app can spoof. It is therefore
  * only used to rank rules, never to widen what a rule may do.
@@ -88,6 +93,7 @@ fun evaluate(query: RuleQuery, rules: List<DomainRule>, targets: List<RuleTarget
     val considered = mutableListOf<RuleOutcome>()
     var applied: RuleOutcome.Applied? = null
     var hasMatchedRule = false
+    var firstUnviableRule: DomainRule? = null
 
     for (rule in rules.sortedWith(ruleComparator(query.sourcePackage))) {
         if (rule.kind == RuleKind.Domain && !matchesHost(rule.pattern.trim().lowercase(), host)) continue
@@ -108,6 +114,7 @@ fun evaluate(query: RuleQuery, rules: List<DomainRule>, targets: List<RuleTarget
         val effectivePackage = target?.packageName ?: rule.packageName
         if (effectivePackage !in query.viablePackages) {
             considered += RuleOutcome.Skipped(rule, SkipReason.TargetNotViable)
+            if (firstUnviableRule == null) firstUnviableRule = rule
             hasMatchedRule = true
             continue
         }
@@ -131,6 +138,29 @@ fun evaluate(query: RuleQuery, rules: List<DomainRule>, targets: List<RuleTarget
             considered = listOf(RuleOutcome.NoMatch),
             hasMatchedRule = false,
         )
+    }
+
+    // The cascade is rule -> fallback browser -> normal candidate list. The fallback only replaces the
+    // target of a rule that matched but whose app is gone: a link no rule applies to is never handed to
+    // the fallback, and the fallback never fires when it cannot open the link itself.
+    if (applied == null && hasMatchedRule) {
+        val fallback = query.fallbackBrowser?.takeIf { it.isNotBlank() }
+        val unavailableRule = firstUnviableRule
+        if (fallback != null &&
+            unavailableRule != null &&
+            fallback != query.sourcePackage &&
+            fallback in query.viablePackages
+        ) {
+            val winner = RuleOutcome.Applied(
+                rule = unavailableRule,
+                target = null,
+                effectivePackage = fallback,
+                specificity = unavailableRule.normalizedPattern().length,
+                reason = "fallback browser (rule target unavailable: ${unavailableRule.pattern})",
+            )
+            considered += winner
+            applied = winner
+        }
     }
 
     return Evaluation(applied = applied, considered = considered, hasMatchedRule = hasMatchedRule)

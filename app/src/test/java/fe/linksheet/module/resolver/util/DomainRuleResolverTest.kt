@@ -95,6 +95,44 @@ class DomainRuleResolverTest : BaseUnitTest {
     }
 
     @Test
+    fun `a fallback browser is used when the rule target is gone`() {
+        val rule = DomainRule("example.com", "com.not.installed")
+
+        val result = domainRulePreferredApp(
+            scheme = "https",
+            host = "example.com",
+            sourcePackage = null,
+            candidates = unfiltered,
+            rules = listOf(rule),
+            targets = emptyList(),
+            fallbackBrowser = "com.duckduckgo.mobile.android",
+        )
+
+        assertThat(result.preferredApp?.pkg).isEqualTo("com.duckduckgo.mobile.android")
+        assertThat(result.resolveInfo?.activityInfo?.packageName).isEqualTo("com.duckduckgo.mobile.android")
+        assertThat(result.hasMatchedRule).isTrue()
+    }
+
+    @Test
+    fun `a fallback browser is not used when no rule matches`() {
+        val rule = DomainRule("other.com", "com.not.installed")
+
+        val result = domainRulePreferredApp(
+            scheme = "https",
+            host = "example.com",
+            sourcePackage = null,
+            candidates = unfiltered,
+            rules = listOf(rule),
+            targets = emptyList(),
+            fallbackBrowser = "com.duckduckgo.mobile.android",
+        )
+
+        assertThat(result.preferredApp).isNull()
+        assertThat(result.resolveInfo).isNull()
+        assertThat(result.hasMatchedRule).isFalse()
+    }
+
+    @Test
     fun `a link that is not a web link never applies a rule`() {
         val rule = DomainRule("example.com", "com.android.chrome")
 

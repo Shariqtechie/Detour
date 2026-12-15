@@ -43,6 +43,10 @@ data class DomainRuleResult(
  * an app that the browser mode removed must still win. The winning entry is returned as well, so the
  * caller can put it back into the list it sorts.
  *
+ * [fallbackBrowser] is the global fallback browser. It is only used when a rule matched but none of
+ * the matched rules had an app that can open this link; a link no rule applies to is never handed to
+ * the fallback.
+ *
  * Only web links are routed by rules, so a link with any other scheme never matches.
  */
 fun domainRulePreferredApp(
@@ -52,6 +56,7 @@ fun domainRulePreferredApp(
     candidates: List<ResolveInfo>,
     rules: List<DomainRule>,
     targets: List<RuleTarget>,
+    fallbackBrowser: String? = null,
 ): DomainRuleResult {
     val isWebLink = scheme.equals("http", ignoreCase = true) || scheme.equals("https", ignoreCase = true)
 
@@ -60,6 +65,7 @@ fun domainRulePreferredApp(
             host = host?.takeIf { isWebLink },
             sourcePackage = sourcePackage,
             viablePackages = candidates.mapNotNull { it.activityInfo?.packageName }.toSet(),
+            fallbackBrowser = fallbackBrowser?.takeIf { it.isNotBlank() },
         ),
         rules = rules,
         targets = targets,

@@ -241,6 +241,7 @@ class LinkEngineIntentResolver(
                 candidates = resolveList,
                 rules = settings.preferredAppSettings.domainRules(),
                 targets = settings.preferredAppSettings.ruleTargets(),
+                fallbackBrowser = settings.preferredAppSettings.fallbackBrowser(),
             )
         } else {
             DomainRuleResult.notConsulted()

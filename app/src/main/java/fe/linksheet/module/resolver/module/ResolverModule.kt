@@ -117,6 +117,7 @@ data class IntentResolverSettings(
 data class PreferredAppSettings(
     val domainRules: () -> List<DomainRule>,
     val ruleTargets: () -> List<RuleTarget>,
+    val fallbackBrowser: () -> String?,
 )
 
 data class BottomSheetSettings(
@@ -183,6 +184,8 @@ fun createSettings(
     normalBrowsersRepository: WhitelistedNormalBrowsersRepository,
     inAppBrowsersRepository: WhitelistedInAppBrowsersRepository,
 ): IntentResolverSettings {
+    val fallbackBrowserPreference = prefRepo.asFunction(AppPreferences.browserMode.routingFallbackBrowser)
+
     return IntentResolverSettings(
         useClearUrls = prefRepo.asFunction(AppPreferences.useClearUrls),
         useFastForwardRules = prefRepo.asFunction(AppPreferences.useFastForwardRules),
@@ -244,6 +247,7 @@ fun createSettings(
         preferredAppSettings = PreferredAppSettings(
             domainRules = prefRepo.asFunction(AppPreferences.domainRules.rules),
             ruleTargets = prefRepo.asFunction(AppPreferences.domainRules.targets),
+            fallbackBrowser = { fallbackBrowserPreference()?.takeIf { it.isNotBlank() } },
         ),
         parseTextUrlsToHttps = experimentRepository.asFunction(Experiments.parseTextUrlsToHttps),
         clearUrlsSkipUnchanged = experimentRepository.asFunction(Experiments.clearUrlsSkipUnchanged),
