@@ -33,9 +33,12 @@ import fe.linksheet.module.resolver.module.IntentResolverSettings
 import fe.linksheet.module.resolver.util.AppSorter
 import fe.linksheet.module.resolver.util.CustomTabHandler
 import fe.linksheet.module.resolver.util.CustomTabInfo2
+import fe.linksheet.module.resolver.util.DomainRuleResult
 import fe.linksheet.module.resolver.util.IntentSanitizer
 import fe.linksheet.module.resolver.util.domainRulePreferredApp
 import fe.linksheet.module.resolver.util.filterHiddenApps
+import fe.linksheet.module.resolver.util.knownSourcePackage
+import fe.linksheet.module.resolver.util.reInjectRuleTarget
 import fe.linksheet.util.intent.parser.IntentParser
 import fe.linksheet.util.intent.parser.UriException
 import fe.linksheet.util.intent.parser.UriParseException
@@ -73,6 +76,9 @@ class LinkEngineIntentResolver(
     private val libRedirectSettings = settings.libRedirectSettings
     private val amp2HtmlSettings = settings.amp2HtmlSettings
     private val followRedirectsSettings = settings.followRedirectsSettings
+
+    /** The package of Detour itself, which is never the source app of a link. */
+    private val selfPackage = context.packageName
 
     private val _events = MutableStateFlow(value = ResolveEvent.Idle)
     override val events = _events.asStateFlow()
@@ -226,12 +232,27 @@ class LinkEngineIntentResolver(
         )
 
         emitEvent(ResolveEvent.SortingApps)
-        val preferredApp = app ?: appList.domainRulePreferredApp(
-            host = resultUri.host,
-            rules = settings.preferredAppSettings.domainRules(),
+        // An exact "Always" choice is stronger than any rule, so the rules are not consulted at all.
+        val ruleResult = if (app == null) {
+            domainRulePreferredApp(
+                scheme = resultUri.scheme,
+                host = resultUri.host,
+                sourcePackage = knownSourcePackage(referringPackage?.packageName, selfPackage),
+                candidates = resolveList,
+                rules = settings.preferredAppSettings.domainRules(),
+                targets = settings.preferredAppSettings.ruleTargets(),
+            )
+        } else {
+            DomainRuleResult.notConsulted()
+        }
+        logger.debug("Domain rule matched: ${ruleResult.hasMatchedRule}")
+        val preferredApp = app ?: ruleResult.preferredApp
+        val appListWithRule = appList.reInjectRuleTarget(
+            resolveInfo = ruleResult.resolveInfo,
+            browserCandidates = browsers,
         )
         val (sortedApps, filtered) = appSorter.sort(
-            appList = appList,
+            appList = appListWithRule,
             lastChosen = preferredApp,
             historyMap = lastUsedApps,
             returnLastChosen = !settings.bottomSheetSettings.dontShowFilteredItem()

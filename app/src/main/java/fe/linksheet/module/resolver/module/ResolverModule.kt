@@ -13,6 +13,7 @@ import fe.linksheet.BuildConfig
 import fe.linksheet.feature.engine.RealLinkEngine
 import fe.linksheet.module.preference.app.AppPreferences
 import fe.linksheet.module.resolver.domainrule.DomainRule
+import fe.linksheet.module.resolver.domainrule.RuleTarget
 import fe.linksheet.module.preference.experiment.ExperimentRepository
 import fe.linksheet.module.preference.experiment.Experiments
 import fe.linksheet.module.repository.whitelisted.WhitelistedInAppBrowsersRepository
@@ -115,6 +116,7 @@ data class IntentResolverSettings(
 
 data class PreferredAppSettings(
     val domainRules: () -> List<DomainRule>,
+    val ruleTargets: () -> List<RuleTarget>,
 )
 
 data class BottomSheetSettings(
@@ -241,6 +243,7 @@ fun createSettings(
         ),
         preferredAppSettings = PreferredAppSettings(
             domainRules = prefRepo.asFunction(AppPreferences.domainRules.rules),
+            ruleTargets = prefRepo.asFunction(AppPreferences.domainRules.targets),
         ),
         parseTextUrlsToHttps = experimentRepository.asFunction(Experiments.parseTextUrlsToHttps),
         clearUrlsSkipUnchanged = experimentRepository.asFunction(Experiments.clearUrlsSkipUnchanged),

@@ -73,7 +73,7 @@ class DomainRuleTest {
         )
 
         assertThat(rules.matching("a.b.example.com").map { it.packageName })
-            .containsExactly("b", "a", "c")
+            .containsExactly("b", "c", "a")
     }
 
     @Test

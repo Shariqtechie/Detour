@@ -74,14 +74,15 @@ internal fun matchesHost(pattern: String, host: String): Boolean {
 }
 
 /**
- * All rules matching [host], most specific (longest normalized pattern) first.
+ * All rules matching [host], most specific (longest normalized pattern) first. Rules of the same length
+ * are ordered by the shared rule order, so a wildcard wins over a bare domain.
  */
 internal fun List<DomainRule>.matching(host: String): List<DomainRule> {
     if (host.isBlank()) return emptyList()
     val normalized = host.lowercase().removeSuffix(".")
 
     return filter { matchesHost(it.pattern.trim().lowercase(), normalized) }
-        .sortedByDescending { it.normalizedPattern().length }
+        .sortedWith(compareRulePatterns)
 }
 
 /** The maximum number of rules read from a single preference value. */
