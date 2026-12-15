@@ -5,40 +5,124 @@ import fe.composekit.extension.componentName
 import fe.linksheet.module.database.entity.PreferredApp
 import fe.linksheet.module.resolver.FilteredBrowserList
 import fe.linksheet.module.resolver.domainrule.DomainRule
-import fe.linksheet.module.resolver.domainrule.matching
+import fe.linksheet.module.resolver.domainrule.Evaluation
+import fe.linksheet.module.resolver.domainrule.RuleQuery
+import fe.linksheet.module.resolver.domainrule.RuleTarget
+import fe.linksheet.module.resolver.domainrule.evaluate
 
 /**
- * The most specific rule matching [host] whose target package is one of the apps that can actually handle
- * the link. Returns the list entry so the caller can build the preferred app from a real component.
+ * The outcome of applying the domain rules to a link.
+ *
+ * [hasMatchedRule] is copied from the evaluation: it tells a "no rule applies" apart from "the rule
+ * applies, but its app is gone", which is what the fallback and the bypass of the sheet need.
  */
-fun FilteredBrowserList.findDomainRuleTarget(
-    host: String?,
-    rules: List<DomainRule>,
-): DomainRule? {
-    if (host.isNullOrBlank() || rules.isEmpty()) return null
-
-    val available = (apps + browsers)
-        .mapNotNull { resolveInfo -> resolveInfo.activityInfo?.packageName }
-
-    return rules.matching(host).firstOrNull { it.packageName in available }
+data class DomainRuleResult(
+    val preferredApp: PreferredApp?,
+    val resolveInfo: ResolveInfo?,
+    val evaluation: Evaluation,
+    val hasMatchedRule: Boolean,
+) {
+    companion object {
+        /**
+         * The result when the rules were not consulted at all, because an exact "Always" choice already
+         * decided the link.
+         */
+        fun notConsulted(): DomainRuleResult = DomainRuleResult(
+            preferredApp = null,
+            resolveInfo = null,
+            evaluation = Evaluation(applied = null, considered = emptyList(), hasMatchedRule = false),
+            hasMatchedRule = false,
+        )
+    }
 }
 
 /**
- * Builds a transient (never persisted) preferred app for a matching domain rule, using the component of the
- * resolved list entry so the existing preferred-app code path picks it up.
+ * Applies the domain rules to a link and returns the app the link should open in.
+ *
+ * [candidates] are the handlers of this link before the browser mode filtered them: a rule pointing at
+ * an app that the browser mode removed must still win. The winning entry is returned as well, so the
+ * caller can put it back into the list it sorts.
+ *
+ * Only web links are routed by rules, so a link with any other scheme never matches.
  */
-fun FilteredBrowserList.domainRulePreferredApp(
+fun domainRulePreferredApp(
+    scheme: String?,
     host: String?,
+    sourcePackage: String?,
+    candidates: List<ResolveInfo>,
     rules: List<DomainRule>,
-): PreferredApp? {
-    val rule = findDomainRuleTarget(host, rules) ?: return null
-    val resolveInfo = (apps + browsers).firstOrNull { it.activityInfo?.packageName == rule.packageName }
-        ?: return null
+    targets: List<RuleTarget>,
+): DomainRuleResult {
+    val isWebLink = scheme.equals("http", ignoreCase = true) || scheme.equals("https", ignoreCase = true)
 
-    return PreferredApp.new(
-        host = host ?: rule.pattern,
-        pkg = rule.packageName,
-        cmp = resolveInfo.activityInfo?.componentName,
-        always = true,
+    val evaluation = evaluate(
+        query = RuleQuery(
+            host = host?.takeIf { isWebLink },
+            sourcePackage = sourcePackage,
+            viablePackages = candidates.mapNotNull { it.activityInfo?.packageName }.toSet(),
+        ),
+        rules = rules,
+        targets = targets,
     )
+
+    val applied = evaluation.applied
+    val resolveInfo = applied?.let { winner ->
+        candidates.firstOrNull { it.activityInfo?.packageName == winner.effectivePackage }
+    }
+
+    if (applied == null || resolveInfo == null) {
+        return DomainRuleResult(
+            preferredApp = null,
+            resolveInfo = null,
+            evaluation = evaluation,
+            hasMatchedRule = evaluation.hasMatchedRule,
+        )
+    }
+
+    return DomainRuleResult(
+        preferredApp = PreferredApp.new(
+            host = host ?: applied.rule.pattern,
+            pkg = applied.effectivePackage,
+            cmp = resolveInfo.activityInfo?.componentName,
+            always = true,
+        ),
+        resolveInfo = resolveInfo,
+        evaluation = evaluation,
+        hasMatchedRule = evaluation.hasMatchedRule,
+    )
+}
+
+/**
+ * The app that sent the link, or null when the source is unknown.
+ *
+ * Detour itself is not a source: a link Detour resolves for itself (the clipboard tile, the quick
+ * settings tile) has no known sender, so only unscoped rules may apply to it.
+ */
+fun knownSourcePackage(referringPackage: String?, selfPackage: String): String? {
+    return referringPackage?.takeIf { it != selfPackage }
+}
+
+/**
+ * Puts the target of a winning rule back into the list the user sees.
+ *
+ * The browser mode filters the list before the rules are applied, so the target of a rule can be missing
+ * from it. It has to be added back before the list is sorted, because the sorter can only find the
+ * preferred app inside the list it is given.
+ */
+fun FilteredBrowserList.reInjectRuleTarget(
+    resolveInfo: ResolveInfo?,
+    browserCandidates: List<ResolveInfo>,
+): FilteredBrowserList {
+    if (resolveInfo == null) return this
+
+    val packageName = resolveInfo.activityInfo?.packageName ?: return this
+    val isBrowser = browserCandidates.any { it.activityInfo?.packageName == packageName }
+    val current = if (isBrowser) browsers else apps
+    if (current.any { it.activityInfo?.packageName == packageName }) return this
+
+    return if (isBrowser) {
+        copy(browsers = browsers + resolveInfo)
+    } else {
+        copy(apps = apps + resolveInfo)
+    }
 }
