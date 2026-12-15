@@ -169,4 +169,65 @@ class RuleSerializationTest {
         assertThat(rule.sourcePackage).isNull()
         assertThat(rule.targetId).isNull()
     }
+
+    @Test
+    fun `targets round-trip`() {
+        val serialized = "t7fq2a9c|Work browser|com.android.chrome"
+
+        val parsed = parseRuleTargets(serialized)
+
+        assertThat(parsed).containsExactly(
+            RuleTarget("t7fq2a9c", "Work browser", "com.android.chrome"),
+        )
+        assertThat(serializeRuleTargets(parsed)).isEqualTo(serialized)
+    }
+
+    @Test
+    fun `several targets round-trip one per line`() {
+        val serialized = "t7fq2a9c|Work browser|com.android.chrome\nt8grb3bd|YouTube|com.google.android.youtube"
+
+        val parsed = parseRuleTargets(serialized)
+
+        assertThat(parsed).containsExactly(
+            RuleTarget("t7fq2a9c", "Work browser", "com.android.chrome"),
+            RuleTarget("t8grb3bd", "YouTube", "com.google.android.youtube"),
+        )
+        assertThat(serializeRuleTargets(parsed)).isEqualTo(serialized)
+    }
+
+    @Test
+    fun `malformed target lines are dropped`() {
+        val raw = """
+            only-one-field
+            id||com.android.chrome
+            |Work browser|com.android.chrome
+            t7fq2a9c|Work browser|
+            t8grb3bd|YouTube|com.google.android.youtube
+
+        """.trimIndent()
+
+        val parsed = parseRuleTargets(raw)
+
+        assertThat(parsed).containsExactly(
+            RuleTarget("t8grb3bd", "YouTube", "com.google.android.youtube"),
+        )
+    }
+
+    @Test
+    fun `an empty target value parses to no targets`() {
+        assertThat(parseRuleTargets(null)).isEmpty()
+        assertThat(parseRuleTargets("")).isEmpty()
+        assertThat(parseRuleTargets("\n\n")).isEmpty()
+    }
+
+    @Test
+    fun `more than 2000 targets are truncated`() {
+        val raw = (0..2000).joinToString("\n") { "t$it|Target $it|com.a" }
+
+        val parsed = parseRuleTargets(raw)
+
+        assertThat(parsed).hasSize(2000)
+        assertThat(parsed.first().id).isEqualTo("t0")
+        assertThat(parsed.last().id).isEqualTo("t1999")
+    }
 }
