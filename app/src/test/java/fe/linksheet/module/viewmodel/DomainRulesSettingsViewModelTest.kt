@@ -305,6 +305,28 @@ class DomainRulesSettingsViewModelTest : BaseUnitTest {
     }
 
     @Test
+    fun `a regex rule which only differs in the case is a rule of its own`() {
+        val viewModel = viewModel()
+        val rules = shownRules(viewModel)
+
+        viewModel.startDraft()
+        viewModel.updateKind(RuleKind.Regex)
+        viewModel.updatePattern("^Example\\.com$")
+        viewModel.selectApp("com.browser")
+        assertThat(viewModel.saveDraft()).isTrue()
+        awaitUntil { rules.size == 1 }
+
+        viewModel.startDraft()
+        viewModel.updateKind(RuleKind.Regex)
+        viewModel.updatePattern("^example\\.com$")
+        viewModel.selectApp("com.browser")
+        assertThat(viewModel.saveDraft()).isTrue()
+
+        awaitUntil { rules.size == 2 }
+        assertThat(rules.map { it.pattern }).containsExactly("^Example\\.com$", "^example\\.com$")
+    }
+
+    @Test
     fun `a domain rule which only differs in the case replaces the first one`() {
         val viewModel = viewModel()
         val rules = shownRules(viewModel)

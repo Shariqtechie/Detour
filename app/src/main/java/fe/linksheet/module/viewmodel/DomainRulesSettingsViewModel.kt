@@ -299,11 +299,19 @@ class DomainRulesSettingsViewModel(
         // targets, and a source scoped rule is different from an unscoped one.
         val targetKey = current.targetId ?: packageName
         val existing = domainRules.value
-        val updated = existing.filterNot {
-            it.pattern.equals(pattern, ignoreCase = true) &&
-                it.kind == current.kind &&
-                (it.targetId ?: it.packageName) == targetKey &&
-                it.sourcePackage == current.sourcePackage
+        val updated = existing.filterNot { rule ->
+            // A host name does not care about the case, so two rules which only differ in it are
+            // the same rule. A regular expression is matched as it is written, so its case is part
+            // of it and the second rule is a rule of its own.
+            val samePattern = if (current.kind == RuleKind.Domain) {
+                rule.pattern.equals(pattern, ignoreCase = true)
+            } else {
+                rule.pattern == pattern
+            }
+            samePattern &&
+                rule.kind == current.kind &&
+                (rule.targetId ?: rule.packageName) == targetKey &&
+                rule.sourcePackage == current.sourcePackage
         } + DomainRule(
             pattern = pattern,
             packageName = packageName,
