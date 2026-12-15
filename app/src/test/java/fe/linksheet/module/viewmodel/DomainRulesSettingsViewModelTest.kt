@@ -1,6 +1,7 @@
 package fe.linksheet.module.viewmodel
 
 import android.os.Build
+import android.os.Looper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import assertk.assertThat
 import assertk.assertions.isEqualTo
@@ -14,11 +15,16 @@ import fe.linksheet.testlib.core.BaseUnitTest
 import io.mockk.mockk
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [Build.VERSION_CODES.BAKLAVA])
 class DomainRulesSettingsViewModelTest : BaseUnitTest {
+
+    private fun flushPreferences() {
+        shadowOf(Looper.getMainLooper()).idle()
+    }
 
     private fun viewModel(): DomainRulesSettingsViewModel {
         return DomainRulesSettingsViewModel(
@@ -73,6 +79,7 @@ class DomainRulesSettingsViewModelTest : BaseUnitTest {
         val viewModel = viewModel()
 
         viewModel.saveTarget("Work browser", "com.work", existingId = "target-1")
+        flushPreferences()
         viewModel.startDraft()
         viewModel.selectExistingTarget("target-1")
 
@@ -97,7 +104,9 @@ class DomainRulesSettingsViewModelTest : BaseUnitTest {
         val viewModel = viewModel()
 
         viewModel.saveTarget("Work browser", "com.work", existingId = "target-1")
+        flushPreferences()
         viewModel.deleteTarget("target-1")
+        flushPreferences()
         viewModel.startDraft()
         viewModel.selectExistingTarget("target-1")
 
@@ -111,6 +120,7 @@ class DomainRulesSettingsViewModelTest : BaseUnitTest {
         val viewModel = viewModel()
 
         viewModel.saveTarget("Work browser", "com.work", existingId = "target-1")
+        flushPreferences()
         viewModel.startDraft()
         viewModel.updatePattern("example.com")
         viewModel.selectExistingTarget("target-1")
