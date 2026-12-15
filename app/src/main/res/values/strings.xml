@@ -572,6 +572,8 @@
     <string name="domain_rules_source_app_any">Any app</string>
     <string name="domain_rules_source_app_clear">Clear</string>
     <string name="domain_rules_from_app">from %1$s</string>
+    <string name="bypass_sheet_for_unruled">Open unruled links directly</string>
+    <string name="bypass_sheet_for_unruled_explainer">Links no rule applies to open straight in the fallback browser instead of the app sheet. Off by default, and the sheet is shown whenever the link cannot be opened safely.</string>
     <string name="settings_bottom_sheet__title_double_tap_url">Double-tap to open</string>
     <string name="settings_bottom_sheet__subtitle_double_tap_url">Open suggested app when URL is double-tapped</string>
     <string name="settings_bottom_sheet__title_expand_fully">Expand fully</string>

@@ -42,6 +42,10 @@ class DomainRulesSettingsViewModel(
     private val fallbackBrowserState =
         preferenceRepository.asViewModelState(AppPreferences.browserMode.routingFallbackBrowser)
 
+    /** Whether a link no rule applies to opens straight in the fallback browser. */
+    val bypassSheetForUnruled =
+        preferenceRepository.asViewModelState(AppPreferences.browserMode.bypassSheetForUnruled)
+
     private val _appLabels = MutableStateFlow<Map<String, String>>(emptyMap())
     val appLabels = _appLabels.asStateFlow()
 

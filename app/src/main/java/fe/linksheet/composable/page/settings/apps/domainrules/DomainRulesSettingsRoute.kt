@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.linksheet.compose.page.SaneScaffoldSettingsPage
 import app.linksheet.compose.theme.DialogTitleStyle
+import app.linksheet.compose.list.item.PreferenceSwitchListItem
 import fe.android.compose.content.rememberOptionalContent
 import fe.android.compose.icon.iconPainter
 import fe.android.compose.text.ComposableTextContent.Companion.content
@@ -43,6 +44,7 @@ import fe.android.compose.text.StringResourceContent.Companion.textContent
 import fe.composekit.component.dialog.DialogDefaults
 import fe.composekit.component.list.item.ContentPosition
 import fe.composekit.component.list.item.default.DefaultTwoLineIconClickableShapeListItem
+import fe.composekit.component.list.item.toEnabledContentSet
 import fe.composekit.component.list.item.type.RadioButtonListItem
 import fe.composekit.component.list.column.shape.ClickableShapeListItem
 import fe.linksheet.R
@@ -105,7 +107,7 @@ fun DomainRulesSettingsRoute(
         headline = stringResource(id = R.string.domain_rules_title),
         onBackPressed = onBackPressed
     ) {
-        group(size = 2) {
+        group(size = 3) {
             item(key = R.string.domain_rules_fallback_browser) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(
                     shape = shape,
@@ -131,6 +133,17 @@ fun DomainRulesSettingsRoute(
                     modifier = Modifier.padding(padding),
                     text = stringResource(id = R.string.domain_rules_fallback_browser_explainer),
                     style = MaterialTheme.typography.bodySmall,
+                )
+            }
+
+            item(key = R.string.bypass_sheet_for_unruled) { padding, shape ->
+                PreferenceSwitchListItem(
+                    enabled = (fallbackBrowser?.isNotBlank() == true).toEnabledContentSet(),
+                    shape = shape,
+                    padding = padding,
+                    statePreference = viewModel.bypassSheetForUnruled,
+                    headlineContent = textContent(R.string.bypass_sheet_for_unruled),
+                    supportingContent = textContent(R.string.bypass_sheet_for_unruled_explainer),
                 )
             }
         }
