@@ -139,7 +139,7 @@ fun DomainRulesSettingsRoute(
                         viewModel.updateKind(it)
                     },
                     onChooseApp = {
-                        navigate(domainRuleAppPickerRoute(DomainRulesSettingsViewModel.PickerMode.Target))
+                        navigate(domainRuleAppPickerRoute(DomainRulesSettingsViewModel.PickerMode.TargetApp))
                     },
                     onDismiss = {
                         invalid = false

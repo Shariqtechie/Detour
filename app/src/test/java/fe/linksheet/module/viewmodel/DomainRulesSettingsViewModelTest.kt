@@ -117,11 +117,11 @@ class DomainRulesSettingsViewModelTest : BaseUnitTest {
         assertThat(viewModel.saveDraft()).isTrue()
         assertThat(viewModel.draft.value).isEqualTo(DomainRuleDraft.Idle)
 
-        // A stale target id with no app hint must not create a rule that can never be routed.
+        // A dangling target id with no app hint must not create a rule that can never be routed.
         viewModel.draft.value = DomainRuleDraft.Editing(
             pattern = "other.com",
             packageName = null,
-            targetId = "target-1",
+            targetId = "gone",
         )
         assertThat(viewModel.saveDraft()).isFalse()
     }
