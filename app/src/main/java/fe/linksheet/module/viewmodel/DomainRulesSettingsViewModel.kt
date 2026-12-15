@@ -10,7 +10,9 @@ import app.linksheet.feature.app.usecase.AllAppsUseCase
 import fe.kotlin.extension.iterable.mapToSet
 import fe.linksheet.module.preference.app.AppPreferences
 import fe.linksheet.module.resolver.domainrule.DomainRule
+import fe.linksheet.module.resolver.domainrule.RuleKind
 import fe.linksheet.module.resolver.domainrule.isDomainRulePatternValid
+import fe.linksheet.module.resolver.domainrule.validateHostRegex
 import fe.linksheet.module.viewmodel.base.BaseViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -99,6 +101,14 @@ class DomainRulesSettingsViewModel(
         }
     }
 
+    /** Changes the kind of the rule that is being edited. */
+    fun updateKind(kind: RuleKind) {
+        val current = draft.value
+        if (current is DomainRuleDraft.Editing) {
+            draft.value = current.copy(kind = kind)
+        }
+    }
+
     fun selectApp(packageName: String) {
         val current = draft.value
         if (current is DomainRuleDraft.Editing) {
@@ -109,13 +119,23 @@ class DomainRulesSettingsViewModel(
     fun saveDraft(): Boolean {
         val current = draft.value
         if (current !is DomainRuleDraft.Editing) return false
-        if (!isDomainRulePatternValid(current.pattern)) return false
+
+        // The kind of the rule decides how the pattern is read: a host name for a domain rule, a
+        // regular expression that is safe to match for a regex rule.
+        val pattern = current.pattern
+        val valid = when (current.kind) {
+            RuleKind.Domain -> isDomainRulePatternValid(pattern)
+            RuleKind.Regex -> validateHostRegex(pattern)
+        }
+        if (!valid) return false
         if (current.packageName == null) return false
 
         val existing = domainRules.value
         val updated = existing.filterNot {
-            it.pattern.equals(current.pattern.trim(), ignoreCase = true) && it.packageName == current.packageName
-        } + DomainRule(current.pattern.trim(), current.packageName)
+            it.pattern.equals(current.pattern.trim(), ignoreCase = true) &&
+                it.kind == current.kind &&
+                it.packageName == current.packageName
+        } + DomainRule(current.pattern.trim(), current.packageName, kind = current.kind)
 
         domainRules(updated)
         draft.value = DomainRuleDraft.Idle
@@ -165,5 +185,16 @@ class DomainRulesSettingsViewModel(
 
 sealed interface DomainRuleDraft {
     data object Idle : DomainRuleDraft
-    data class Editing(val pattern: String, val packageName: String?) : DomainRuleDraft
+
+    /**
+     * The rule that is being edited.
+     *
+     * [kind] decides how the pattern is read: a host name for a domain rule, a regular expression
+     * for a regex rule.
+     */
+    data class Editing(
+        val pattern: String,
+        val packageName: String?,
+        val kind: RuleKind = RuleKind.Domain,
+    ) : DomainRuleDraft
 }
