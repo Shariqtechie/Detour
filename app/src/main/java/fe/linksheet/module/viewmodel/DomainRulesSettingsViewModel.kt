@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 class DomainRulesSettingsViewModel(
     private val allAppsUseCase: AllAppsUseCase,
@@ -32,6 +33,11 @@ class DomainRulesSettingsViewModel(
 ) : BaseViewModel(preferenceRepository) {
     private val domainRules = preferenceRepository.asViewModelState(AppPreferences.domainRules.rules)
     private val ruleTargets = preferenceRepository.asViewModelState(AppPreferences.domainRules.targets)
+
+    // The preference's async initial reload can land after a user write. Once the UI has changed the
+    // target list, that reload must not roll the change back, so the local flow becomes authoritative.
+    private val targetsModified = AtomicBoolean(false)
+    private val _ruleTargets = MutableStateFlow(ruleTargets.value)
 
     private val fallbackBrowserState =
         preferenceRepository.asViewModelState(AppPreferences.browserMode.routingFallbackBrowser)
@@ -50,7 +56,7 @@ class DomainRulesSettingsViewModel(
         )
 
     /** The named targets with the label of the app behind each one. */
-    val targets = combine(ruleTargets.stateFlow, _appLabels) { targets, labels ->
+    val targets = combine(_ruleTargets, _appLabels) { targets, labels ->
         targets.map { target -> target to labels[target.packageName] }
     }
         .stateIn(
@@ -104,6 +110,11 @@ class DomainRulesSettingsViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
+            ruleTargets.stateFlow.collect { loaded ->
+                if (!targetsModified.get()) _ruleTargets.value = loaded
+            }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
             _appLabels.value = allAppsUseCase.queryAllApps().associate { it.packageName to it.label }
         }
     }
@@ -143,16 +154,27 @@ class DomainRulesSettingsViewModel(
         if (name.isEmpty() || app.isEmpty()) return
 
         val id = existingId ?: NanoId.generate()
-        val updated = ruleTargets.value.filterNot { it.id == id } +
+        val loaded = ruleTargets.value
+        val updated = (_ruleTargets.value + loaded)
+            .distinctBy { it.id }
+            .filterNot { it.id == id } +
             RuleTarget(id = id, label = name, packageName = app)
 
+        targetsModified.set(true)
+        _ruleTargets.value = updated
         ruleTargets(updated)
         clearCreateTarget()
     }
 
     /** Deletes only the target row: the rules keep their id and their package hint. */
     fun deleteTarget(targetId: String) {
-        ruleTargets(ruleTargets.value.filterNot { it.id == targetId })
+        val updated = (_ruleTargets.value + ruleTargets.value)
+            .distinctBy { it.id }
+            .filterNot { it.id == targetId }
+
+        targetsModified.set(true)
+        _ruleTargets.value = updated
+        ruleTargets(updated)
     }
 
     /** The Add/Edit target dialog's Choose app button: the next app pick belongs to the target. */
@@ -197,7 +219,7 @@ class DomainRulesSettingsViewModel(
      * ignored: it must never change the rule behind the user's back.
      */
     fun selectExistingTarget(targetId: String) {
-        val target = ruleTargets.value.firstOrNull { it.id == targetId } ?: return
+        val target = _ruleTargets.value.firstOrNull { it.id == targetId } ?: return
         updateDraft { it.copy(targetId = target.id, packageName = target.packageName) }
     }
 
@@ -226,7 +248,7 @@ class DomainRulesSettingsViewModel(
 
         // A named target's current app is the package stored in the rule; the hint captured when the
         // target was attached is kept so a deleted target still routes somewhere.
-        val target = current.targetId?.let { id -> ruleTargets.value.firstOrNull { it.id == id } }
+        val target = current.targetId?.let { id -> _ruleTargets.value.firstOrNull { it.id == id } }
         val packageName = target?.packageName ?: current.packageName
         if (packageName == null) return false
 

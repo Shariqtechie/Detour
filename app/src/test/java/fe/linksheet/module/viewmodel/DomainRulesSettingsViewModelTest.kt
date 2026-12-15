@@ -1,7 +1,7 @@
 package fe.linksheet.module.viewmodel
 
+import android.content.ContextWrapper
 import android.os.Build
-import android.os.Looper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import assertk.assertThat
 import assertk.assertions.isEqualTo
@@ -15,22 +15,25 @@ import fe.linksheet.testlib.core.BaseUnitTest
 import io.mockk.mockk
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [Build.VERSION_CODES.BAKLAVA])
 class DomainRulesSettingsViewModelTest : BaseUnitTest {
 
-    private fun flushPreferences() {
-        shadowOf(Looper.getMainLooper()).idle()
-    }
-
     private fun viewModel(): DomainRulesSettingsViewModel {
+        // Preference writes outlive the test that launched them. Give each view model its own file so
+        // a late write from another test cannot populate this one's initial state.
+        val preferenceFile = "domain-rules-${UUID.randomUUID()}"
+        val context = object : ContextWrapper(applicationContext) {
+            override fun getSharedPreferences(name: String, mode: Int) =
+                super.getSharedPreferences("$preferenceFile-$name", mode)
+        }
         return DomainRulesSettingsViewModel(
             allAppsUseCase = mockk(relaxed = true),
             launcherService = mockk(relaxed = true),
-            preferenceRepository = DefaultAppPreferenceRepository(applicationContext),
+            preferenceRepository = DefaultAppPreferenceRepository(context),
         )
     }
 
@@ -79,7 +82,6 @@ class DomainRulesSettingsViewModelTest : BaseUnitTest {
         val viewModel = viewModel()
 
         viewModel.saveTarget("Work browser", "com.work", existingId = "target-1")
-        flushPreferences()
         viewModel.startDraft()
         viewModel.selectExistingTarget("target-1")
 
@@ -104,9 +106,7 @@ class DomainRulesSettingsViewModelTest : BaseUnitTest {
         val viewModel = viewModel()
 
         viewModel.saveTarget("Work browser", "com.work", existingId = "target-1")
-        flushPreferences()
         viewModel.deleteTarget("target-1")
-        flushPreferences()
         viewModel.startDraft()
         viewModel.selectExistingTarget("target-1")
 
@@ -120,7 +120,6 @@ class DomainRulesSettingsViewModelTest : BaseUnitTest {
         val viewModel = viewModel()
 
         viewModel.saveTarget("Work browser", "com.work", existingId = "target-1")
-        flushPreferences()
         viewModel.startDraft()
         viewModel.updatePattern("example.com")
         viewModel.selectExistingTarget("target-1")
