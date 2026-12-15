@@ -28,6 +28,7 @@ class RegexSafetyTest {
         "^localhost$",
         "(a+)?",
         "(a{2,3})?",
+        "^a?b$",
     )
 
     @Test
@@ -115,6 +116,61 @@ class RegexSafetyTest {
         assertThat(validateHostRegex("a+?a+?a+?b")).isFalse()
         assertThat(validateHostRegex("(a*)(a*)")).isFalse()
         assertThat(validateHostRegex("^(a*)(b*)$")).isFalse()
+    }
+
+    @Test
+    fun `a sequence of optional quantifiers is rejected`() {
+        // An optional quantifier may or may not consume the text in front of it, so two of them in
+        // the same sequence match the same text in more than one way. That is the exponential shape:
+        // a chain of optional quantifiers needs more than a second to match a host of the maximum
+        // length, so it must never reach the matcher.
+        assertThat(validateHostRegex("a?a?a?a?a?b")).isFalse()
+        assertThat(validateHostRegex("a{0,1}a{0,1}b")).isFalse()
+        assertThat(validateHostRegex("a?a*b")).isFalse()
+        assertThat(validateHostRegex("a*a?b")).isFalse()
+        assertThat(validateHostRegex("a?a?b")).isFalse()
+    }
+
+    @Test
+    fun `an optional chain never reaches the matcher`() {
+        // A chain of optional quantifiers needs more than a second to match a host of the maximum
+        // length, so it must never reach the matcher. A single optional quantifier stays part of
+        // the safe subset, so the chain starts with two of them.
+        (2..40).forEach { count ->
+            val pattern = "a?".repeat(count) + "b"
+            assertThat(validateHostRegex(pattern)).isFalse()
+            assertThat(compileHostRegex(pattern)).isNull()
+        }
+
+        // The same chain inside a group is rejected as well.
+        (2..40).forEach { count ->
+            val pattern = "(" + "a?".repeat(count) + ")?b"
+            assertThat(validateHostRegex(pattern)).isFalse()
+            assertThat(compileHostRegex(pattern)).isNull()
+        }
+
+        // And the same chain inside a nested group.
+        (2..40).forEach { count ->
+            val pattern = "((" + "a?".repeat(count) + ")?)?b"
+            assertThat(validateHostRegex(pattern)).isFalse()
+            assertThat(compileHostRegex(pattern)).isNull()
+        }
+    }
+
+    @Test
+    fun `an optional group next to another optional quantifier is rejected`() {
+        assertThat(validateHostRegex("(a?)?(b?)?")).isFalse()
+        assertThat(validateHostRegex("(?:a?)?(?:b?)?")).isFalse()
+        assertThat(validateHostRegex("(a?)?a?")).isFalse()
+        assertThat(validateHostRegex("(a*)?(b*)?")).isFalse()
+        assertThat(validateHostRegex("^(a?)?(b?)?c$")).isFalse()
+    }
+
+    @Test
+    fun `a single optional quantifier is accepted`() {
+        assertThat(validateHostRegex("^a?b$")).isTrue()
+        assertThat(validateHostRegex("^a{0,1}b$")).isTrue()
+        assertThat(validateHostRegex("(a?)?")).isTrue()
     }
 
     @Test
