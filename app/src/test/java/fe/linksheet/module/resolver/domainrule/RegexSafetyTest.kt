@@ -1,6 +1,8 @@
 package fe.linksheet.module.resolver.domainrule
 
 import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
@@ -119,4 +121,105 @@ class RegexSafetyTest {
 
         assertThat(elapsedMillis < 50).isTrue()
     }
+
+    @Test
+    fun `an invalid regex rule is skipped and never throws`() {
+        val rule = DomainRule("(a+)+$", "com.a", kind = RuleKind.Regex)
+
+        val evaluation = evaluate(
+            RuleQuery(host = "example.com", sourcePackage = null, viablePackages = setOf("com.a")),
+            listOf(rule),
+            emptyList(),
+        )
+
+        assertThat(evaluation.applied).isNull()
+        assertThat(evaluation.hasMatchedRule).isFalse()
+        assertThat(evaluation.considered.filterIsInstance<RuleOutcome.Skipped>())
+            .containsExactly(RuleOutcome.Skipped(rule, SkipReason.InvalidRegex))
+    }
+
+    @Test
+    fun `a matching regex rule is applied`() {
+        val rule = DomainRule("^(.+\\.)?example\\.com$", "com.a", kind = RuleKind.Regex)
+
+        val evaluation = evaluate(
+            RuleQuery(host = "www.example.com", sourcePackage = null, viablePackages = setOf("com.a")),
+            listOf(rule),
+            emptyList(),
+        )
+
+        assertThat(evaluation.applied?.effectivePackage).isEqualTo("com.a")
+        assertThat(evaluation.applied?.specificity).isEqualTo(rule.pattern.length)
+        assertThat(evaluation.applied?.reason.orEmpty().contains("regex")).isTrue()
+    }
+
+    @Test
+    fun `a regex rule that does not match is skipped and the cascade continues`() {
+        val regex = DomainRule("^(.+\\.)?other\\.com$", "com.a", kind = RuleKind.Regex)
+        val domain = DomainRule("other.com", "com.b")
+
+        val evaluation = evaluate(
+            RuleQuery(host = "example.com", sourcePackage = null, viablePackages = setOf("com.a", "com.b")),
+            listOf(regex, domain),
+            emptyList(),
+        )
+
+        assertThat(evaluation.applied).isNull()
+        assertThat(evaluation.hasMatchedRule).isFalse()
+        assertThat(evaluation.considered.filterIsInstance<RuleOutcome.Skipped>())
+            .containsExactly(RuleOutcome.Skipped(regex, SkipReason.NoMatch))
+    }
+
+    @Test
+    fun `a matching domain rule keeps the regex rules from being evaluated`() {
+        val regex = DomainRule("^(.+\\.)?example\\.com$", "com.a", kind = RuleKind.Regex)
+        val domain = DomainRule("example.com", "com.b")
+
+        val evaluation = evaluate(
+            RuleQuery(host = "example.com", sourcePackage = null, viablePackages = setOf("com.a", "com.b")),
+            listOf(regex, domain),
+            emptyList(),
+        )
+
+        assertThat(evaluation.applied?.effectivePackage).isEqualTo("com.b")
+        assertThat(consideredRules(evaluation).none { it.kind == RuleKind.Regex }).isTrue()
+    }
+
+    @Test
+    fun `a host that is too long never matches a regex rule`() {
+        val rule = DomainRule("^.*$", "com.a", kind = RuleKind.Regex)
+
+        val evaluation = evaluate(
+            RuleQuery(host = "a".repeat(254), sourcePackage = null, viablePackages = setOf("com.a")),
+            listOf(rule),
+            emptyList(),
+        )
+
+        assertThat(evaluation.applied).isNull()
+        assertThat(evaluation.hasMatchedRule).isFalse()
+    }
+
+    @Test
+    fun `a host that is missing never matches a regex rule`() {
+        val rule = DomainRule("^.*$", "com.a", kind = RuleKind.Regex)
+
+        val evaluation = evaluate(
+            RuleQuery(host = null, sourcePackage = null, viablePackages = setOf("com.a")),
+            listOf(rule),
+            emptyList(),
+        )
+
+        assertThat(evaluation.applied).isNull()
+        assertThat(evaluation.hasMatchedRule).isFalse()
+    }
+
+    /** The rules the evaluation looked at, in the order it looked at them. */
+    private fun consideredRules(evaluation: Evaluation): List<DomainRule> =
+        evaluation.considered.mapNotNull { outcome ->
+            when (outcome) {
+                is RuleOutcome.Applied -> outcome.rule
+                is RuleOutcome.Skipped -> outcome.rule
+                RuleOutcome.NoMatch -> null
+            }
+        }
 }
