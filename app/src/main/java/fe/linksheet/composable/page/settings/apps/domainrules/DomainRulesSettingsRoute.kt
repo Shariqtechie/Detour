@@ -59,7 +59,7 @@ fun DomainRulesSettingsRoute(
         headline = stringResource(id = R.string.domain_rules_title),
         onBackPressed = onBackPressed
     ) {
-        group(size = 1) {
+        group(size = 2) {
             item(key = R.string.domain_rules_fallback_browser) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(
                     shape = shape,
@@ -77,6 +77,14 @@ fun DomainRulesSettingsRoute(
                             domainRuleAppPickerRoute(DomainRulesSettingsViewModel.PickerMode.FallbackBrowser)
                         )
                     }
+                )
+            }
+
+            item(key = R.string.domain_rules_fallback_browser_explainer) { padding, _ ->
+                Text(
+                    modifier = Modifier.padding(padding),
+                    text = stringResource(id = R.string.domain_rules_fallback_browser_explainer),
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
         }
