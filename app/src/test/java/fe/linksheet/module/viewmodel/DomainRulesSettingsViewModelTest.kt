@@ -14,8 +14,11 @@ import assertk.assertions.isTrue
 import fe.composekit.preference.util.reload
 import fe.linksheet.module.preference.app.AppPreferences
 import fe.linksheet.module.preference.app.DefaultAppPreferenceRepository
+import fe.linksheet.module.resolver.domainrule.DomainRule
 import fe.linksheet.module.resolver.domainrule.RuleKind
+import fe.linksheet.module.resolver.domainrule.RuleQuery
 import fe.linksheet.module.resolver.domainrule.RuleTarget
+import fe.linksheet.module.resolver.domainrule.evaluate
 import fe.linksheet.testlib.core.BaseUnitTest
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
@@ -60,6 +63,18 @@ class DomainRulesSettingsViewModelTest : BaseUnitTest {
             }
         }
         return targets
+    }
+
+    /** The rules the screen shows while the test runs. */
+    private fun shownRules(viewModel: DomainRulesSettingsViewModel): List<DomainRule> {
+        val rules = CopyOnWriteArrayList<DomainRule>()
+        CoroutineScope(Dispatchers.Unconfined).launch {
+            viewModel.rules.collect { pairs ->
+                rules.clear()
+                rules.addAll(pairs.map { it.first })
+            }
+        }
+        return rules
     }
 
     /** Waits until the condition holds, running the work of the main looper while it waits. */
@@ -253,5 +268,59 @@ class DomainRulesSettingsViewModelTest : BaseUnitTest {
 
         awaitUntil { shown.any { it.id == "restored" } }
         assertThat(shown.map { it.id }).containsExactly("restored")
+    }
+
+    @Test
+    fun `a rule of a re-pointed target keeps the app of the target when the target is deleted`() {
+        val viewModel = viewModel()
+        val rules = shownRules(viewModel)
+
+        viewModel.saveTarget("Work browser", "com.work", existingId = "target-1")
+        viewModel.startDraft()
+        viewModel.updatePattern("example.com")
+        viewModel.selectExistingTarget("target-1")
+        assertThat(viewModel.saveDraft()).isTrue()
+        awaitUntil { rules.any { it.targetId == "target-1" } }
+
+        // The target is pointed at another app and is deleted afterwards.
+        viewModel.saveTarget("Work browser", "com.other", existingId = "target-1")
+        viewModel.deleteTarget("target-1")
+
+        // The rule falls back to the app the target points at now, not to the one it pointed at
+        // before it was changed.
+        awaitUntil { rules.any { it.packageName == "com.other" } }
+        val rule = rules.single { it.targetId == "target-1" }
+        assertThat(rule.packageName).isEqualTo("com.other")
+
+        val evaluation = evaluate(
+            RuleQuery(
+                host = "example.com",
+                sourcePackage = null,
+                viablePackages = setOf("com.other"),
+            ),
+            listOf(rule),
+            emptyList(),
+        )
+        assertThat(evaluation.applied?.effectivePackage).isEqualTo("com.other")
+    }
+
+    @Test
+    fun `a domain rule which only differs in the case replaces the first one`() {
+        val viewModel = viewModel()
+        val rules = shownRules(viewModel)
+
+        viewModel.startDraft()
+        viewModel.updatePattern("Example.com")
+        viewModel.selectApp("com.browser")
+        assertThat(viewModel.saveDraft()).isTrue()
+        awaitUntil { rules.size == 1 }
+
+        viewModel.startDraft()
+        viewModel.updatePattern("example.com")
+        viewModel.selectApp("com.browser")
+        assertThat(viewModel.saveDraft()).isTrue()
+
+        awaitUntil { rules.any { it.pattern == "example.com" } }
+        assertThat(rules.map { it.pattern }).containsExactly("example.com")
     }
 }

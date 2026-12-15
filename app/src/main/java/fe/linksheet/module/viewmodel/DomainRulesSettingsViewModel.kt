@@ -178,6 +178,10 @@ class DomainRulesSettingsViewModel(
             RuleTarget(id = id, label = name, packageName = app)
 
         writeTargets(updated)
+        // The package of a rule is the hint of the target it uses, so a rule keeps routing to the
+        // app of its target when the target is deleted. The hint has to follow the target, or the
+        // rule would fall back to the app the target pointed at before it was changed.
+        refreshTargetHints(id, app)
         clearCreateTarget()
     }
 
@@ -205,6 +209,15 @@ class DomainRulesSettingsViewModel(
         )
         _ruleTargets.value = updated
         ruleTargets(updated)
+    }
+
+    /** Keeps the package hint of the rules which use the target in sync with the target. */
+    private fun refreshTargetHints(targetId: String, packageName: String) {
+        val rules = domainRules.value
+        val refreshed = rules.map { rule ->
+            if (rule.targetId == targetId) rule.copy(packageName = packageName) else rule
+        }
+        if (refreshed != rules) domainRules(refreshed)
     }
 
     /** The Add/Edit target dialog's Choose app button: the next app pick belongs to the target. */
