@@ -1,7 +1,6 @@
 package fe.linksheet.module.resolver.domainrule
 
 import assertk.assertThat
-import assertk.assertions.contains
 import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
@@ -67,9 +66,9 @@ class RuleEvaluatorTest {
 
         val reason = scopedEvaluation.applied?.reason
         assertThat(reason).isNotNull()
-        assertThat(reason?.isNotBlank()).isTrue()
-        assertThat(reason.orEmpty()).contains("example.com")
-        assertThat(reason.orEmpty()).contains("com.sender")
+        assertThat(reason.orEmpty().isNotBlank()).isTrue()
+        assertThat(reason.orEmpty().contains("example.com")).isTrue()
+        assertThat(reason.orEmpty().contains("com.sender")).isTrue()
 
         val unscoped = DomainRule("other.com", "com.a")
         val unscopedEvaluation = evaluateRules(
@@ -78,8 +77,8 @@ class RuleEvaluatorTest {
             rules = listOf(unscoped),
         )
 
-        assertThat(unscopedEvaluation.applied?.reason?.isNotBlank()).isTrue()
-        assertThat(unscopedEvaluation.applied?.reason.orEmpty()).contains("other.com")
+        assertThat(unscopedEvaluation.applied?.reason.orEmpty().isNotBlank()).isTrue()
+        assertThat(unscopedEvaluation.applied?.reason.orEmpty().contains("other.com")).isTrue()
     }
 
     @Test
