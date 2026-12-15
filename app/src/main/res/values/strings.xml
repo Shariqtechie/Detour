@@ -552,6 +552,11 @@
     <string name="domain_rules_fallback_browser">Fallback browser</string>
     <string name="domain_rules_fallback_browser_none">None</string>
     <string name="domain_rules_fallback_browser_explainer">Used when the app of a matching rule is gone or cannot open the link. Only applies to web links; without a fallback, links open in the app list as before.</string>
+    <string name="domain_rules_kind">Rule type</string>
+    <string name="domain_rules_kind_domain">Domain</string>
+    <string name="domain_rules_kind_regex">Regex</string>
+    <string name="domain_rules_kind_explainer">Matches the host only, e.g. ^(.+\.)?example\.com$</string>
+    <string name="domain_rules_regex_invalid">Enter a host pattern that is safe to match, e.g. ^(.+\.)?example\.com$</string>
     <string name="settings_bottom_sheet__title_double_tap_url">Double-tap to open</string>
     <string name="settings_bottom_sheet__subtitle_double_tap_url">Open suggested app when URL is double-tapped</string>
     <string name="settings_bottom_sheet__title_expand_fully">Expand fully</string>

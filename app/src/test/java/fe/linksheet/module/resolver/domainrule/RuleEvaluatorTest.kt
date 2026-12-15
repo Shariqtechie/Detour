@@ -105,6 +105,13 @@ class RuleEvaluatorTest {
             ),
             "com.x",
         )
+        .row(
+            listOf(
+                DomainRule("^(.+\\.)?example\\.com$", "com.a", kind = RuleKind.Regex),
+                DomainRule("example.com", "com.b"),
+            ),
+            "com.b",
+        )
         .test2<List<DomainRule>, String?> { rules ->
             evaluateRules(
                 host = "a.b.example.com",
@@ -295,28 +302,40 @@ class RuleEvaluatorTest {
         }
 
     @Test
-    fun `regex rules are deferred and never applied`() {
+    fun `a regex rule is applied when it matches the host`() {
         val regex = DomainRule("^(.+\\.)?example\\.com$", "com.a", kind = RuleKind.Regex)
 
-        val alone = evaluateRules(
-            host = "example.com",
+        val evaluation = evaluateRules(
+            host = "www.example.com",
             viablePackages = setOf("com.a"),
             rules = listOf(regex),
         )
 
-        assertThat(alone.applied).isNull()
-        assertThat(alone.hasMatchedRule).isFalse()
-        assertThat(alone.considered)
-            .containsExactly(RuleOutcome.Skipped(regex, SkipReason.InvalidRegex))
+        assertThat(evaluation.applied?.effectivePackage).isEqualTo("com.a")
+        assertThat(evaluation.applied?.specificity).isEqualTo(regex.pattern.length)
+        assertThat(evaluation.hasMatchedRule).isTrue()
+    }
 
+    @Test
+    fun `a domain rule wins over a matching regex rule`() {
+        val regex = DomainRule("^(.+\\.)?example\\.com$", "com.a", kind = RuleKind.Regex)
         val domain = DomainRule("example.com", "com.b")
-        val withDomain = evaluateRules(
+
+        val evaluation = evaluateRules(
             host = "example.com",
             viablePackages = setOf("com.a", "com.b"),
             rules = listOf(regex, domain),
         )
 
-        assertThat(withDomain.applied?.effectivePackage).isEqualTo("com.b")
-        assertThat(withDomain.hasMatchedRule).isTrue()
+        assertThat(evaluation.applied?.effectivePackage).isEqualTo("com.b")
+        assertThat(evaluation.considered.none { outcome -> outcome.ruleOrNull()?.kind == RuleKind.Regex })
+            .isTrue()
+    }
+
+    /** The rule of an outcome, when the outcome belongs to a rule. */
+    private fun RuleOutcome.ruleOrNull(): DomainRule? = when (this) {
+        is RuleOutcome.Applied -> rule
+        is RuleOutcome.Skipped -> rule
+        RuleOutcome.NoMatch -> null
     }
 }

@@ -3,6 +3,12 @@ package fe.linksheet.module.resolver.domainrule
 import java.net.IDN
 
 /**
+ * The longest host a regular expression is matched against. A host name is at most 253 characters
+ * long, so a longer host is never matched by a regular expression.
+ */
+private const val MaxRegexHostLength = 253
+
+/**
  * A routing query: the host of the link, the app that sent it and the packages that can handle it.
  *
  * [sourcePackage] is null when the source is unknown (share sheet, clipboard tile or Detour itself).
@@ -45,8 +51,11 @@ enum class SkipReason {
     /** The rule only applies to another source app. */
     ScopedToOtherSource,
 
-    /** The rule is a regular expression, which is not evaluated yet. */
+    /** The rule is a regular expression that is not safe to use, so it is never compiled. */
     InvalidRegex,
+
+    /** The rule is a regular expression and the host does not match it. */
+    NoMatch,
 
     /** The link is not a web link, so no rule can apply to it. */
     NotViableScheme,
@@ -76,6 +85,10 @@ data class Evaluation(
  * next rule is tried, so a missing app never ends in a dead end. When every matched rule had an
  * unusable target, the global fallback browser takes over - but only for a link a rule applies to.
  *
+ * A regular expression is matched against the normalized host only, and only when it belongs to the
+ * safe subset of [validateHostRegex]. A pattern outside that subset is skipped instead of compiled, so
+ * it can neither hang nor throw while the sheet waits.
+ *
  * [RuleQuery.sourcePackage] comes from the intent referrer, which any app can spoof. It is therefore
  * only used to rank rules, never to widen what a rule may do.
  */
@@ -88,6 +101,10 @@ fun evaluate(query: RuleQuery, rules: List<DomainRule>, targets: List<RuleTarget
             hasMatchedRule = false,
         )
     }
+
+    // A regular expression is only matched against a host of a valid length, so no link can make the
+    // matcher work on an unbounded input.
+    val regexHost = host.takeIf { it.length <= MaxRegexHostLength }
 
     val targetsById = targets.associateBy { it.id }
     val considered = mutableListOf<RuleOutcome>()
@@ -103,11 +120,20 @@ fun evaluate(query: RuleQuery, rules: List<DomainRule>, targets: List<RuleTarget
             continue
         }
 
-        // Regular expressions are not evaluated yet: they are never compiled here, so they can neither
-        // match nor throw. Domain rules always win ahead of them.
         if (rule.kind == RuleKind.Regex) {
-            considered += RuleOutcome.Skipped(rule, SkipReason.InvalidRegex)
-            continue
+            // The pattern is only compiled when it is safe to use, so an invalid pattern is skipped
+            // instead of reaching the matcher.
+            val pattern = compileHostRegex(rule.pattern)
+            when {
+                pattern == null -> {
+                    considered += RuleOutcome.Skipped(rule, SkipReason.InvalidRegex)
+                    continue
+                }
+                regexHost == null || !pattern.matcher(regexHost).matches() -> {
+                    considered += RuleOutcome.Skipped(rule, SkipReason.NoMatch)
+                    continue
+                }
+            }
         }
 
         val target = rule.targetId?.let { targetsById[it] }
@@ -123,7 +149,7 @@ fun evaluate(query: RuleQuery, rules: List<DomainRule>, targets: List<RuleTarget
             rule = rule,
             target = target,
             effectivePackage = effectivePackage,
-            specificity = rule.normalizedPattern().length,
+            specificity = ruleSpecificity(rule),
             reason = appliedReason(rule, target),
         )
         considered += winner
@@ -155,7 +181,7 @@ fun evaluate(query: RuleQuery, rules: List<DomainRule>, targets: List<RuleTarget
                 rule = unavailableRule,
                 target = null,
                 effectivePackage = fallback,
-                specificity = unavailableRule.normalizedPattern().length,
+                specificity = ruleSpecificity(unavailableRule),
                 reason = "fallback browser (rule target unavailable: ${unavailableRule.pattern})",
             )
             considered += winner
@@ -203,6 +229,12 @@ private fun patternSpecificity(rule: DomainRule): Int = when (rule.kind) {
     RuleKind.Regex -> 0
 }
 
+/** The specificity of a rule that was applied: the length of the pattern it matches with. */
+private fun ruleSpecificity(rule: DomainRule): Int = when (rule.kind) {
+    RuleKind.Domain -> rule.normalizedPattern().length
+    RuleKind.Regex -> rule.pattern.length
+}
+
 /** A wildcard rule is more specific than a bare domain of the same length. */
 private fun wildcardRank(rule: DomainRule): Int = when (rule.kind) {
     RuleKind.Domain -> if (rule.isWildcard) 0 else 1
@@ -222,7 +254,8 @@ private fun normalizeHost(host: String): String {
 }
 
 private fun appliedReason(rule: DomainRule, target: RuleTarget?): String {
+    val kind = if (rule.kind == RuleKind.Regex) "regex rule" else "domain rule"
     val scope = rule.sourcePackage?.let { "from $it" } ?: "any source"
     val targetPart = target?.let { " via ${it.label}" } ?: ""
-    return "domain rule ${rule.pattern}$targetPart ($scope)"
+    return "$kind ${rule.pattern}$targetPart ($scope)"
 }
