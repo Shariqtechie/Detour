@@ -234,6 +234,31 @@ class RuleEvaluatorTest {
     }
 
     @Test
+    fun `every rule using a named target follows that target's current app`() {
+        val first = DomainRule("one.example.com", "com.old", targetId = "shared")
+        val second = DomainRule("two.example.com", "com.old", targetId = "shared")
+        val target = RuleTarget("shared", "Work browser", "com.new")
+
+        val firstEvaluation = evaluateRules(
+            host = "one.example.com",
+            viablePackages = setOf("com.new"),
+            rules = listOf(first, second),
+            targets = listOf(target),
+        )
+        val secondEvaluation = evaluateRules(
+            host = "two.example.com",
+            viablePackages = setOf("com.new"),
+            rules = listOf(first, second),
+            targets = listOf(target),
+        )
+
+        assertThat(firstEvaluation.applied?.effectivePackage).isEqualTo("com.new")
+        assertThat(firstEvaluation.applied?.target).isEqualTo(target)
+        assertThat(secondEvaluation.applied?.effectivePackage).isEqualTo("com.new")
+        assertThat(secondEvaluation.applied?.target).isEqualTo(target)
+    }
+
+    @Test
     fun `an unviable rule is skipped and the next viable rule wins`() {
         val unviable = DomainRule("a.b.example.com", "com.gone")
         val viable = DomainRule("example.com", "com.here")
