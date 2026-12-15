@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed: apps showing twice in the sheet for downloadable links.
 - Fixed: Detour could appear twice in the Android chooser for the same link. The two overlapping link handlers are now one.
 - Fixed: a crash when an app was installed or removed while Detour was running on Android 14 and newer.
+- Routing rules: per-host domain rules now apply reliably even when a specific default browser is selected (they could be silently ignored before), and a matching rule still opens its app directly. Rules now also carry a kind, an optional source app and optional named targets that several hosts can share, and existing rules are read exactly as before.
 
 ## [0.2.0] - 2026-12-09
 
