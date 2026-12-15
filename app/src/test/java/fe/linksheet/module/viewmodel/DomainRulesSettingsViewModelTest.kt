@@ -2,25 +2,37 @@ package fe.linksheet.module.viewmodel
 
 import android.content.ContextWrapper
 import android.os.Build
+import android.os.Looper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNotEqualTo
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
+import fe.composekit.preference.util.reload
+import fe.linksheet.module.preference.app.AppPreferences
 import fe.linksheet.module.preference.app.DefaultAppPreferenceRepository
 import fe.linksheet.module.resolver.domainrule.RuleKind
+import fe.linksheet.module.resolver.domainrule.RuleTarget
 import fe.linksheet.testlib.core.BaseUnitTest
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [Build.VERSION_CODES.BAKLAVA])
 class DomainRulesSettingsViewModelTest : BaseUnitTest {
+
+    private lateinit var repository: DefaultAppPreferenceRepository
 
     private fun viewModel(): DomainRulesSettingsViewModel {
         // Preference writes outlive the test that launched them. Give each view model its own file so
@@ -30,11 +42,35 @@ class DomainRulesSettingsViewModelTest : BaseUnitTest {
             override fun getSharedPreferences(name: String, mode: Int) =
                 super.getSharedPreferences("$preferenceFile-$name", mode)
         }
+        repository = DefaultAppPreferenceRepository(context)
         return DomainRulesSettingsViewModel(
             allAppsUseCase = mockk(relaxed = true),
             launcherService = mockk(relaxed = true),
-            preferenceRepository = DefaultAppPreferenceRepository(context),
+            preferenceRepository = repository,
         )
+    }
+
+    /** The targets the screen shows while the test runs. */
+    private fun shownTargets(viewModel: DomainRulesSettingsViewModel): List<RuleTarget> {
+        val targets = CopyOnWriteArrayList<RuleTarget>()
+        CoroutineScope(Dispatchers.Unconfined).launch {
+            viewModel.targets.collect { pairs ->
+                targets.clear()
+                targets.addAll(pairs.map { it.first })
+            }
+        }
+        return targets
+    }
+
+    /** Waits until the condition holds, running the work of the main looper while it waits. */
+    private fun awaitUntil(timeoutMillis: Long = 5_000, condition: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + timeoutMillis
+        while (System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (condition()) return
+            Thread.sleep(20)
+        }
+        throw AssertionError("The condition was not met within $timeoutMillis ms")
     }
 
     @Test
@@ -196,5 +232,26 @@ class DomainRulesSettingsViewModelTest : BaseUnitTest {
 
         assertThat(viewModel.saveDraft()).isTrue()
         assertThat(viewModel.draft.value).isEqualTo(DomainRuleDraft.Idle)
+    }
+
+    @Test
+    fun `the screen follows the target preference again after a local change`() {
+        val viewModel = viewModel()
+        val shown = shownTargets(viewModel)
+
+        viewModel.saveTarget("Work browser", "com.work", existingId = "target-1")
+        awaitUntil { repository.get(AppPreferences.domainRules.targets).any { it.id == "target-1" } }
+        awaitUntil { shown.any { it.id == "target-1" } }
+
+        // A backup restore writes the preference behind the screen's back. The screen has to follow
+        // it, otherwise the resolver routes to a different target than the one on the screen.
+        repository.put(
+            AppPreferences.domainRules.targets,
+            listOf(RuleTarget("restored", "Restored browser", "com.restored")),
+        )
+        repository.reload(AppPreferences.domainRules.targets.key)
+
+        awaitUntil { shown.any { it.id == "restored" } }
+        assertThat(shown.map { it.id }).containsExactly("restored")
     }
 }

@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 class DomainRulesSettingsViewModel(
     private val allAppsUseCase: AllAppsUseCase,
@@ -34,9 +34,11 @@ class DomainRulesSettingsViewModel(
     private val domainRules = preferenceRepository.asViewModelState(AppPreferences.domainRules.rules)
     private val ruleTargets = preferenceRepository.asViewModelState(AppPreferences.domainRules.targets)
 
-    // The preference's async initial reload can land after a user write. Once the UI has changed the
-    // target list, that reload must not roll the change back, so the local flow becomes authoritative.
-    private val targetsModified = AtomicBoolean(false)
+    // The preference's async initial reload can land after a user write, so the local list stays
+    // authoritative until the preference shows the value that was written. A value that comes from
+    // somewhere else (a backup restore, for example) is followed again, so the screen never stops
+    // watching the preference.
+    private val lastWrite = AtomicReference<TargetWrite?>(null)
     private val _ruleTargets = MutableStateFlow(ruleTargets.value)
 
     private val fallbackBrowserState =
@@ -115,7 +117,18 @@ class DomainRulesSettingsViewModel(
     init {
         viewModelScope.launch(Dispatchers.IO) {
             ruleTargets.stateFlow.collect { loaded ->
-                if (!targetsModified.get()) _ruleTargets.value = loaded
+                val write = lastWrite.get()
+                _ruleTargets.value = when {
+                    // Nothing was written yet: the preference is the only source.
+                    write == null -> loaded
+                    // The write landed: the local list is what the preference holds.
+                    loaded == write.written -> write.written
+                    // A late reload of the value from before the write must not roll the write back.
+                    loaded in write.previous -> write.written
+                    // A change from somewhere else is followed, so the screen and the resolver do
+                    // not disagree about the targets.
+                    else -> loaded
+                }
             }
         }
         viewModelScope.launch(Dispatchers.IO) {
@@ -164,9 +177,7 @@ class DomainRulesSettingsViewModel(
             .filterNot { it.id == id } +
             RuleTarget(id = id, label = name, packageName = app)
 
-        targetsModified.set(true)
-        _ruleTargets.value = updated
-        ruleTargets(updated)
+        writeTargets(updated)
         clearCreateTarget()
     }
 
@@ -176,7 +187,22 @@ class DomainRulesSettingsViewModel(
             .distinctBy { it.id }
             .filterNot { it.id == targetId }
 
-        targetsModified.set(true)
+        writeTargets(updated)
+    }
+
+    /**
+     * Writes the target list to the preference and shows it right away.
+     *
+     * The write is remembered, so the asynchronous reload of the preference cannot roll it back,
+     * while a change from somewhere else is still followed.
+     */
+    private fun writeTargets(updated: List<RuleTarget>) {
+        lastWrite.set(
+            TargetWrite(
+                written = updated,
+                previous = setOf(_ruleTargets.value, ruleTargets.value),
+            )
+        )
         _ruleTargets.value = updated
         ruleTargets(updated)
     }
@@ -324,6 +350,17 @@ class DomainRulesSettingsViewModel(
         }
     }
 }
+
+/**
+ * A write of the target list: what was written and what the list looked like before.
+ *
+ * The values from before the write are the ones a late reload of the preference can show, and they
+ * must not roll the write back.
+ */
+private data class TargetWrite(
+    val written: List<RuleTarget>,
+    val previous: Set<List<RuleTarget>>,
+)
 
 sealed interface DomainRuleDraft {
     data object Idle : DomainRuleDraft
