@@ -118,6 +118,7 @@ data class PreferredAppSettings(
     val domainRules: () -> List<DomainRule>,
     val ruleTargets: () -> List<RuleTarget>,
     val fallbackBrowser: () -> String?,
+    val bypassSheetForUnruled: () -> Boolean,
 )
 
 data class BottomSheetSettings(
@@ -248,6 +249,7 @@ fun createSettings(
             domainRules = prefRepo.asFunction(AppPreferences.domainRules.rules),
             ruleTargets = prefRepo.asFunction(AppPreferences.domainRules.targets),
             fallbackBrowser = { fallbackBrowserPreference()?.takeIf { it.isNotBlank() } },
+            bypassSheetForUnruled = prefRepo.asFunction(AppPreferences.browserMode.bypassSheetForUnruled),
         ),
         parseTextUrlsToHttps = experimentRepository.asFunction(Experiments.parseTextUrlsToHttps),
         clearUrlsSkipUnchanged = experimentRepository.asFunction(Experiments.clearUrlsSkipUnchanged),
