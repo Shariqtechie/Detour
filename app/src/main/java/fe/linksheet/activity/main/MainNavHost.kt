@@ -216,6 +216,7 @@ fun MainNavHost(
             DomainRuleAppPickerRoute(
                 onBackPressed = onBackPressed,
                 viewModelStoreOwner = parentEntry ?: entry,
+                navEntry = entry,
             )
         }
 

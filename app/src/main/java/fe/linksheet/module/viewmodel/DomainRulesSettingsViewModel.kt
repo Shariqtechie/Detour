@@ -4,6 +4,7 @@ import android.content.ComponentName
 import androidx.lifecycle.viewModelScope
 import app.linksheet.api.preference.AppPreferenceRepository
 import app.linksheet.feature.app.applist.AppListModel
+import app.linksheet.feature.app.core.IAppInfo
 import app.linksheet.feature.app.core.PackageLauncherService
 import app.linksheet.feature.app.usecase.AllAppsUseCase
 import fe.kotlin.extension.iterable.mapToSet
@@ -14,6 +15,7 @@ import fe.linksheet.module.viewmodel.base.BaseViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +28,9 @@ class DomainRulesSettingsViewModel(
 ) : BaseViewModel(preferenceRepository) {
     private val domainRules = preferenceRepository.asViewModelState(AppPreferences.domainRules.rules)
 
+    private val fallbackBrowserState =
+        preferenceRepository.asViewModelState(AppPreferences.browserMode.routingFallbackBrowser)
+
     private val _appLabels = MutableStateFlow<Map<String, String>>(emptyMap())
     val appLabels = _appLabels.asStateFlow()
 
@@ -37,10 +42,29 @@ class DomainRulesSettingsViewModel(
             initialValue = emptyList<Pair<DomainRule, String?>>()
         )
 
+    /** The package of the global fallback browser, null when no fallback is set. */
+    val fallbackBrowser = fallbackBrowserState.stateFlow
+        .map { packageName -> packageName?.takeIf { it.isNotBlank() } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = null
+        )
+
+    /** The label of the fallback browser, null when no fallback is set or its app is unknown. */
+    val fallbackBrowserLabel = combine(fallbackBrowser, _appLabels) { packageName, labels ->
+        packageName?.let { labels[it] }
+    }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = null
+        )
+
     val draft = MutableStateFlow<DomainRuleDraft>(DomainRuleDraft.Idle)
 
     val appListModel by lazy {
-        AppListModel(
+        AppListModel<IAppInfo>(
             queryApps = {
                 val apps = allAppsUseCase.queryAllApps()
                 val launcherComponents = launcherService.hasLauncher(apps.mapToSet { it.packageName }).first
@@ -100,6 +124,42 @@ class DomainRulesSettingsViewModel(
 
     fun delete(rule: DomainRule) {
         domainRules(domainRules.value - rule)
+    }
+
+    /**
+     * Stores the global fallback browser. A null package clears the fallback.
+     *
+     * The fallback is not part of a rule, so it never opens the add rule dialog: the draft stays idle
+     * and coming back from the picker does not resurrect it.
+     */
+    fun selectFallbackBrowser(packageName: String?) {
+        fallbackBrowserState(packageName?.takeIf { it.isNotBlank() } ?: "")
+        draft.value = DomainRuleDraft.Idle
+    }
+
+    /** Opens the fallback picker. The picker mode comes from the navigation route, not from the draft. */
+    fun startFallbackPicker() {
+        draft.value = DomainRuleDraft.Idle
+    }
+
+    /** What the app picker is used for. The mode travels in the navigation route. */
+    enum class PickerMode {
+        /** Picking the app of a new rule. */
+        Target,
+
+        /** Picking the global fallback browser. */
+        FallbackBrowser;
+
+        companion object {
+            /**
+             * The mode of the navigation argument. An absent or unknown argument means the target
+             * picker, so the picker never fails over an argument it does not understand.
+             */
+            fun fromArgument(value: String?): PickerMode {
+                if (value == null) return Target
+                return entries.firstOrNull { it.name == value } ?: Target
+            }
+        }
     }
 }
 

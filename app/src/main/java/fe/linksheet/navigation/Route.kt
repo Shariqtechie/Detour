@@ -3,6 +3,7 @@ package fe.linksheet.navigation
 
 import androidx.annotation.Keep
 import fe.composekit.route.Route
+import fe.linksheet.module.viewmodel.DomainRulesSettingsViewModel
 import fe.linksheet.module.viewmodel.PreferredBrowserViewModel
 import kotlinx.serialization.Serializable
 
@@ -68,7 +69,12 @@ const val notificationSettingsRoute = "notification_settings_route"
 const val bottomSheetSettingsRoute = "bottom_sheet_settings_route"
 const val hiddenAppsSettingsRoute = "hidden_apps_settings_route"
 const val domainRulesSettingsRoute = "domain_rules_settings_route"
-const val domainRuleAppPickerRoute = "domain_rules_app_picker_route"
+const val domainRuleAppPickerRoute = "domain_rules_app_picker_route/{mode}"
+
+/** The route of the app picker in the given [mode]. */
+fun domainRuleAppPickerRoute(mode: DomainRulesSettingsViewModel.PickerMode): String {
+    return domainRuleAppPickerRoute.replace("{mode}", mode.name)
+}
 
 @Keep
 @Serializable

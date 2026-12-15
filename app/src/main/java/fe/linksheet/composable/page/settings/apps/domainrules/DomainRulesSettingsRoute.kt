@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,6 +50,8 @@ fun DomainRulesSettingsRoute(
 ) {
     val rules by viewModel.rules.collectAsStateWithLifecycle()
     val appLabels by viewModel.appLabels.collectAsStateWithLifecycle()
+    val fallbackBrowser by viewModel.fallbackBrowser.collectAsStateWithLifecycle()
+    val fallbackBrowserLabel by viewModel.fallbackBrowserLabel.collectAsStateWithLifecycle()
     val draft by viewModel.draft.collectAsStateWithLifecycle()
     var invalid by remember { mutableStateOf(false) }
 
@@ -56,6 +59,28 @@ fun DomainRulesSettingsRoute(
         headline = stringResource(id = R.string.domain_rules_title),
         onBackPressed = onBackPressed
     ) {
+        group(size = 1) {
+            item(key = R.string.domain_rules_fallback_browser) { padding, shape ->
+                DefaultTwoLineIconClickableShapeListItem(
+                    shape = shape,
+                    padding = padding,
+                    headlineContent = textContent(R.string.domain_rules_fallback_browser),
+                    supportingContent = text(
+                        fallbackBrowserLabel
+                            ?: fallbackBrowser
+                            ?: stringResource(id = R.string.domain_rules_fallback_browser_none)
+                    ),
+                    icon = Icons.Outlined.Language.iconPainter,
+                    onClick = {
+                        viewModel.startFallbackPicker()
+                        navigate(
+                            domainRuleAppPickerRoute(DomainRulesSettingsViewModel.PickerMode.FallbackBrowser)
+                        )
+                    }
+                )
+            }
+        }
+
         group(size = rules.size + 1) {
             item(key = R.string.domain_rules_add) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(
@@ -91,7 +116,9 @@ fun DomainRulesSettingsRoute(
                         invalid = false
                         viewModel.updatePattern(it)
                     },
-                    onChooseApp = { navigate(domainRuleAppPickerRoute) },
+                    onChooseApp = {
+                        navigate(domainRuleAppPickerRoute(DomainRulesSettingsViewModel.PickerMode.Target))
+                    },
                     onDismiss = {
                         invalid = false
                         viewModel.cancelDraft()
