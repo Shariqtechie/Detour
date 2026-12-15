@@ -19,6 +19,18 @@ import org.junit.jupiter.api.Test
  */
 class RegexSafetyTest {
 
+    /** The patterns of the safe subset: the corpus every change of the validator has to keep. */
+    private val acceptedPatterns = listOf(
+        "^(.+\\.)?youtu\\.be$",
+        "^(.+\\.)?example\\.com$",
+        "^.*\\.example\\.com$",
+        "^m\\.(twitter|x)\\.com$",
+        "^localhost$",
+        "(a+)?",
+        "(a{2,3})?",
+        "^a?b$",
+    )
+
     @Test
     fun `a group with a quantifier inside is rejected`() {
         assertThat(validateHostRegex("(a+)+$")).isFalse()
@@ -80,12 +92,92 @@ class RegexSafetyTest {
     }
 
     @Test
+    fun `a count which does not fit into an int is rejected instead of thrown`() {
+        assertThat(validateHostRegex("a{99999999999999999999}")).isFalse()
+        assertThat(validateHostRegex("a{1,99999999999999999999}")).isFalse()
+    }
+
+    @Test
     fun `realistic host patterns are accepted`() {
         assertThat(validateHostRegex("^(.+\\.)?youtu\\.be$")).isTrue()
         assertThat(validateHostRegex("^(.+\\.)?example\\.com$")).isTrue()
         assertThat(validateHostRegex("^.*\\.example\\.com$")).isTrue()
         assertThat(validateHostRegex("^m\\.(twitter|x)\\.com$")).isTrue()
         assertThat(validateHostRegex("^localhost$")).isTrue()
+    }
+
+    @Test
+    fun `a sequence of unbounded quantifiers is rejected`() {
+        // Two repeating quantifiers in the same sequence can match the same text in more than one
+        // way, so the matcher backtracks over every combination of them.
+        assertThat(validateHostRegex("a*a*a*a*a*b")).isFalse()
+        assertThat(validateHostRegex(".*.*.*.*.*z")).isFalse()
+        assertThat(validateHostRegex("[a-z]*[a-z]*[a-z]*z")).isFalse()
+        assertThat(validateHostRegex("a+?a+?a+?b")).isFalse()
+        assertThat(validateHostRegex("(a*)(a*)")).isFalse()
+        assertThat(validateHostRegex("^(a*)(b*)$")).isFalse()
+    }
+
+    @Test
+    fun `a sequence of optional quantifiers is rejected`() {
+        // An optional quantifier may or may not consume the text in front of it, so two of them in
+        // the same sequence match the same text in more than one way. That is the exponential shape:
+        // a chain of optional quantifiers needs more than a second to match a host of the maximum
+        // length, so it must never reach the matcher.
+        assertThat(validateHostRegex("a?a?a?a?a?b")).isFalse()
+        assertThat(validateHostRegex("a{0,1}a{0,1}b")).isFalse()
+        assertThat(validateHostRegex("a?a*b")).isFalse()
+        assertThat(validateHostRegex("a*a?b")).isFalse()
+        assertThat(validateHostRegex("a?a?b")).isFalse()
+    }
+
+    @Test
+    fun `an optional chain never reaches the matcher`() {
+        // A chain of optional quantifiers needs more than a second to match a host of the maximum
+        // length, so it must never reach the matcher. A single optional quantifier stays part of
+        // the safe subset, so the chain starts with two of them.
+        (2..40).forEach { count ->
+            val pattern = "a?".repeat(count) + "b"
+            assertThat(validateHostRegex(pattern)).isFalse()
+            assertThat(compileHostRegex(pattern)).isNull()
+        }
+
+        // The same chain inside a group is rejected as well.
+        (2..40).forEach { count ->
+            val pattern = "(" + "a?".repeat(count) + ")?b"
+            assertThat(validateHostRegex(pattern)).isFalse()
+            assertThat(compileHostRegex(pattern)).isNull()
+        }
+
+        // And the same chain inside a nested group.
+        (2..40).forEach { count ->
+            val pattern = "((" + "a?".repeat(count) + ")?)?b"
+            assertThat(validateHostRegex(pattern)).isFalse()
+            assertThat(compileHostRegex(pattern)).isNull()
+        }
+    }
+
+    @Test
+    fun `an optional group next to another optional quantifier is rejected`() {
+        assertThat(validateHostRegex("(a?)?(b?)?")).isFalse()
+        assertThat(validateHostRegex("(?:a?)?(?:b?)?")).isFalse()
+        assertThat(validateHostRegex("(a?)?a?")).isFalse()
+        assertThat(validateHostRegex("(a*)?(b*)?")).isFalse()
+        assertThat(validateHostRegex("^(a?)?(b?)?c$")).isFalse()
+    }
+
+    @Test
+    fun `a single optional quantifier is accepted`() {
+        assertThat(validateHostRegex("^a?b$")).isTrue()
+        assertThat(validateHostRegex("^a{0,1}b$")).isTrue()
+        assertThat(validateHostRegex("(a?)?")).isTrue()
+    }
+
+    @Test
+    fun `the accepted corpus is still accepted`() {
+        acceptedPatterns.forEach { pattern ->
+            assertThat(validateHostRegex(pattern)).isTrue()
+        }
     }
 
     @Test
@@ -103,16 +195,9 @@ class RegexSafetyTest {
     @Test
     fun `matching the accepted patterns against a long host stays fast`() {
         val host = "a".repeat(253)
-        val patterns = listOf(
-            "^(.+\\.)?youtu\\.be$",
-            "^(.+\\.)?example\\.com$",
-            "^.*\\.example\\.com$",
-            "^m\\.(twitter|x)\\.com$",
-            "^localhost$",
-        )
 
         val start = System.nanoTime()
-        patterns.forEach { pattern ->
+        acceptedPatterns.forEach { pattern ->
             val compiled = compileHostRegex(pattern)
             assertThat(compiled).isNotNull()
             compiled!!.matcher(host).matches()

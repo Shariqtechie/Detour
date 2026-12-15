@@ -137,6 +137,10 @@ class BottomSheetViewModel(
     // Metadata updates which arrived before the sheet showed their link.
     private val metadataMerger = MetadataUpdateMerger()
 
+    // The app of a result is launched at most once: a metadata update carries the same app, so it
+    // must not start it a second time.
+    private val autoLaunchGate = AutoLaunchGate()
+
     private val _urlTools = MutableStateFlow(UrlTools())
     val urlTools = _urlTools.asStateFlow()
 
@@ -215,6 +219,7 @@ class BottomSheetViewModel(
         return viewModelScope.launch(Dispatchers.IO) {
             if (reset) {
                 metadataMerger.clear()
+                autoLaunchGate.reset()
                 _resolveResultFlow.emit(BottomSheetState.Pending)
             }
             val resolveResult = intentResolver.resolve(intent, options)
@@ -550,6 +555,10 @@ class BottomSheetViewModel(
     suspend fun maybeHandleResult(state: BottomSheetState?): Launchable? {
         return when (state) {
             is BottomSheetState.Default if state.result.hasAutoLaunchApp && state.result.app != null -> {
+                // The app of a result is launched once: a metadata update of the same link carries
+                // the same app and must not start it again.
+                if (!autoLaunchGate.tryAcquire()) return null
+
                 makeOpenAppIntent(
                     state.result.app,
                     state.result.intent,

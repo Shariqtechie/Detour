@@ -24,6 +24,9 @@ import java.util.regex.Pattern
  *   the classic catastrophic backtracking shape
  * - a group quantified by `?` or `{0,1}` unless its body holds exactly one quantifier on a plain atom
  *   and neither an alternation nor a nested group
+ * - a sequence with more than one ambiguous quantifier (`a*a*`, `a?a?`, `.*.*z`), because two of
+ *   them can match the same text in more than one way, which is the shape that backtracks
+ *   catastrophically
  * - `\p{...}` outside the ASCII whitelist, patterns longer than [MaxPatternLength] characters and
  *   patterns that do not compile
  */
@@ -151,7 +154,12 @@ private class HostRegexParser(private val source: String) {
     fun isSafe(): Boolean {
         val branches = parseBranches() ?: return false
         if (failed || position != source.length) return false
-        return branches.all { branch -> branch.all { hasSafeGroupQuantifiers(it) } }
+        if (!branches.all { branch -> branch.all { hasSafeGroupQuantifiers(it) } }) return false
+        // A sequence may hold at most one ambiguous quantifier: two of them in the same sequence
+        // can match the same text in more than one way, which is the shape that backtracks
+        // catastrophically. An optional quantifier is ambiguous as well, because it may or may not
+        // consume the text in front of it.
+        return branches.all { branch -> ambiguityCountOf(branch) <= 1 }
     }
 
     /** Parses the branches of an alternation, the whole pattern when it is not inside a group. */
@@ -407,7 +415,12 @@ private class HostRegexParser(private val source: String) {
             failed = true
             return null
         }
-        val minimum = source.substring(minimumStart, position).toInt()
+        // A count that does not fit into an Int is not a count this subset knows: it is refused
+        // instead of thrown, so the validator stays total for every input.
+        val minimum = source.substring(minimumStart, position).toIntOrNull() ?: run {
+            failed = true
+            return null
+        }
 
         var maximum = minimum
         if (position < source.length && source[position] == ',') {
@@ -415,7 +428,10 @@ private class HostRegexParser(private val source: String) {
             val maximumStart = position
             while (position < source.length && source[position] in '0'..'9') position++
             maximum = if (position == maximumStart) Int.MAX_VALUE else {
-                source.substring(maximumStart, position).toInt()
+                source.substring(maximumStart, position).toIntOrNull() ?: run {
+                    failed = true
+                    return null
+                }
             }
         }
 
@@ -450,6 +466,40 @@ private fun hasSafeGroupQuantifiers(node: RegexNode): Boolean = when (node) {
         if (quantifier != null && !hasSafeGroupQuantifier(node, quantifier)) return false
         node.body.all { hasSafeGroupQuantifiers(it) }
     }
+}
+
+/**
+ * Counts the ambiguous quantifiers of a sequence, including the ones inside its groups.
+ *
+ * Only the largest count of the alternation branches is used, because a pattern takes one branch.
+ */
+private fun ambiguityCountOf(nodes: List<RegexNode>): Int = nodes.sumOf { ambiguityCountOf(it) }
+
+/** Counts the ambiguous quantifiers of a single node. */
+private fun ambiguityCountOf(node: RegexNode): Int = when (node) {
+    is RegexAtom -> when (node.quantifier?.kind) {
+        // The atom may repeat many times: ambiguous.
+        QuantifierKind.REPEAT -> 1
+        // The atom may be missing: two optional atoms in the same sequence can match the same
+        // text in more than one way, which is the exponential shape.
+        QuantifierKind.OPTIONAL -> 1
+        QuantifierKind.EXACTLY_ONE, null -> 0
+    }
+    is RegexGroup -> {
+        val body = ambiguityCountOf(node.body)
+        // The group's own quantifier only adds ambiguity when its body is unambiguous: an
+        // ambiguous body already spends the budget of the sequence, so the group is not counted
+        // twice. A group around an unambiguous body is ambiguous on its own, because it may be
+        // missing or may repeat.
+        val own = when {
+            body != 0 -> 0
+            node.quantifier?.kind == QuantifierKind.REPEAT -> 1
+            node.quantifier?.kind == QuantifierKind.OPTIONAL -> 1
+            else -> 0
+        }
+        maxOf(own, body)
+    }
+    is RegexAlternation -> node.branches.maxOf { ambiguityCountOf(it) }
 }
 
 /**
