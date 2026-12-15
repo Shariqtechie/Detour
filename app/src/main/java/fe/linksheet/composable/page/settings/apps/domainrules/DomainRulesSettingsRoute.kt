@@ -135,7 +135,15 @@ fun DomainRulesSettingsRoute(
             }
         }
 
-        group(size = targets.size + 1) {
+        group(size = targets.size + 2) {
+            item(key = R.string.domain_rules_targets_title) { padding, _ ->
+                Text(
+                    modifier = Modifier.padding(padding),
+                    text = stringResource(id = R.string.domain_rules_targets_title),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
+
             item(key = R.string.domain_rules_targets_add) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(
                     shape = shape,
