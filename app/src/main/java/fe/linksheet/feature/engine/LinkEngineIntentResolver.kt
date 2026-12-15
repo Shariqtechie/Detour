@@ -4,9 +4,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ResolveInfo
 import android.net.Uri
+import app.linksheet.feature.app.core.AppInfoCreator
 import app.linksheet.feature.app.core.PackageIntentHandler
 import app.linksheet.feature.app.core.PackageLauncherService
 import app.linksheet.feature.browser.core.PrivateBrowsingService
+import app.linksheet.feature.downloader.core.isDownloadable
 import app.linksheet.feature.engine.core.*
 import app.linksheet.feature.engine.core.context.DefaultEngineRunContext
 import app.linksheet.feature.engine.core.context.IgnoreLibRedirectExtra
@@ -29,6 +31,8 @@ import fe.linksheet.module.repository.AppSelectionHistoryRepository
 import fe.linksheet.module.repository.PreferredAppRepository
 import fe.linksheet.module.resolver.*
 import fe.linksheet.module.resolver.ImprovedIntentResolver.Companion.IntentKeyResolveRedirects
+import fe.linksheet.module.resolver.domainrule.RuleFallback
+import fe.linksheet.module.resolver.domainrule.RuleFallback.DownloadState
 import fe.linksheet.module.resolver.module.IntentResolverSettings
 import fe.linksheet.module.resolver.util.AppSorter
 import fe.linksheet.module.resolver.util.CustomTabHandler
@@ -61,6 +65,7 @@ class LinkEngineIntentResolver(
     private val preferredAppRepository: PreferredAppRepository,
     private val packageIntentHandler: PackageIntentHandler,
     private val packageLauncherService: PackageLauncherService,
+    private val appInfoCreator: AppInfoCreator,
     private val appSorter: AppSorter,
     private val browserHandler: ImprovedBrowserHandler,
     private val inAppBrowserHandler: InAppBrowserHandler,
@@ -285,6 +290,30 @@ class LinkEngineIntentResolver(
 
         val sealedContext = context.seal()
         val downloadResult = sealedContext[ContextResultId.Download]
+
+        // The bypass of the sheet is decided once, right here. The engine has no metadata update
+        // afterwards, so the decision can never change while the sheet is visible.
+        val fallbackPackage = settings.preferredAppSettings.fallbackBrowser()
+        val viablePackages = resolveList.mapNotNull { it.activityInfo?.packageName }.toSet()
+        val bypassTarget = if (RuleFallback.shouldBypassSheet(
+                enabled = settings.preferredAppSettings.bypassSheetForUnruled(),
+                fallbackPackage = fallbackPackage,
+                scheme = resultUri.scheme,
+                sourcePackage = knownSourcePackage(referringPackage?.packageName, selfPackage),
+                hasAlways = app != null,
+                hasMatchedRule = ruleResult.hasMatchedRule,
+                downloadState = when {
+                    downloadResult == null -> DownloadState.FinishedNotDownloadable
+                    downloadResult.toFetchResult().isDownloadable() -> DownloadState.FinishedDownloadable
+                    else -> DownloadState.FinishedNotDownloadable
+                },
+                viablePackages = viablePackages,
+            )
+        ) {
+            resolveList.firstOrNull { it.activityInfo?.packageName == fallbackPackage }
+                ?.let { appInfoCreator.toActivityAppInfo(it, null) }
+        } else null
+
         return@scope IntentResolveResult.Default(
             intent = newIntent,
             uri = resultUri,
@@ -292,8 +321,8 @@ class LinkEngineIntentResolver(
             unfurlResult = sealedContext[ContextResultId.Preview]?.toUnfurlResult(),
             referringPackageName = referringPackage?.packageName,
             resolved = sorted,
-            filteredItem = filtered,
-            isRegularPreferredApp = isRegularPreferredApp,
+            filteredItem = bypassTarget ?: filtered,
+            isRegularPreferredApp = bypassTarget != null || isRegularPreferredApp,
             hasSingleMatchingOption = appList.isSingleOption || appList.noBrowsersOnlySingleApp,
             resolveModuleStatus = ResolveModuleStatus(),
             libRedirectResult = sealedContext[ContextResultId.LibRedirect]?.wrapped,

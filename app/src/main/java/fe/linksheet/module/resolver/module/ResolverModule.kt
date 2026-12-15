@@ -60,6 +60,7 @@ val ResolverModule = module {
             preferredAppRepository = get(),
             packageIntentHandler = get(),
             packageLauncherService = get(),
+            appInfoCreator = get(),
             appSorter = get(),
             downloader = get(),
             browserHandler = get(),

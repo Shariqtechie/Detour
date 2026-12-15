@@ -3,6 +3,7 @@
 package fe.linksheet.feature.engine
 
 import android.content.Context
+import app.linksheet.feature.app.core.AppInfoCreator
 import app.linksheet.feature.app.core.PackageIntentHandler
 import app.linksheet.feature.app.core.PackageLauncherService
 import app.linksheet.feature.browser.core.PrivateBrowsingService
@@ -53,6 +54,7 @@ class RealLinkEngine(
     private val preferredAppRepository: PreferredAppRepository,
     private val packageIntentHandler: PackageIntentHandler,
     private val packageLauncherService: PackageLauncherService,
+    private val appInfoCreator: AppInfoCreator,
     private val appSorter: AppSorter,
     private val downloader: Downloader,
     private val browserHandler: ImprovedBrowserHandler,
@@ -79,6 +81,7 @@ class RealLinkEngine(
             preferredAppRepository = preferredAppRepository,
             packageIntentHandler = packageIntentHandler,
             packageLauncherService = packageLauncherService,
+            appInfoCreator = appInfoCreator,
             appSorter = appSorter,
             browserHandler = browserHandler,
             inAppBrowserHandler = inAppBrowserHandler,

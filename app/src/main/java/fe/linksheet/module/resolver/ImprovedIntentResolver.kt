@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.ResolveInfo
 import android.net.Uri
 import androidx.compose.runtime.Stable
+import app.linksheet.feature.app.core.ActivityAppInfo
 import app.linksheet.feature.app.core.AppInfoCreator
 import app.linksheet.feature.app.core.PackageIntentHandler
 import app.linksheet.feature.app.core.PackageLauncherService
@@ -36,6 +37,8 @@ import fe.linksheet.extension.std.toStdUrl
 import fe.linksheet.module.database.entity.PreferredApp
 import fe.linksheet.module.repository.AppSelectionHistoryRepository
 import fe.linksheet.module.repository.PreferredAppRepository
+import fe.linksheet.module.resolver.domainrule.RuleFallback
+import fe.linksheet.module.resolver.domainrule.RuleFallback.DownloadState
 import fe.linksheet.module.resolver.module.IntentResolverSettings
 import fe.linksheet.module.resolver.urlresolver.base.ResolvePredicate
 import fe.linksheet.module.resolver.urlresolver.base.UrlResolver
@@ -379,6 +382,10 @@ class ImprovedIntentResolver(
         fun result(
             downloadable: DownloadCheckResult?,
             unfurl: UnfurlResult?,
+            // The bypass of the sheet launches the fallback browser instead of the app of a rule,
+            // so the result can carry another preferred app.
+            regularPreferredApp: Boolean = isRegularPreferredApp,
+            preferredItem: ActivityAppInfo? = filtered,
         ) = IntentResolveResult.Default(
             intent = newIntent,
             uri = uri,
@@ -386,8 +393,8 @@ class ImprovedIntentResolver(
             unfurlResult = unfurl,
             referringPackageName = referringPackage?.packageName,
             resolved = sorted,
-            filteredItem = filtered,
-            isRegularPreferredApp = isRegularPreferredApp,
+            filteredItem = preferredItem,
+            isRegularPreferredApp = regularPreferredApp,
             hasSingleMatchingOption = appList.isSingleOption || appList.noBrowsersOnlySingleApp,
             resolveModuleStatus = resolveStatus,
             libRedirectResult = libRedirectResult,
@@ -406,7 +413,37 @@ class ImprovedIntentResolver(
             }.getOrNull()
         } else null
 
-        val baseResult = result(downloadable = cachedDownloadable, unfurl = null)
+        // The bypass of the sheet is decided once, right here. A later metadata update only
+        // refreshes the download button and the preview of a sheet which is already visible, so
+        // it can never launch anything over a sheet the user already sees.
+        val fallbackPackage = settings.preferredAppSettings.fallbackBrowser()
+        val viablePackages = resolveList.mapNotNull { it.activityInfo?.packageName }.toSet()
+        val bypassTarget = if (RuleFallback.shouldBypassSheet(
+                enabled = settings.preferredAppSettings.bypassSheetForUnruled(),
+                fallbackPackage = fallbackPackage,
+                scheme = uri.scheme,
+                sourcePackage = knownSourcePackage(referringPackage?.packageName, selfPackage),
+                hasAlways = app != null,
+                hasMatchedRule = ruleResult.hasMatchedRule,
+                downloadState = when {
+                    !shouldRunDownloader -> DownloadState.FinishedNotDownloadable
+                    cachedDownloadable == null -> DownloadState.Pending
+                    cachedDownloadable.isDownloadable() -> DownloadState.FinishedDownloadable
+                    else -> DownloadState.FinishedNotDownloadable
+                },
+                viablePackages = viablePackages,
+            )
+        ) {
+            resolveList.firstOrNull { it.activityInfo?.packageName == fallbackPackage }
+                ?.let { appInfoCreator.toActivityAppInfo(it, null) }
+        } else null
+
+        val baseResult = result(
+            downloadable = cachedDownloadable,
+            unfurl = null,
+            regularPreferredApp = bypassTarget != null || isRegularPreferredApp,
+            preferredItem = bypassTarget ?: filtered,
+        )
 
         // Download checks and previews need network roundtrips; the app choices
         // are usable before they finish, so they are merged in afterwards.
