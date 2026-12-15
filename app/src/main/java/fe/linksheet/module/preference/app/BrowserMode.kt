@@ -18,6 +18,10 @@ class BrowserMode(registry: PreferenceRegistry) {
 
     val unifiedPreferredBrowser = registry.boolean("unified_preferred_browser", true)
 
+    // The browser that takes over when the app of a matching rule is gone or cannot open the link.
+    // Not sensitive, so it is part of the backup.
+    val routingFallbackBrowser = registry.string("routing_fallback_browser")
+
     val inAppBrowserSettings = registry.mapped(
         "in_app_browser_setting",
         InAppBrowserHandler.InAppBrowserMode.UseAppSettings,
