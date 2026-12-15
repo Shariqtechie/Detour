@@ -101,6 +101,10 @@ private val sourcePackagePattern = Regex("^[A-Za-z0-9_.]+$")
  * The first two fields are always the pattern and the package name, so rules written by older builds
  * (and rules read by older builds) stay valid. Unknown tokens are ignored, malformed lines are dropped
  * and the parser never throws.
+ *
+ * The pattern of a rule is validated as well, so a restored rule is always one the user could have
+ * created: a host name the user interface would refuse and a regular expression outside the safe
+ * subset are dropped instead of reaching the evaluator.
  */
 internal fun parseDomainRules(raw: String?): List<DomainRule> {
     if (raw.isNullOrBlank()) return emptyList()
@@ -133,6 +137,15 @@ internal fun parseDomainRules(raw: String?): List<DomainRule> {
                 "target" -> if (value.isNotEmpty() && !value.contains('=')) targetId = value
             }
         }
+
+        // A restored rule has to be one the user could have created: the pattern is checked the same
+        // way the user interface checks it, so a crafted backup cannot install a rule that matches
+        // every host or a pattern the matcher cannot run in linear time.
+        val valid = when (kind) {
+            RuleKind.Domain -> isDomainRulePatternValid(pattern)
+            RuleKind.Regex -> validateHostRegex(pattern)
+        }
+        if (!valid) continue
 
         rules.add(
             DomainRule(

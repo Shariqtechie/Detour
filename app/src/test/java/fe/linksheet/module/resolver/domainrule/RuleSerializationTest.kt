@@ -134,6 +134,35 @@ class RuleSerializationTest {
     }
 
     @Test
+    fun `a domain pattern the user interface would refuse is dropped`() {
+        // A single label matches every host of that suffix, so it is not a rule the user can create.
+        val parsed = parseDomainRules("com|com.evil.app\nexample.com|com.a")
+
+        assertThat(parsed).containsExactly(DomainRule("example.com", "com.a"))
+    }
+
+    @Test
+    fun `an unsafe regex pattern is dropped`() {
+        val parsed = parseDomainRules("a*a*a*a*a*b|com.a|kind=regex\nexample.com|com.b|kind=regex")
+
+        assertThat(parsed).containsExactly(DomainRule("example.com", "com.b", kind = RuleKind.Regex))
+    }
+
+    @Test
+    fun `a regex pattern outside the safe subset is dropped`() {
+        val parsed = parseDomainRules("(a+)+$|com.a|kind=regex")
+
+        assertThat(parsed).isEmpty()
+    }
+
+    @Test
+    fun `a pattern the validator cannot even read is dropped instead of thrown`() {
+        val parsed = parseDomainRules("a{99999999999999999999}|com.a|kind=regex")
+
+        assertThat(parsed).isEmpty()
+    }
+
+    @Test
     fun `an empty value parses to no rules`() {
         assertThat(parseDomainRules(null)).isEmpty()
         assertThat(parseDomainRules("")).isEmpty()
@@ -153,8 +182,10 @@ class RuleSerializationTest {
 
     @Test
     fun `a pattern longer than 200 characters is dropped`() {
-        val tooLong = "a".repeat(197) + ".com"
-        val atLimit = "b".repeat(196) + ".com"
+        // A host name of the maximum length: four labels of at most 63 characters each.
+        val atLimit = listOf("a".repeat(63), "b".repeat(63), "c".repeat(63), "d".repeat(8))
+            .joinToString(".")
+        val tooLong = "e$atLimit"
 
         val parsed = parseDomainRules("$tooLong|com.a\n$atLimit|com.b")
 

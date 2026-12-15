@@ -142,4 +142,24 @@ internal class DomainRuleRestoreTest : BaseUnitTest {
         assertThat(rules).containsExactly(DomainRule("example.org", "com.android.chrome"))
         assertThat(targets).isEmpty()
     }
+
+    @Test
+    fun `a backup with an invalid pattern restores the valid rules only`() = runTest {
+        restore(
+            """
+            {
+              "preferences": [
+                {
+                  "name": "domain_rules",
+                  "value": "com|com.evil.app\na*a*a*a*a*b|com.evil.app|kind=regex\nexample.com|com.android.chrome"
+                }
+              ]
+            }
+            """.trimIndent()
+        )
+
+        val rules = repository.get(AppPreferences.domainRules.rules)
+
+        assertThat(rules).containsExactly(DomainRule("example.com", "com.android.chrome"))
+    }
 }

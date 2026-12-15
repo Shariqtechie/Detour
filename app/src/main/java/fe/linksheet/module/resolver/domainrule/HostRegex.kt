@@ -412,7 +412,12 @@ private class HostRegexParser(private val source: String) {
             failed = true
             return null
         }
-        val minimum = source.substring(minimumStart, position).toInt()
+        // A count that does not fit into an Int is not a count this subset knows: it is refused
+        // instead of thrown, so the validator stays total for every input.
+        val minimum = source.substring(minimumStart, position).toIntOrNull() ?: run {
+            failed = true
+            return null
+        }
 
         var maximum = minimum
         if (position < source.length && source[position] == ',') {
@@ -420,7 +425,10 @@ private class HostRegexParser(private val source: String) {
             val maximumStart = position
             while (position < source.length && source[position] in '0'..'9') position++
             maximum = if (position == maximumStart) Int.MAX_VALUE else {
-                source.substring(maximumStart, position).toInt()
+                source.substring(maximumStart, position).toIntOrNull() ?: run {
+                    failed = true
+                    return null
+                }
             }
         }
 

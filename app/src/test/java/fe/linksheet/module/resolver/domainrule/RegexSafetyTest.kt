@@ -91,6 +91,12 @@ class RegexSafetyTest {
     }
 
     @Test
+    fun `a count which does not fit into an int is rejected instead of thrown`() {
+        assertThat(validateHostRegex("a{99999999999999999999}")).isFalse()
+        assertThat(validateHostRegex("a{1,99999999999999999999}")).isFalse()
+    }
+
+    @Test
     fun `realistic host patterns are accepted`() {
         assertThat(validateHostRegex("^(.+\\.)?youtu\\.be$")).isTrue()
         assertThat(validateHostRegex("^(.+\\.)?example\\.com$")).isTrue()
