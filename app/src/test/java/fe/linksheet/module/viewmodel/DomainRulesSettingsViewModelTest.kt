@@ -290,6 +290,56 @@ class DomainRulesSettingsViewModelTest : BaseUnitTest {
     }
 
     @Test
+    fun `a target which is saved while the preference is still loading is kept`() {
+        val viewModel = viewModel()
+        val shown = shownTargets(viewModel)
+
+        // The preference's own load runs in the background. A target saved before it has read the
+        // preference must not be replaced by the value the load brings.
+        viewModel.saveTarget("Work browser", "com.work", existingId = "target-1")
+
+        awaitUntil { shown.any { it.id == "target-1" } }
+        assertThat(shown.map { it.id }).containsExactly("target-1")
+    }
+
+    @Test
+    fun `the screen follows the rule preference again after a local change`() {
+        val viewModel = viewModel()
+        val rules = shownRules(viewModel)
+
+        viewModel.startDraft()
+        viewModel.updatePattern("example.com")
+        viewModel.selectApp("com.browser")
+        assertThat(viewModel.saveDraft()).isTrue()
+        // The write has landed in the preference: from here on every value comes from somewhere else.
+        awaitUntil { repository.get(AppPreferences.domainRules.rules).any { it.pattern == "example.com" } }
+        awaitUntil { rules.any { it.pattern == "example.com" } }
+
+        // A backup restore writes the preference behind the screen's back. The screen has to follow
+        // it, otherwise the resolver routes by a rule the screen does not show.
+        repository.put(AppPreferences.domainRules.rules, emptyList())
+        repository.reload(AppPreferences.domainRules.rules.key)
+
+        awaitUntil { rules.isEmpty() }
+    }
+
+    @Test
+    fun `a rule which is saved while the preference is still loading is kept`() {
+        val viewModel = viewModel()
+        val rules = shownRules(viewModel)
+
+        // The preference's own load runs in the background. A rule saved before it has read the
+        // preference must not be replaced by the value the load brings.
+        viewModel.startDraft()
+        viewModel.updatePattern("example.com")
+        viewModel.selectApp("com.browser")
+        assertThat(viewModel.saveDraft()).isTrue()
+
+        awaitUntil { rules.any { it.pattern == "example.com" } }
+        assertThat(rules.map { it.pattern }).containsExactly("example.com")
+    }
+
+    @Test
     fun `a rule of a re-pointed target keeps the app of the target when the target is deleted`() {
         val viewModel = viewModel()
         val rules = shownRules(viewModel)
