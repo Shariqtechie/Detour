@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.ResolveInfo
 import android.net.Uri
 import androidx.compose.runtime.Stable
+import app.linksheet.feature.app.core.ActivityAppInfo
 import app.linksheet.feature.app.core.AppInfoCreator
 import app.linksheet.feature.app.core.PackageIntentHandler
 import app.linksheet.feature.app.core.PackageLauncherService
@@ -36,14 +37,19 @@ import fe.linksheet.extension.std.toStdUrl
 import fe.linksheet.module.database.entity.PreferredApp
 import fe.linksheet.module.repository.AppSelectionHistoryRepository
 import fe.linksheet.module.repository.PreferredAppRepository
+import fe.linksheet.module.resolver.domainrule.RuleFallback
+import fe.linksheet.module.resolver.domainrule.RuleFallback.DownloadState
 import fe.linksheet.module.resolver.module.IntentResolverSettings
 import fe.linksheet.module.resolver.urlresolver.base.ResolvePredicate
 import fe.linksheet.module.resolver.urlresolver.base.UrlResolver
 import fe.linksheet.module.resolver.util.AppSorter
 import fe.linksheet.module.resolver.util.CustomTabHandler
+import fe.linksheet.module.resolver.util.DomainRuleResult
 import fe.linksheet.module.resolver.util.IntentSanitizer
 import fe.linksheet.module.resolver.util.domainRulePreferredApp
 import fe.linksheet.module.resolver.util.filterHiddenApps
+import fe.linksheet.module.resolver.util.knownSourcePackage
+import fe.linksheet.module.resolver.util.reInjectRuleTarget
 import fe.linksheet.util.intent.cloneIntent
 import fe.linksheet.util.intent.parser.IntentParser
 import fe.linksheet.util.intent.parser.UriException
@@ -86,6 +92,9 @@ class ImprovedIntentResolver(
     private val libRedirectSettings = settings.libRedirectSettings
     private val amp2HtmlSettings = settings.amp2HtmlSettings
     private val followRedirectsSettings = settings.followRedirectsSettings
+
+    /** The package of Detour itself, which is never the source app of a link. */
+    private val selfPackage = context.packageName
 
     private val _events = MutableStateFlow(value = ResolveEvent.Idle)
     override val events = _events.asStateFlow()
@@ -322,12 +331,28 @@ class ImprovedIntentResolver(
         )
 
         emitEvent(ResolveEvent.SortingApps)
-        val preferredApp = app ?: appList.domainRulePreferredApp(
-            host = uri?.host,
-            rules = settings.preferredAppSettings.domainRules(),
+        // An exact "Always" choice is stronger than any rule, so the rules are not consulted at all.
+        val ruleResult = if (app == null) {
+            domainRulePreferredApp(
+                scheme = uri.scheme,
+                host = uri.host,
+                sourcePackage = knownSourcePackage(referringPackage?.packageName, selfPackage),
+                candidates = resolveList,
+                rules = settings.preferredAppSettings.domainRules(),
+                targets = settings.preferredAppSettings.ruleTargets(),
+                fallbackBrowser = settings.preferredAppSettings.fallbackBrowser(),
+            )
+        } else {
+            DomainRuleResult.notConsulted()
+        }
+        logger.debug("Domain rule matched: ${ruleResult.hasMatchedRule}")
+        val preferredApp = app ?: ruleResult.preferredApp
+        val appListWithRule = appList.reInjectRuleTarget(
+            resolveInfo = ruleResult.resolveInfo,
+            browserCandidates = browsers,
         )
         val (sortedApps, filtered) = appSorter.sort(
-            appList,
+            appListWithRule,
             preferredApp,
             lastUsedApps,
             returnLastChosen = !settings.bottomSheetSettings.dontShowFilteredItem()
@@ -354,9 +379,53 @@ class ImprovedIntentResolver(
             isRegularPreferredApp = isRegularPreferredApp
         )
 
+        // A link which was checked a moment ago is answered from the cache, so
+        // the sheet shows the download button right away instead of waiting.
+        val cachedDownloadable = if (shouldRunDownloader) {
+            runCatching {
+                uri?.toStdUrl()?.let { downloader.cachedDownloadCheck(it) }
+            }.getOrNull()
+        } else null
+
+        // The bypass of the sheet is decided once, right here. A later metadata update only
+        // refreshes the download button and the preview of a sheet which is already visible, so
+        // it can never launch anything over a sheet the user already sees.
+        val fallbackPackage = settings.preferredAppSettings.fallbackBrowser()
+        val viablePackages = resolveList.mapNotNull { it.activityInfo?.packageName }.toSet()
+        val bypassTarget = if (RuleFallback.shouldBypassSheet(
+                enabled = settings.preferredAppSettings.bypassSheetForUnruled(),
+                fallbackPackage = fallbackPackage,
+                scheme = uri.scheme,
+                sourcePackage = knownSourcePackage(referringPackage?.packageName, selfPackage),
+                hasAlways = app != null,
+                hasMatchedRule = ruleResult.hasMatchedRule,
+                downloadState = when {
+                    !shouldRunDownloader -> DownloadState.FinishedNotDownloadable
+                    cachedDownloadable == null -> DownloadState.Pending
+                    cachedDownloadable.isDownloadable() -> DownloadState.FinishedDownloadable
+                    else -> DownloadState.FinishedNotDownloadable
+                },
+                viablePackages = viablePackages,
+            )
+        ) {
+            resolveList.firstOrNull { it.activityInfo?.packageName == fallbackPackage }
+                ?.let { appInfoCreator.toActivityAppInfo(it, null) }
+        } else null
+
+        // The bypass replaces the app the sheet would open, so every result of this resolve - the
+        // first one and the metadata updates which follow - carries the same app. A result built
+        // from the values of before the bypass would show the ordinary app list again and would
+        // cancel the auto launch of the fallback browser.
+        val bypassRegularPreferredApp = bypassTarget != null || isRegularPreferredApp
+        val bypassPreferredItem = bypassTarget ?: filtered
+
         fun result(
             downloadable: DownloadCheckResult?,
             unfurl: UnfurlResult?,
+            // The bypass of the sheet launches the fallback browser instead of the app of a rule,
+            // so the result can carry another preferred app.
+            regularPreferredApp: Boolean = bypassRegularPreferredApp,
+            preferredItem: ActivityAppInfo? = bypassPreferredItem,
         ) = IntentResolveResult.Default(
             intent = newIntent,
             uri = uri,
@@ -364,8 +433,8 @@ class ImprovedIntentResolver(
             unfurlResult = unfurl,
             referringPackageName = referringPackage?.packageName,
             resolved = sorted,
-            filteredItem = filtered,
-            isRegularPreferredApp = isRegularPreferredApp,
+            filteredItem = preferredItem,
+            isRegularPreferredApp = regularPreferredApp,
             hasSingleMatchingOption = appList.isSingleOption || appList.noBrowsersOnlySingleApp,
             resolveModuleStatus = resolveStatus,
             libRedirectResult = libRedirectResult,
@@ -375,14 +444,6 @@ class ImprovedIntentResolver(
             isDownloadCheckRunning = shouldRunDownloader && downloadable == null,
             customTab = customTab
         )
-
-        // A link which was checked a moment ago is answered from the cache, so
-        // the sheet shows the download button right away instead of waiting.
-        val cachedDownloadable = if (shouldRunDownloader) {
-            runCatching {
-                uri?.toStdUrl()?.let { downloader.cachedDownloadCheck(it) }
-            }.getOrNull()
-        } else null
 
         val baseResult = result(downloadable = cachedDownloadable, unfurl = null)
 
@@ -422,13 +483,25 @@ class ImprovedIntentResolver(
                 download?.let { deferred ->
                     launch {
                         downloadable.set(deferred.await())
-                        _metadataUpdates.emit(result(downloadable.get(), unfurl.get()))
+                        _metadataUpdates.emit(
+                            baseResult.withMetadata(
+                                downloadable = downloadable.get(),
+                                unfurlResult = unfurl.get(),
+                                isDownloadCheckRunning = shouldRunDownloader && downloadable.get() == null,
+                            )
+                        )
                     }
                 }
 
                 launch {
                     unfurl.set(preview.await())
-                    _metadataUpdates.emit(result(downloadable.get(), unfurl.get()))
+                    _metadataUpdates.emit(
+                        baseResult.withMetadata(
+                            downloadable = downloadable.get(),
+                            unfurlResult = unfurl.get(),
+                            isDownloadCheckRunning = shouldRunDownloader && downloadable.get() == null,
+                        )
+                    )
                 }
             }
         }

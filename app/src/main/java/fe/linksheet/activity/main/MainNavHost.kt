@@ -5,6 +5,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import app.linksheet.composable.page.settings.privacy.PrivacyIncognitoSettingsRoute
@@ -36,6 +39,7 @@ import fe.linksheet.composable.page.settings.advanced.ExperimentsSettingsRoute
 import fe.linksheet.composable.page.settings.app.RuleOverviewRoute
 import fe.linksheet.composable.page.settings.app.RuleRoute
 import fe.linksheet.composable.page.settings.apps.domainrules.DomainRuleAppPickerRoute
+import fe.linksheet.composable.page.settings.apps.domainrules.DomainRuleEditorRoute
 import fe.linksheet.composable.page.settings.apps.domainrules.DomainRulesSettingsRoute
 import fe.linksheet.composable.page.settings.apps.verifiedlinkhandlers.VerifiedLinkHandlersRoute
 import fe.linksheet.composable.page.settings.apps.verifiedlinkhandlers.VlhAppRoute
@@ -66,6 +70,7 @@ import fe.linksheet.navigation.AdvancedRoute
 import fe.linksheet.navigation.AppsWhichCanOpenLinksSettingsRoute
 import fe.linksheet.navigation.BottomSheetActionBarRoute
 import fe.linksheet.navigation.DebugRoute
+import fe.linksheet.navigation.DomainRulesSettingsRoute as DomainRulesSettingsNavRoute
 import fe.linksheet.navigation.ExperimentRoute
 import fe.linksheet.navigation.LogTextViewerRoute
 import fe.linksheet.navigation.PreferredBrowserSettingsRoute
@@ -85,6 +90,7 @@ import fe.linksheet.navigation.devModeRoute
 import fe.linksheet.navigation.followRedirectsSettingsRoute
 import fe.linksheet.navigation.generalSettingsRoute
 import fe.linksheet.navigation.domainRuleAppPickerRoute
+import fe.linksheet.navigation.domainRuleEditorRoute
 import fe.linksheet.navigation.domainRulesSettingsRoute
 import fe.linksheet.navigation.hiddenAppsSettingsRoute
 import fe.linksheet.navigation.inAppBrowserSettingsDisableInSelectedRoute
@@ -204,18 +210,28 @@ fun MainNavHost(
             HiddenAppsSettingsRoute(onBackPressed = onBackPressed)
         }
 
-        animatedComposable<fe.linksheet.navigation.DomainRulesSettingsRoute> { _, _ ->
+        animatedComposable<DomainRulesSettingsNavRoute> { _, _ ->
             DomainRulesSettingsRoute(
                 onBackPressed = onBackPressed,
                 navigate = navigate,
             )
         }
 
+        animatedComposable(route = domainRuleEditorRoute) { entry ->
+            val owner = remember(entry) { navController.domainRulesViewModelOwner(entry) }
+            DomainRuleEditorRoute(
+                onBackPressed = onBackPressed,
+                navigate = navigate,
+                viewModelStoreOwner = owner,
+            )
+        }
+
         animatedComposable(route = domainRuleAppPickerRoute) { entry ->
-            val parentEntry = remember(entry) { navController.previousBackStackEntry }
+            val owner = remember(entry) { navController.domainRulesViewModelOwner(entry) }
             DomainRuleAppPickerRoute(
                 onBackPressed = onBackPressed,
-                viewModelStoreOwner = parentEntry ?: entry,
+                viewModelStoreOwner = owner,
+                navEntry = entry,
             )
         }
 
@@ -307,4 +323,15 @@ fun MainNavHost(
 //            DevBottomSheetSettingsRoute(onBackPressed = onBackPressed)
         }
     }
+}
+
+/**
+ * The owner of the view model of the domain rules screens.
+ *
+ * The settings screen, the rule editor and the app picker share one view model: the draft of a rule
+ * has to survive the trip to the app picker and back. The view model belongs to the settings
+ * screen, so every screen asks for the entry of that screen.
+ */
+private fun NavController.domainRulesViewModelOwner(fallback: NavBackStackEntry): ViewModelStoreOwner {
+    return runCatching { getBackStackEntry(DomainRulesSettingsNavRoute::class) }.getOrDefault(fallback)
 }

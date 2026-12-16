@@ -6,7 +6,6 @@ import androidx.compose.ui.res.stringResource
 import app.linksheet.compose.list.item.PreferenceDividedSwitchListItem
 import app.linksheet.compose.list.item.PreferenceSwitchListItem
 import app.linksheet.compose.page.SaneScaffoldSettingsPage
-import app.linksheet.feature.downloader.ui.downloaderListItem
 import fe.android.compose.text.AnnotatedStringResourceContent.Companion.annotatedStringResource
 import fe.android.compose.text.StringResourceContent.Companion.textContent
 import fe.composekit.component.ContentType
@@ -39,7 +38,7 @@ fun BottomSheetActionBarSettingsRoute(
         }
         divider(id = R.string.settings_bottom_sheet_action_bar__divider_actions)
 
-        group(size = 3) {
+        group(size = 2) {
             item(key = R.string.enable_ignore_libredirect_button) { padding, shape ->
                 PreferenceSwitchListItem(
                     enabled = enableActionBar.toEnabledContentSet(),
@@ -61,12 +60,6 @@ fun BottomSheetActionBarSettingsRoute(
                     supportingContent = textContent(R.string.settings_bottom_sheet__subtitle_enable_open_externally_button),
                 )
             }
-
-            downloaderListItem(
-                enabled = enableActionBar,
-                statePreference = viewModel.enableDownloader,
-                navigate = navigateNew
-            )
         }
 
         divider(id = R.string.settings_bottom_sheet_action_bar__divider_labels)
