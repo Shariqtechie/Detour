@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,6 +43,7 @@ import fe.android.compose.icon.iconPainter
 import fe.android.compose.text.ComposableTextContent.Companion.content
 import fe.android.compose.text.DefaultContent.Companion.text
 import fe.android.compose.text.StringResourceContent.Companion.textContent
+import fe.composekit.component.ContentType
 import fe.composekit.component.dialog.DialogDefaults
 import fe.composekit.component.list.item.ContentPosition
 import fe.composekit.component.list.item.default.DefaultTwoLineIconClickableShapeListItem
@@ -107,17 +110,27 @@ fun DomainRulesSettingsRoute(
         headline = stringResource(id = R.string.domain_rules_title),
         onBackPressed = onBackPressed
     ) {
-        group(size = 3) {
+        // The fallback browser and the switch are two cards of their own. A switch glued to the row
+        // above it reads as one control, and the text of the fallback browser belongs inside its
+        // card instead of floating on the background of the page.
+        group(size = 1) {
             item(key = R.string.domain_rules_fallback_browser) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(
                     shape = shape,
                     padding = padding,
                     headlineContent = textContent(R.string.domain_rules_fallback_browser),
-                    supportingContent = text(
-                        fallbackBrowserLabel
-                            ?: fallbackBrowser
-                            ?: stringResource(id = R.string.domain_rules_fallback_browser_none)
-                    ),
+                    // The chosen browser sits above the title, so the explanation can have the
+                    // whole width of the card - even on a narrow screen.
+                    overlineContent = content {
+                        Text(
+                            text = fallbackBrowserLabel
+                                ?: fallbackBrowser
+                                ?: stringResource(id = R.string.domain_rules_fallback_browser_none),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    supportingContent = textContent(R.string.domain_rules_fallback_browser_explainer),
                     icon = Icons.Outlined.Language.iconPainter,
                     onClick = {
                         viewModel.startFallbackPicker()
@@ -127,15 +140,13 @@ fun DomainRulesSettingsRoute(
                     }
                 )
             }
+        }
 
-            item(key = R.string.domain_rules_fallback_browser_explainer) { padding, _ ->
-                Text(
-                    modifier = Modifier.padding(padding),
-                    text = stringResource(id = R.string.domain_rules_fallback_browser_explainer),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
+        item(key = "domain_rules_fallback_spacing", contentType = ContentType.Divider) {
+            Spacer(modifier = Modifier.height(8.dp))
+        }
 
+        group(size = 1) {
             item(key = R.string.bypass_sheet_for_unruled) { padding, shape ->
                 PreferenceSwitchListItem(
                     enabled = (fallbackBrowser?.isNotBlank() == true).toEnabledContentSet(),
@@ -148,15 +159,9 @@ fun DomainRulesSettingsRoute(
             }
         }
 
-        group(size = targets.size + 2) {
-            item(key = R.string.domain_rules_targets_title) { padding, _ ->
-                Text(
-                    modifier = Modifier.padding(padding),
-                    text = stringResource(id = R.string.domain_rules_targets_title),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-            }
+        divider(id = R.string.domain_rules_targets_title)
 
+        group(size = targets.size + 1) {
             item(key = R.string.domain_rules_targets_add) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(
                     shape = shape,
@@ -191,6 +196,8 @@ fun DomainRulesSettingsRoute(
                 }
             }
         }
+
+        divider(id = R.string.domain_rules_rules_title)
 
         group(size = rules.size + 1) {
             item(key = R.string.domain_rules_add) { padding, shape ->

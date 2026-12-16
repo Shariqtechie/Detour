@@ -540,6 +540,7 @@
     <string name="hidden_apps_filter_installed">Installed</string>
     <string name="hidden_apps_filter_system">System</string>
     <string name="domain_rules_title">Domain rules</string>
+    <string name="domain_rules_rules_title">Rules</string>
     <string name="domain_rules_explainer">Always open links for a domain and its subdomains in a chosen app</string>
     <string name="domain_rules_add">Add rule</string>
     <string name="domain_rules_add_explainer">Choose a domain and the app to open it with</string>
