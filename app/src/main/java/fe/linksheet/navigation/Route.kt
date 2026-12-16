@@ -70,6 +70,7 @@ const val bottomSheetSettingsRoute = "bottom_sheet_settings_route"
 const val hiddenAppsSettingsRoute = "hidden_apps_settings_route"
 const val domainRulesSettingsRoute = "domain_rules_settings_route"
 const val domainRuleAppPickerRoute = "domain_rules_app_picker_route/{mode}"
+const val domainRuleEditorRoute = "domain_rules_editor_route"
 
 /** The route of the app picker in the given [mode]. */
 fun domainRuleAppPickerRoute(mode: DomainRulesSettingsViewModel.PickerMode): String {

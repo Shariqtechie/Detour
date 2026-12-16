@@ -19,6 +19,9 @@ import fe.linksheet.module.resolver.domainrule.RuleKind
 import fe.linksheet.module.resolver.domainrule.RuleQuery
 import fe.linksheet.module.resolver.domainrule.RuleTarget
 import fe.linksheet.module.resolver.domainrule.evaluate
+import fe.linksheet.navigation.domainRuleAppPickerRoute
+import fe.linksheet.navigation.domainRuleEditorRoute
+import fe.linksheet.navigation.domainRulesSettingsRoute
 import fe.linksheet.testlib.core.BaseUnitTest
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
@@ -413,5 +416,77 @@ class DomainRulesSettingsViewModelTest : BaseUnitTest {
 
         awaitUntil { rules.any { it.pattern == "example.com" } }
         assertThat(rules.map { it.pattern }).containsExactly("example.com")
+    }
+
+    @Test
+    fun `the editor keeps the draft while the app picker is open`() {
+        val viewModel = viewModel()
+
+        viewModel.startDraft()
+        viewModel.updatePattern("example.com")
+
+        // The picker is a page of its own, so the draft has to survive the trip to it and back.
+        viewModel.select(DomainRulesSettingsViewModel.PickerMode.TargetApp, "com.browser")
+
+        val editing = viewModel.draft.value as DomainRuleDraft.Editing
+        assertThat(editing.pattern).isEqualTo("example.com")
+        assertThat(editing.packageName).isEqualTo("com.browser")
+    }
+
+    @Test
+    fun `the editor refuses to save a rule without a target and keeps the draft`() {
+        val viewModel = viewModel()
+
+        viewModel.startDraft()
+        viewModel.updatePattern("example.com")
+
+        // A rule without a target can never be routed, so the editor keeps the draft and asks
+        // for a target instead of closing the page.
+        assertThat(viewModel.saveDraft()).isFalse()
+        assertThat(viewModel.draft.value).isNotEqualTo(DomainRuleDraft.Idle)
+    }
+
+    @Test
+    fun `cancelling the editor throws the draft away`() {
+        val viewModel = viewModel()
+
+        viewModel.startDraft()
+        viewModel.updatePattern("example.com")
+        viewModel.cancelDraft()
+
+        assertThat(viewModel.draft.value).isEqualTo(DomainRuleDraft.Idle)
+    }
+
+    @Test
+    fun `the kind of the editor decides how the pattern is read`() {
+        val viewModel = viewModel()
+
+        viewModel.startDraft()
+        viewModel.updatePattern("*.example.com")
+        viewModel.selectApp("com.browser")
+        assertThat(viewModel.saveDraft()).isTrue()
+
+        // The same text is a host name for a domain rule and not a safe pattern for a regex rule.
+        viewModel.startDraft()
+        viewModel.updateKind(RuleKind.Regex)
+        viewModel.updatePattern("*.example.com")
+        viewModel.selectApp("com.browser")
+        assertThat(viewModel.saveDraft()).isFalse()
+        assertThat(viewModel.draft.value).isNotEqualTo(DomainRuleDraft.Idle)
+    }
+
+    @Test
+    fun `the editor is a page of its own`() {
+        assertThat(domainRuleEditorRoute).isNotEqualTo(domainRulesSettingsRoute)
+        assertThat(domainRuleEditorRoute).isNotEqualTo(domainRuleAppPickerRoute)
+    }
+
+    @Test
+    fun `the picker mode survives the route of the picker`() {
+        DomainRulesSettingsViewModel.PickerMode.entries.forEach { mode ->
+            val route = domainRuleAppPickerRoute(mode)
+            val argument = route.substringAfterLast('/')
+            assertThat(DomainRulesSettingsViewModel.PickerMode.fromArgument(argument)).isEqualTo(mode)
+        }
     }
 }
