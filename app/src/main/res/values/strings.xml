@@ -228,6 +228,8 @@
     <string name="export_file_name">linksheet_settings_export_%s</string>
     <string name="import_settings_override_preferences">This will override all existing preferences. Continue?</string>
     <string name="clear_urls_version">ClearURLs rules</string>
+    <string name="instagram_share_link_cleaner_title">Clean Instagram share links</string>
+    <string name="instagram_share_link_cleaner_explainer">Resolve Instagram /share/ links to clean /reel/ or /p/ URLs; tracking query parameters are removed from resolved links.</string>
     <string name="dev_mode_enabled">Congratulations, you have enabled dev-mode. Just be cautious.</string>
     <string name="fastforward_version">FastForward rules</string>
     <string name="running_unofficial_build">Unofficial build</string>
