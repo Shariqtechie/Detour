@@ -4,6 +4,7 @@ import app.linksheet.feature.engine.core.fetcher.AbstractLinkFetcher
 import app.linksheet.feature.engine.core.fetcher.ContextResultId
 import app.linksheet.feature.engine.database.entity.PreviewCache
 import app.linksheet.feature.engine.database.repository.CacheRepository
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import fe.std.result.isFailure
 import fe.std.uri.StdUrl
 import kotlinx.coroutines.CoroutineDispatcher
@@ -17,11 +18,14 @@ class PreviewLinkFetcher(
     override val enabled: () -> Boolean = { true },
 ) : AbstractLinkFetcher<PreviewFetchResult>(ContextResultId.Preview) {
 
-    private suspend fun insertCache(entryId: Long, result: PreviewFetchResult) {
+    private suspend fun insertCache(entryId: Long, result: PreviewFetchResult): Boolean {
+        if (InstagramShareTokenPolicy.containsToken(result.url)) return false
+
         cacheRepository.insertPreview(entryId, result)
         if (result is HtmlPreviewResult) {
             cacheRepository.insertHtml(entryId, result.htmlText)
         }
+        return true
     }
 
     private fun createFromCache(url: String, previewCache: PreviewCache, htmlText: String) = when(previewCache.resultId) {
@@ -59,13 +63,15 @@ class PreviewLinkFetcher(
             return null
         }
 
-        insertCache(entryId, result.value)
+        if (!insertCache(entryId, result.value)) return null
         return result.value
     }
 
     override suspend fun fetch(url: StdUrl): PreviewFetchResult? {
-        val localCache = useLocalCache()
         val urlStr = url.toString()
+        if (InstagramShareTokenPolicy.containsToken(urlStr)) return null
+
+        val localCache = useLocalCache()
         val entry = cacheRepository.getOrCreateCacheEntry(urlStr)
         if (localCache && entry != null) {
             val cachedPreview = handleCached(entry.id, entry.url)
@@ -79,8 +85,14 @@ class PreviewLinkFetcher(
             return PreviewFetchResult.NoPreview(urlStr)
         }
 
+        if (InstagramShareTokenPolicy.containsToken(result.value.url)) {
+            return PreviewFetchResult.NoPreview(urlStr)
+        }
+
         if (localCache && entry != null) {
-            insertCache(entry.id, result.value)
+            if (!insertCache(entry.id, result.value)) {
+                return PreviewFetchResult.NoPreview(urlStr)
+            }
         }
 
         return result.value

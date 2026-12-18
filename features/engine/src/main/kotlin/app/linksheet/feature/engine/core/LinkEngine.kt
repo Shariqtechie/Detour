@@ -26,6 +26,7 @@ import app.linksheet.feature.engine.core.step.StepRuleInput
 import app.linksheet.feature.engine.core.step.StepRuleResult
 import app.linksheet.feature.engine.core.step.StepStart
 import fe.composekit.mozilla.components.support.base.log.logger.Logger
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import fe.std.uri.StdUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -62,7 +63,7 @@ class LinkEngine(
 ) {
     private val logger = Logger("LinkEngine")
     private val scope = CoroutineScope(dispatcher) + CoroutineName("LinkEngine") + CoroutineExceptionHandler { _, e ->
-        println(e)
+        println(InstagramShareTokenPolicy.redactText(e.stackTraceToString()))
     }
     private val preProcessorRules = rules.filterIsInstance<PreProcessorRule>()
     private val postProcessorRules = rules.filterIsInstance<PostProcessorRule>()
@@ -177,6 +178,8 @@ class LinkEngine(
         resultUrl: StdUrl,
         context: EngineRunContext
     ) = flow {
+        if (InstagramShareTokenPolicy.containsToken(resultUrl.toString())) return@flow
+
         suspend fun <T : FetchResult> CoroutineScope.runFetcher(fetcher: LinkFetcher<T>) {
             if (!fetcher.enabled()) return
             logger.debug("Fetching $fetcher")

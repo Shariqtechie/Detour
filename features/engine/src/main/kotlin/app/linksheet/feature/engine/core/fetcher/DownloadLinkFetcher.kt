@@ -3,6 +3,7 @@ package app.linksheet.feature.engine.core.fetcher
 import app.linksheet.feature.downloader.core.DownloadCheckResult
 import app.linksheet.feature.downloader.core.Downloader
 import app.linksheet.feature.downloader.core.isDownloadable
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import fe.std.uri.StdUrl
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +18,10 @@ class DownloadLinkFetcher(
 ) : AbstractLinkFetcher<DownloadCheckFetchResult>(ContextResultId.Download) {
 
     override suspend fun fetch(url: StdUrl) = withContext(ioDispatcher) {
+        if (InstagramShareTokenPolicy.containsToken(url.toString())) {
+            return@withContext DownloadCheckFetchResult.NonDownloadable
+        }
+
         if (checkUrlMimeType()) {
             val result = downloader.checkIsNonHtmlFileEnding(url)
             if (result.isDownloadable()) {
