@@ -10,6 +10,7 @@ import fe.clearurlskt.ClearUrlSettings
 import fe.clearurlskt.ClearUrls
 import fe.clearurlskt.config.provider.Provider
 import app.linksheet.util.SuspendingLazy
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import fe.std.result.StdResult
 import fe.std.result.isFailure
 import fe.std.uri.StdUrl
@@ -40,6 +41,8 @@ class ClearURLsLinkModifier(
 
     context(context: EngineRunContext)
     override suspend fun runStep(url: StdUrl) = withContext(ioDispatcher) {
+        if (InstagramShareTokenPolicy.containsToken(url.toString())) return@withContext null
+
         val result = clearUrls.value()?.clearUrl(
             url = url.toString(),
             settings = ClearUrlSettings(skipUnchanged = skipUnchanged())

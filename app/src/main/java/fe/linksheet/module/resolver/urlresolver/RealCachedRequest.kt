@@ -4,6 +4,7 @@ import app.linksheet.api.CachedRequest
 import fe.httpkt.Request
 import fe.composekit.mozilla.components.support.base.log.logger.Logger
 import fe.linksheet.util.TtlLruCache
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import java.io.IOException
 import java.net.HttpURLConnection
 
@@ -41,12 +42,17 @@ class RealCachedRequest(private val request: Request) : CachedRequest {
     ): HttpURLConnection {
         val value = get(url)
         return if (value == null) {
-            logger.debug("No cached response found for $type $url, sending request..")
+            logger.debug(
+                "No cached response found for $type " +
+                    "${InstagramShareTokenPolicy.redactUrl(url)}, sending request.."
+            )
             val answer = defaultValue()
             put(url, answer)
             answer
         } else {
-            logger.debug("Cached response found for $type $url!")
+            logger.debug(
+                "Cached response found for $type ${InstagramShareTokenPolicy.redactUrl(url)}!"
+            )
             value
         }
     }

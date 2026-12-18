@@ -17,11 +17,13 @@ object UrlUndoPolicy {
 
     fun shouldShowUndo(
         edited: Boolean,
+        urlChanged: Boolean,
         masterEnabled: Boolean,
         changedFeatures: Set<EngineStepId>,
         switches: UndoSwitches,
     ): Boolean {
         if (edited) return true
+        if (!urlChanged) return false
         if (!masterEnabled) return false
         return changedFeatures.any { isUndoEnabled(it, switches) }
     }

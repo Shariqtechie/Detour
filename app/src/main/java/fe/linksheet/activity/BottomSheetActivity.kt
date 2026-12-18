@@ -63,6 +63,25 @@ import app.linksheet.compose.R as CommonR
 //import relocated.androidx.compose.material3.SheetValue
 //import relocated.androidx.compose.material3.rememberModalBottomSheetState
 
+/** Returns intent metadata that is safe to log without exposing the intent data URI. */
+internal fun Intent.safeLogDescription(): String {
+    return "action=${action ?: "null"}, host=${data?.host ?: "null"}"
+}
+
+/** Returns state metadata that is safe to log without exposing a URI path or query. */
+internal fun BottomSheetState.safeLogDescription(): String = when (this) {
+    is BottomSheetState.Pending -> "Pending"
+    is BottomSheetState.WebSearch -> "WebSearch"
+    is BottomSheetState.IntentResult -> "IntentResult"
+    is BottomSheetState.OtherProfile -> "OtherProfile"
+    is BottomSheetState.Default -> "Default(host=${result.uri?.host ?: "null"})"
+    is BottomSheetState.DownloadPicker -> "DownloadPicker(host=${uri.toUri().host ?: "null"})"
+    is BottomSheetState.IntentParseFailed -> "IntentParseFailed"
+    is BottomSheetState.UrlModificationFailed -> "UrlModificationFailed"
+    is BottomSheetState.ResolveUrlFailed -> "ResolveUrlFailed"
+    is BottomSheetState.NoScenarioFound -> "NoScenarioFound"
+}
+
 // Must not be moved or renamed since LinkSheetCompat hardcodes the package/name
 class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
     private val logger = Logger("BottomSheetActivity")
@@ -194,7 +213,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
         val sheetContentType = resolveResult::class
         LaunchedEffect(key1 = sheetContentType) {
             val expand = resolveResult != BottomSheetState.Pending
-            logger.debug("Resolve result: $resolveResult, will expand=$expand")
+            logger.debug("Resolve result: ${resolveResult.safeLogDescription()}, will expand=$expand")
             if (expand) {
                 // Need to do this in a separate effect as otherwise the preview image seems to mess up the layout-ing
                 if (viewModel.expandFully.value) {
@@ -270,7 +289,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
             sheetContent = { modifier ->
                 if (bottomSheetLog) {
                     SideEffect {
-                        logger.debug("Sheet content for result=$resolveResult, event=$event, interaction=$interaction")
+                        logger.debug("Sheet content for result=${resolveResult.safeLogDescription()}, event=$event, interaction=$interaction")
                     }
                 }
                 SheetContent(
@@ -534,7 +553,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                 val result = launchHandler.start(intent.intent)
                 if (result !is LaunchFailure) return
 
-                logger.error("Launch failed: $result", result.ex)
+                logLaunchFailure(logger, result)
                 val textId = when (result) {
                     is LaunchResult.Illegal -> R.string.bottom_sheet__text_launch_illegal
                     is LaunchResult.NotAllowed -> R.string.bottom_sheet__text_launch_not_allowed
@@ -590,7 +609,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        logger.debug("onNewIntent: $intent")
+        logger.debug("onNewIntent: ${intent.safeLogDescription()}")
 
         rememberOpenedIntent(intent)
         viewModel.tryEmitIntent(null, intent)
@@ -658,6 +677,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                 edited = edited,
                 showUndo = UrlUndoPolicy.shouldShowUndo(
                     edited = edited,
+                    urlChanged = changed,
                     masterEnabled = masterEnabled,
                     changedFeatures = result?.changedUrlFeatures ?: emptySet(),
                     switches = switches,

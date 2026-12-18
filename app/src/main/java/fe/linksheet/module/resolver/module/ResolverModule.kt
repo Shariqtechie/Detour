@@ -12,6 +12,7 @@ import fe.droidkit.koin.getSystemServiceOrThrow
 import fe.kotlin.extension.iterable.mapToSet
 import fe.linksheet.BuildConfig
 import fe.linksheet.feature.engine.RealLinkEngine
+import fe.linksheet.module.http.InstagramShareClientQualifier
 import fe.linksheet.module.preference.app.AppPreferences
 import fe.linksheet.module.resolver.domainrule.DomainRule
 import fe.linksheet.module.resolver.domainrule.RuleTarget
@@ -52,7 +53,7 @@ val ResolverModule = module {
     single<InstagramShareLinkResolver> {
         val requestTimeoutSeconds = get<AppPreferenceRepository>().asFunction(AppPreferences.requestTimeout)
         InstagramShareLinkResolver(
-            client = get(),
+            client = get(InstagramShareClientQualifier),
             requestTimeoutMillis = { requestTimeoutSeconds().toLong() * 1000L },
         )
     }

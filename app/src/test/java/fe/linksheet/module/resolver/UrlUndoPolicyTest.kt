@@ -12,6 +12,7 @@ class UrlUndoPolicyTest {
         assertTrue(
             UrlUndoPolicy.shouldShowUndo(
                 edited = true,
+                urlChanged = false,
                 masterEnabled = false,
                 changedFeatures = emptySet(),
                 switches = UndoSwitches(),
@@ -24,6 +25,7 @@ class UrlUndoPolicyTest {
         assertTrue(
             UrlUndoPolicy.shouldShowUndo(
                 edited = false,
+                urlChanged = true,
                 masterEnabled = true,
                 changedFeatures = setOf(EngineStepId.InstagramShare),
                 switches = UndoSwitches(),
@@ -36,6 +38,7 @@ class UrlUndoPolicyTest {
         assertFalse(
             UrlUndoPolicy.shouldShowUndo(
                 edited = false,
+                urlChanged = true,
                 masterEnabled = true,
                 changedFeatures = setOf(EngineStepId.ClearURLs),
                 switches = UndoSwitches(clearUrls = false),
@@ -58,6 +61,7 @@ class UrlUndoPolicyTest {
         assertTrue(
             UrlUndoPolicy.shouldShowUndo(
                 edited = false,
+                urlChanged = true,
                 masterEnabled = true,
                 changedFeatures = setOf(EngineStepId.ClearURLs, EngineStepId.InstagramShare),
                 switches = switches,
@@ -78,8 +82,22 @@ class UrlUndoPolicyTest {
         assertFalse(
             UrlUndoPolicy.shouldShowUndo(
                 edited = false,
+                urlChanged = true,
                 masterEnabled = false,
                 changedFeatures = EngineStepId.entries.toSet(),
+                switches = UndoSwitches(),
+            )
+        )
+    }
+
+    @Test
+    fun `automatic undo hides when the final url matches the original`() {
+        assertFalse(
+            UrlUndoPolicy.shouldShowUndo(
+                edited = false,
+                urlChanged = false,
+                masterEnabled = true,
+                changedFeatures = setOf(EngineStepId.InstagramShare),
                 switches = UndoSwitches(),
             )
         )
@@ -100,6 +118,7 @@ class UrlUndoPolicyTest {
         assertFalse(
             UrlUndoPolicy.shouldShowUndo(
                 edited = false,
+                urlChanged = true,
                 masterEnabled = true,
                 changedFeatures = emptySet(),
                 switches = UndoSwitches(),

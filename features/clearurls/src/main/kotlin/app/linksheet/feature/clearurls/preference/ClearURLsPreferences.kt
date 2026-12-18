@@ -10,7 +10,7 @@ interface ClearURLsPreferences {
 
 fun clearURLsPreferences(registry: PreferenceRegistry): ClearURLsPreferences {
     return object : ClearURLsPreferences {
-        override val useClearUrls = registry.boolean("use_clear_urls", true)
+        override val useClearUrls = registry.boolean("use_clear_urls")
         override val instagramShareLinkCleaner = registry.boolean("instagram_share_link_cleaner", false)
     }
 }

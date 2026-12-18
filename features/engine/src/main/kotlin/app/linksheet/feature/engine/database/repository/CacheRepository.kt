@@ -5,6 +5,7 @@ import app.linksheet.feature.engine.core.fetcher.preview.PreviewFetchResult
 import app.linksheet.feature.engine.core.fetcher.preview.PreviewFetchResultId
 import app.linksheet.feature.engine.database.dao.*
 import app.linksheet.feature.engine.database.entity.*
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import kotlin.time.Clock
 
 class CacheRepository internal constructor(
@@ -20,6 +21,8 @@ class CacheRepository internal constructor(
         urlEntryDao.deleteAll()
     }
     suspend fun getOrCreateCacheEntry(url: String): UrlEntry? {
+        if (InstagramShareTokenPolicy.containsToken(url)) return null
+
         val entry = urlEntryDao.getUrlEntry(url)
         if (entry != null) return entry
 
@@ -27,6 +30,7 @@ class CacheRepository internal constructor(
     }
 
     suspend fun getCacheEntry(url: String): UrlEntry? {
+        if (InstagramShareTokenPolicy.containsToken(url)) return null
         return urlEntryDao.getUrlEntry(url)
     }
 
@@ -44,6 +48,8 @@ class CacheRepository internal constructor(
 
     @Deprecated(message = "Use new API")
     suspend fun checkCache(url: String, resolveType: ResolveType): CacheData? {
+        if (InstagramShareTokenPolicy.containsToken(url)) return null
+
         val entry = urlEntryDao.getUrlEntry(url) ?: return null
 
         val resolved = resolvedUrlCacheDao.getResolved(entry.id, resolveType.id)
@@ -54,6 +60,7 @@ class CacheRepository internal constructor(
 
     suspend fun createUrlEntry(url: String): UrlEntry? {
         if (incognitoMode()) return null
+        if (InstagramShareTokenPolicy.containsToken(url)) return null
         val now = clock.now()
         val entry = UrlEntry(timestamp = now.toEpochMilliseconds(), url = url)
         val id = urlEntryDao.insertReplace(entry)
@@ -64,6 +71,7 @@ class CacheRepository internal constructor(
 
     suspend fun insertResolved(entryId: Long, resolveType: ResolveType, resolvedUrl: String?) {
         if (incognitoMode()) return
+        if (resolvedUrl != null && InstagramShareTokenPolicy.containsToken(resolvedUrl)) return
         resolvedUrlCacheDao.insertReplace(ResolvedUrl(entryId, resolveType.id, resolvedUrl))
     }
 
@@ -74,6 +82,7 @@ class CacheRepository internal constructor(
 
     suspend fun insertPreview(entryId: Long, result: PreviewFetchResult) {
         if (incognitoMode()) return
+        if (InstagramShareTokenPolicy.containsToken(result.url)) return
         if (!result.id.hasPreview()) {
             // TODO: Should we cache the info that there has not been a cache hit?
             // TODO: Caching non-hits would obviously help an unnecessary round-trip to the remote host, but what would that mean
