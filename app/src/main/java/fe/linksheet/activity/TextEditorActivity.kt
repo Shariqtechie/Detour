@@ -12,6 +12,7 @@ import fe.linksheet.WebUriTextValidator
 import fe.linksheet.composable.page.edit.TextEditorPage
 import fe.linksheet.composable.page.edit.TextSource
 import fe.linksheet.composable.ui.AppTheme
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import org.koin.core.component.KoinComponent
 
 
@@ -56,7 +57,10 @@ class TextEditorActivity : BaseComponentActivity(), KoinComponent {
                     initialText = initialText,
                     onDone = { text ->
                         val data = buildIntent { putExtra(EXTRA_TEXT, text) }
-                        logger.info("onDone: $text, $data")
+                        logger.info(
+                            "onDone: ${InstagramShareTokenPolicy.redactText(text)}, " +
+                                InstagramShareTokenPolicy.redactText(data.toString())
+                        )
 
                         setResult(RESULT_OK, data)
                         finish()

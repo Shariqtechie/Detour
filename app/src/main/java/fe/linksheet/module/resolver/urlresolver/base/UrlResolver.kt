@@ -11,6 +11,7 @@ import fe.linksheet.module.database.entity.resolver.ResolvedRedirect
 import fe.linksheet.module.resolver.urlresolver.RemoteResolver
 import fe.linksheet.module.resolver.urlresolver.RemoteTask
 import fe.linksheet.module.resolver.urlresolver.ResolveResultType
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import fe.linksheet.web.Darknet
 import fe.linksheet.web.HostType
 import fe.linksheet.web.HostUtil
@@ -127,23 +128,28 @@ class UrlResolver(
         resolveType: ResolveType? = null
     ): Result<ResolveResultType>? {
         currentCoroutineContext().ensureActive()
+        val uriString = uri.toString()
+        if (InstagramShareTokenPolicy.containsToken(uriString)) {
+            logger.debug("Skipping automatic resolution for a sensitive Instagram share URL")
+            return null
+        }
+
         if (resolvePredicate?.invoke(uri) == false) {
             return null
         }
 
         val darknet = Darknet.getOrNull(uri)
         val isPublicHost = HostUtil.getHostType(uri.compatHost) == HostType.Host
-
-        val uriString = uri.toString()
+        val logUriString = InstagramShareTokenPolicy.redactUrl(uriString)
 //        val uriLogContext = logger.createContext(uriString, HashProcessor.UrlProcessor)
 
         if (!allowDarknets && darknet != null) {
-            logger.debug("$uriString is a darknet url, but darknets are not allowed, skipping")
+            logger.debug("$logUriString is a darknet url, but darknets are not allowed, skipping")
             return null
         }
 
         if (!allowLocalNetwork && !isPublicHost) {
-            logger.debug("${uriString} is not a public url, but local networks are not allowed, skipping")
+            logger.debug("${logUriString} is not a public url, but local networks are not allowed, skipping")
             return null
         }
 
@@ -153,7 +159,7 @@ class UrlResolver(
                 if (cacheData != null) {
                     val resolved = cacheData.resolved ?: uriString
 
-                    logger.debug("From local cache: $resolved")
+                    logger.debug("From local cache: ${InstagramShareTokenPolicy.redactUrl(resolved)}")
                     return ResolveResultType.Resolved.LocalCache(resolved).success()
                 }
             }
@@ -163,7 +169,9 @@ class UrlResolver(
                 val (_, url) = result
                 val cachedUrl = url ?: return null
 
-                logger.debug("From local cache: $cachedUrl")
+                logger.debug(
+                    "From local cache: ${InstagramShareTokenPolicy.redactUrl(cachedUrl)}"
+                )
                 return ResolveResultType.Resolved.LocalCache(cachedUrl).success()
             }
         }
@@ -186,7 +194,7 @@ class UrlResolver(
             // TODO: Insert skip
             val url =
                 resolveResult.unwrapOrNull<ResolveResultType, ResolveResultType.Resolved>()?.url
-            if (url != null) {
+            if (url != null && !InstagramShareTokenPolicy.containsToken(url)) {
                 task.insert(uriString, url)
             }
         }
@@ -195,17 +203,17 @@ class UrlResolver(
     }
 
     private fun canResolveExternally(
-        uriString: String,
+        logUriString: String,
         darknet: Darknet?,
         isPublicHost: Boolean,
     ): Boolean {
         if (darknet != null) {
-            logger.debug("$uriString is a darknet url, but external services are enabled, skipping")
+            logger.debug("$logUriString is a darknet url, but external services are enabled, skipping")
             return false
         }
 
         if (!isPublicHost) {
-            logger.debug("$uriString is not publicly accessible, falling back to local resolving")
+            logger.debug("$logUriString is not publicly accessible, falling back to local resolving")
             return false
         }
 
@@ -221,8 +229,16 @@ class UrlResolver(
         isPublicHost: Boolean,
         timeout: Int,
     ): Result<ResolveResultType> {
-        if (externalService && canResolveExternally(uriString, darknet, isPublicHost)) {
-            logger.debug("Attempting to resolve $uriString via external service..")
+        if (externalService && canResolveExternally(
+                InstagramShareTokenPolicy.redactUrl(uriString),
+                darknet,
+                isPublicHost,
+            )
+        ) {
+            logger.debug(
+                "Attempting to resolve ${InstagramShareTokenPolicy.redactUrl(uriString)} " +
+                    "via external service.."
+            )
             val remoteTask = when (resolveType) {
                 ResolveType.Amp2Html -> RemoteTask.Amp2Html
                 ResolveType.FollowRedirects -> RemoteTask.Redirector
@@ -244,7 +260,7 @@ class UrlResolver(
             return Result.failure(Exception("No task found"))
         }
 
-        logger.debug("Using local service for $uriString")
+        logger.debug("Using local service for ${InstagramShareTokenPolicy.redactUrl(uriString)}")
         val result = localTask.request.resolveLocal(uriString, timeout)
         if (result.isFailure) logger.error("Local service resolve failed", result.exceptionOrNull())
 
