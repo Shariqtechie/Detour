@@ -12,6 +12,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondBadRequest
 import io.ktor.client.engine.mock.respondOk
 import io.ktor.client.engine.mock.respondRedirect
+import io.ktor.client.plugins.HttpRedirect
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.http.HttpHeaders
@@ -57,6 +58,7 @@ internal class InstagramShareLinkResolverTest : BaseUnitTest {
             "https://ig.me/share/Gy2iCs7zC",
             "https://l.instagram.com/share/Gy2iCs7zC",
             "https://www.instagram.com.evil.example/share/Gy2iCs7zC",
+            "http://www.instagram.com/share/Gy2iCs7zC",
             "ftp://www.instagram.com/share/Gy2iCs7zC",
             "https://user@www.instagram.com/share/Gy2iCs7zC",
             "https://www.instagram.com:443/share/Gy2iCs7zC",
@@ -79,6 +81,9 @@ internal class InstagramShareLinkResolverTest : BaseUnitTest {
         ).isEqualTo(null)
         assertThat(
             toCanonicalInstagramUrl("https://evil.example/reel/DhC0eW9ASqH/")
+        ).isEqualTo(null)
+        assertThat(
+            toCanonicalInstagramUrl("http://www.instagram.com/reel/DhC0eW9ASqH/")
         ).isEqualTo(null)
     }
 
@@ -200,6 +205,73 @@ internal class InstagramShareLinkResolverTest : BaseUnitTest {
         resolver.resolve(SHARE_URL)
 
         assertThat(timeoutReads).isEqualTo(2)
+    }
+
+    @Test
+    fun `cleartext share URL is rejected without a request`() = runTest {
+        var requestCount = 0
+        val client = HttpClient(MockEngine {
+            requestCount++
+            respondOk()
+        }) {
+            install(HttpTimeout) {
+                requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+            }
+        }
+
+        val resolver = InstagramShareLinkResolver(client)
+        val url = "http://www.instagram.com/share/Gy2iCs7zC"
+
+        assertThat(resolver.resolve(url)).isEqualTo(url)
+        assertThat(requestCount).isEqualTo(0)
+    }
+
+    @Test
+    fun `cleartext redirect target is rejected without a request to it`() = runTest {
+        val requestedUrls = mutableListOf<String>()
+        val client = HttpClient(MockEngine { request ->
+            requestedUrls += request.url.toString()
+            if (request.url.toString() == SHARE_URL) {
+                respondRedirect("http://www.instagram.com/reel/DhC0eW9ASqH/")
+            } else {
+                respondOk()
+            }
+        }) {
+            install(HttpTimeout) {
+                requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+            }
+            install(HttpRedirect) {
+                allowHttpsDowngrade = false
+            }
+        }
+
+        val resolver = InstagramShareLinkResolver(client)
+
+        assertThat(resolver.resolve(SHARE_URL)).isEqualTo(SHARE_URL)
+        assertThat(requestedUrls).isEqualTo(listOf(SHARE_URL))
+    }
+
+    @Test
+    fun `non-positive timeout is treated as infinite and the request is made`() = runTest {
+        listOf(0L, -1L).forEach { configuredTimeout ->
+            var requestCount = 0
+            val client = HttpClient(MockEngine {
+                requestCount++
+                respondOk()
+            }) {
+                install(HttpTimeout) {
+                    requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                }
+            }
+
+            val resolver = InstagramShareLinkResolver(
+                client = client,
+                requestTimeoutMillis = { configuredTimeout },
+            )
+
+            assertThat(resolver.resolve(SHARE_URL)).isEqualTo(SHARE_URL)
+            assertThat(requestCount).isEqualTo(1)
+        }
     }
 
     @Test
