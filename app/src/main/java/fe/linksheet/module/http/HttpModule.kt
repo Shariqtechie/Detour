@@ -12,6 +12,7 @@ import fe.httpkt.Request
 import fe.linksheet.module.resolver.urlresolver.RealCachedRequest
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpRedirect
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -24,9 +25,32 @@ import okhttp3.Call
 import okhttp3.EventListener
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
+import org.koin.core.qualifier.qualifier
 import org.koin.dsl.module
 import java.net.InetSocketAddress
 import java.net.Proxy
+
+val InstagramShareClientQualifier = qualifier("InstagramShareClient")
+
+/**
+ * Creates the token-safe client used for Instagram share-link resolution.
+ *
+ * This client deliberately has no request logger and no persistent HTTP cache. Redirects remain
+ * enabled for canonical Instagram URLs, but HTTPS downgrades are rejected before another request
+ * is made.
+ */
+internal fun createInstagramShareHttpClient(): HttpClient {
+    val okHttpClient = OkHttpClient.Builder().build()
+    return HttpClient(OkHttp) {
+        engine { preconfigured = okHttpClient }
+        install(HttpTimeout) {
+            requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+        }
+        install(HttpRedirect) {
+            allowHttpsDowngrade = false
+        }
+    }
+}
 
 val HttpModule = module {
     // TODO: Do we actually need this as a DI singleton?
@@ -78,6 +102,9 @@ val HttpModule = module {
                 }
             }
         }
+    }
+    single<HttpClient>(InstagramShareClientQualifier) {
+        createInstagramShareHttpClient()
     }
     single<ImageLoader> {
         val context = get<Context>()
