@@ -158,11 +158,15 @@ class LinkEngine(
     private suspend fun process(
         url: StdUrl,
     ): EngineResult = coroutineScope scope@{
+        if (context.hasExtra<SkipUrlModifiersExtra>()) return@scope UrlEngineResult(url)
+
         val preResult = processRules(preProcessorRules, PreProcessorInput(url))
         if (preResult != null) return@scope preResult
 
         val result = processSteps(url, 0)
         val resultUrl = (result as? UrlEngineResult)?.url ?: url
+
+        if (context.hasExtra<SkipUrlModifiersExtra>()) return@scope UrlEngineResult(url)
 
         val postResult = processRules(postProcessorRules, PostProcessorInput(resultUrl, url))
         if (postResult != null) return@scope postResult
