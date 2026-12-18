@@ -63,7 +63,7 @@ class LinkEngine(
 ) {
     private val logger = Logger("LinkEngine")
     private val scope = CoroutineScope(dispatcher) + CoroutineName("LinkEngine") + CoroutineExceptionHandler { _, e ->
-        println(InstagramShareTokenPolicy.redactText(e.stackTraceToString()))
+        logger.error(InstagramShareTokenPolicy.redactText(e.stackTraceToString()))
     }
     private val preProcessorRules = rules.filterIsInstance<PreProcessorRule>()
     private val postProcessorRules = rules.filterIsInstance<PostProcessorRule>()
