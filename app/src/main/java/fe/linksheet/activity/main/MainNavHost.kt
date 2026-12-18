@@ -45,6 +45,7 @@ import fe.linksheet.composable.page.settings.apps.verifiedlinkhandlers.VerifiedL
 import fe.linksheet.composable.page.settings.apps.verifiedlinkhandlers.VlhAppRoute
 import fe.linksheet.composable.page.settings.bottomsheet.BottomSheetActionBarSettingsRoute
 import fe.linksheet.composable.page.settings.bottomsheet.BottomSheetSettingsRoute
+import fe.linksheet.composable.page.settings.bottomsheet.UndoSettingsRoute
 import fe.linksheet.composable.page.settings.bottomsheet.hiddenapps.HiddenAppsSettingsRoute
 import fe.linksheet.composable.page.settings.browser.BrowserSettingsRoute
 import fe.linksheet.composable.page.settings.browser.inapp.InAppBrowserSettingsDisableInSelectedRoute
@@ -79,6 +80,7 @@ import fe.linksheet.navigation.PrivacyIncognitoRoute
 import fe.linksheet.navigation.Routes
 import fe.linksheet.navigation.SingleBrowserSettingsRoute
 import fe.linksheet.navigation.SqlRoute
+import fe.linksheet.navigation.UndoSettingsRoute as UndoSettingsNavRoute
 import fe.linksheet.navigation.VlhAppRoute
 import fe.linksheet.navigation.WhitelistedBrowsersSettingsRoute
 import fe.linksheet.navigation.aboutSettingsRoute
@@ -133,6 +135,9 @@ fun MainNavHost(
         }
         animatedComposable<BottomSheetActionBarRoute> { _, route ->
             BottomSheetActionBarSettingsRoute(onBackPressed = onBackPressed, navigateNew = navigateNew)
+        }
+        animatedComposable<UndoSettingsNavRoute> { _, _ ->
+            UndoSettingsRoute(onBackPressed = onBackPressed)
         }
         animatedComposable<PrivacyIncognitoRoute> { _, route ->
             PrivacyIncognitoSettingsRoute(onBackPressed = onBackPressed, navigate = navigateNew)

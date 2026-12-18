@@ -43,6 +43,7 @@
     <string name="app_browsers">Apps &amp; Browsers</string>
     <string name="show_undo_button">Show undo button</string>
     <string name="show_undo_button_summary">Show a chip under the link that goes back to the original URL</string>
+    <string name="undo_features_title">Undo features</string>
     <string name="undo">Undo</string>
     <string name="edit_url">Edit URL</string>
     <string name="edit_link">Edit link</string>

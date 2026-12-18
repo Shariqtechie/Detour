@@ -48,6 +48,7 @@ import fe.linksheet.activity.bottomsheet.TapConfig
 import fe.linksheet.extension.compose.ObserveStateChange
 import fe.linksheet.module.viewmodel.BottomSheetSettingsViewModel
 import fe.linksheet.navigation.BottomSheetActionBarRoute
+import fe.linksheet.navigation.UndoSettingsRoute
 import fe.linksheet.navigation.hiddenAppsSettingsRoute
 import org.koin.androidx.compose.koinViewModel
 
@@ -102,7 +103,7 @@ fun BottomSheetSettingsRoute(
     }
 
     SaneScaffoldSettingsPage(headline = stringResource(id = R.string.bottom_sheet), onBackPressed = onBackPressed) {
-        group(size = 5) {
+        group(size = 6) {
             item(key = R.string.display_grid_layout) { padding, shape ->
                 PreferenceSwitchListItem(
                     shape = shape,
@@ -120,6 +121,16 @@ fun BottomSheetSettingsRoute(
                     onContentClick = {},
                     headlineContent = textContent(R.string.settings_bottom_sheet__title_show_open_with_header),
                     supportingContent = textContent(R.string.settings_bottom_sheet__subtitle_show_open_with_header),
+                )
+            }
+            item(key = R.string.show_undo_button) { padding, shape ->
+                PreferenceDividedSwitchListItem(
+                    shape = shape,
+                    padding = padding,
+                    statePreference = viewModel.showUndoButton,
+                    onContentClick = { navigateNew(UndoSettingsRoute) },
+                    headlineContent = textContent(R.string.show_undo_button),
+                    supportingContent = textContent(R.string.show_undo_button_summary),
                 )
             }
             item(key = R.string.settings_bottom_sheet__title_close_on_back_press) { padding, shape ->
