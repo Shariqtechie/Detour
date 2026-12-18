@@ -41,6 +41,10 @@ internal class InstagramShareLinkResolverTest : BaseUnitTest {
             "https://www.instagram.com/share/Gy2iCs7zC/",
             "https://www.instagram.com/share/p/Gy2iCs7zC",
             "https://www.instagram.com/share/reel/Gy2iCs7zC",
+            "https://www.instagram.com/share/./Gy2iCs7zC",
+            "https://www.instagram.com/share/p/../Gy2iCs7zC",
+            "https://www.instagram.com/share/%2e/Gy2iCs7zC",
+            "https://www.instagram.com/share/%2e%2e/share/Gy2iCs7zC",
         ).forEach { url ->
             assertThat(isInstagramShareLink(url)).isTrue()
         }
@@ -66,6 +70,20 @@ internal class InstagramShareLinkResolverTest : BaseUnitTest {
         ).forEach { url ->
             assertThat(isInstagramShareLink(url)).isFalse()
         }
+    }
+
+    @Test
+    fun `resolve recognizes a canonicalized share path`() = runTest {
+        var requestCount = 0
+        val client = HttpClient(MockEngine {
+            requestCount++
+            respondBadRequest()
+        })
+        val url = "https://www.instagram.com/share/%2e%2e/share/Gy2iCs7zC"
+
+        assertThat(isInstagramShareLink(url)).isTrue()
+        assertThat(InstagramShareLinkResolver(client).resolve(url)).isEqualTo(url)
+        assertThat(requestCount).isEqualTo(1)
     }
 
     @Test

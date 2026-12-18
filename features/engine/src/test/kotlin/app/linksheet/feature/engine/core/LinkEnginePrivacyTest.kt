@@ -24,6 +24,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import assertk.assertions.prop
 import fe.linksheet.testlib.core.BaseUnitTest
 import fe.std.result.IResult
@@ -36,6 +37,7 @@ import io.ktor.client.engine.mock.respondBadRequest
 import io.ktor.client.engine.mock.respondOk
 import io.ktor.client.engine.mock.respondRedirect
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -49,6 +51,8 @@ import kotlin.time.Clock
 internal class LinkEnginePrivacyTest : BaseUnitTest {
     companion object {
         private const val SHARE_URL = "https://www.instagram.com/share/SecretShareToken"
+        private const val CANONICALIZED_SHARE_URL =
+            "https://www.instagram.com/share/./SecretShareToken"
         private const val CLEAR_TEXT_SHARE_URL = "http://www.instagram.com/share/SecretShareToken"
         private const val CANONICAL_URL = "https://www.instagram.com/p/DhC0eW9ASqH/"
     }
@@ -99,7 +103,7 @@ internal class LinkEnginePrivacyTest : BaseUnitTest {
             previewSource = previewSource,
         )
 
-        listOf(SHARE_URL, CLEAR_TEXT_SHARE_URL).forEach { url ->
+        listOf(SHARE_URL, CANONICALIZED_SHARE_URL, CLEAR_TEXT_SHARE_URL).forEach { url ->
             val (_, result) = engine.process(url.toStdUrlOrThrow())
             assertThat(result)
                 .isInstanceOf<UrlEngineResult>()
@@ -111,11 +115,15 @@ internal class LinkEnginePrivacyTest : BaseUnitTest {
             assertThat(rule.database.urlEntryDao().getUrlEntry(url)).isNull()
         }
 
-        assertThat(dedicatedRequestCount).isEqualTo(1)
+        assertThat(dedicatedRequestCount).isEqualTo(2)
         assertThat(followRequestCount).isEqualTo(0)
         assertThat(ampRequestCount).isEqualTo(0)
         assertThat(previewRequestCount).isEqualTo(0)
         assertThat(downloadRequestCount).isEqualTo(0)
+        assertThat(
+            rule.database.urlEntryDao().getAll().first()
+                .none { it.url.contains("SecretShareToken") }
+        ).isTrue()
     }
 
     @Test

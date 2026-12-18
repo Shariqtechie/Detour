@@ -1,6 +1,7 @@
 package app.linksheet.feature.engine.core.resolver
 
 import fe.linksheet.extension.ktor.urlString
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.timeout
@@ -10,9 +11,6 @@ import kotlinx.coroutines.CancellationException
 import java.net.URI
 import java.net.URISyntaxException
 
-private val InstagramSharePath = Regex(
-    "^/share/(?:(?:p|reel)/[A-Za-z0-9_-]+|(?!(?:p|reel)/?$)[A-Za-z0-9_-]+)/?$"
-)
 private val InstagramCanonicalPath = Regex("^/(p|reel)/([A-Za-z0-9_-]+)/?$")
 
 /**
@@ -22,8 +20,8 @@ private val InstagramCanonicalPath = Regex("^/(p|reel)/([A-Za-z0-9_-]+)/?$")
  * `m.instagram.com`. Userinfo, explicit ports, non-HTTPS schemes, and other hosts are rejected.
  */
 fun isInstagramShareLink(url: String): Boolean {
-    val uri = url.toValidatedUri() ?: return false
-    return InstagramSharePath.matches(uri.rawPath ?: return false)
+    if (url.toValidatedUri() == null) return false
+    return InstagramShareTokenPolicy.containsToken(url)
 }
 
 /**
@@ -33,8 +31,9 @@ fun isInstagramShareLink(url: String): Boolean {
  * `/p/<code>` or `/reel/<code>`; login pages and arbitrary Instagram paths are rejected.
  */
 fun toCanonicalInstagramUrl(url: String): String? {
-    val uri = url.toValidatedUri() ?: return null
-    val match = InstagramCanonicalPath.matchEntire(uri.rawPath ?: return null) ?: return null
+    if (url.toValidatedUri() == null) return null
+    val canonicalPath = InstagramShareTokenPolicy.canonicalPath(url) ?: return null
+    val match = InstagramCanonicalPath.matchEntire(canonicalPath) ?: return null
     val kind = match.groupValues[1].lowercase()
     val code = match.groupValues[2]
     return "https://www.instagram.com/$kind/$code/"

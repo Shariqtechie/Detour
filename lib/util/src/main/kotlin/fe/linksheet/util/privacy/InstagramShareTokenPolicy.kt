@@ -1,7 +1,6 @@
 package fe.linksheet.util.privacy
 
-import java.net.URI
-import java.net.URISyntaxException
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
  * Privacy policy for Instagram share-token URLs.
@@ -15,6 +14,7 @@ object InstagramShareTokenPolicy {
         "^/share/(?:(?:p|reel)/[A-Za-z0-9_-]+|(?!(?:p|reel)/?$)[A-Za-z0-9_-]+)/?$",
         RegexOption.IGNORE_CASE,
     )
+    private val AllowedSchemes = setOf("http", "https")
     private val AllowedHosts = setOf(
         "instagram.com",
         "www.instagram.com",
@@ -22,6 +22,16 @@ object InstagramShareTokenPolicy {
     )
     private val UrlCandidate = Regex("""https?://[^\s"'<>]+""", RegexOption.IGNORE_CASE)
     private val TrailingPunctuation = setOf('.', ',', ';', ':', ')', ']', '}')
+
+    /**
+     * Returns the canonical decoded path for an allowlisted Instagram HTTP(S) URL.
+     *
+     * OkHttp applies the same dot-segment canonicalization used by the HTTP client, so equivalent
+     * path spellings cannot bypass privacy checks before a request is sent.
+     */
+    fun canonicalPath(url: String): String? {
+        return parse(url)?.path
+    }
 
     /** Returns true when [url] contains an Instagram share-token path. */
     fun containsToken(url: String): Boolean {
@@ -73,19 +83,15 @@ object InstagramShareTokenPolicy {
     )
 
     private fun parse(url: String): ParsedUrl? {
-        val uri = try {
-            URI(url)
-        } catch (_: URISyntaxException) {
-            return null
-        }
+        val httpUrl = url.toHttpUrlOrNull() ?: return null
 
-        val scheme = uri.scheme?.lowercase() ?: return null
-        if (scheme !in setOf("http", "https")) return null
+        val scheme = httpUrl.scheme.lowercase()
+        if (scheme !in AllowedSchemes) return null
 
-        val host = uri.host?.lowercase() ?: return null
+        val host = httpUrl.host.lowercase()
         if (host !in AllowedHosts) return null
 
-        val path = uri.rawPath ?: return null
-        return ParsedUrl(scheme, host, path)
+        val canonicalPath = httpUrl.pathSegments.joinToString(separator = "/", prefix = "/")
+        return ParsedUrl(scheme, host, canonicalPath)
     }
 }

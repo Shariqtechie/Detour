@@ -89,6 +89,7 @@ internal class InstagramShareTokenPrivacyTest : BaseUnitTest {
             remoteRequestCount++
             respondOk()
         })
+        val cacheRepository = mockk<CacheRepository>(relaxed = true)
         val resolver = UrlResolver(
             redirectorTask = redirectTask,
             aggressiveRedirectorTask = redirectTask,
@@ -98,11 +99,12 @@ internal class InstagramShareTokenPrivacyTest : BaseUnitTest {
                 token = "token",
                 httpClient = remoteClient,
             ),
-            cacheRepository = mockk<CacheRepository>(relaxed = true),
+            cacheRepository = cacheRepository,
         )
 
         listOf(
             "https://www.instagram.com/share/SecretShareToken",
+            "https://www.instagram.com/share/./SecretShareToken",
             "http://www.instagram.com/share/SecretShareToken",
         ).forEach { shareUrl ->
             val unresolvedUrl = instagramResolver.resolve(shareUrl)
@@ -127,6 +129,7 @@ internal class InstagramShareTokenPrivacyTest : BaseUnitTest {
         assertThat(cacheLookupCount).isEqualTo(0)
         assertThat(cacheInsertCount).isEqualTo(0)
         assertThat(remoteRequestCount).isEqualTo(0)
+        coVerify(exactly = 0) { cacheRepository.checkCache(any(), any()) }
     }
 
     @Test
@@ -142,14 +145,19 @@ internal class InstagramShareTokenPrivacyTest : BaseUnitTest {
             httpClient = client,
         )
 
-        val result = resolver.resolveRemote(
-            task = RemoteTask.Redirector,
-            url = "http://www.instagram.com/share/SecretShareToken",
-            timeout = 1_000,
-            remoteResolveUrlField = "resolvedUrl",
-        )
+        listOf(
+            "http://www.instagram.com/share/SecretShareToken",
+            "https://www.instagram.com/share/./SecretShareToken",
+        ).forEach { shareUrl ->
+            val result = resolver.resolveRemote(
+                task = RemoteTask.Redirector,
+                url = shareUrl,
+                timeout = 1_000,
+                remoteResolveUrlField = "resolvedUrl",
+            )
 
-        assertThat(result.isFailure).isEqualTo(true)
+            assertThat(result.isFailure).isEqualTo(true)
+        }
         assertThat(requestCount).isEqualTo(0)
     }
 
@@ -160,15 +168,22 @@ internal class InstagramShareTokenPrivacyTest : BaseUnitTest {
             shortUrl = "https://www.instagram.com/share/SecretShareToken",
             resolvedUrl = "https://www.instagram.com/p/DhC0eW9ASqH/",
         )
+        val canonicalizedSensitive = ResolvedRedirect(
+            shortUrl = "https://www.instagram.com/share/./SecretShareToken",
+            resolvedUrl = "https://www.instagram.com/p/DhC0eW9ASqH/",
+        )
         val safe = ResolvedRedirect(
             shortUrl = "https://t.co/JvpSaTXZDi",
             resolvedUrl = "https://linksheet.app/",
         )
-        every { dao.getAll() } returns flowOf(listOf(sensitive, safe))
+        every { dao.getAll() } returns flowOf(listOf(sensitive, canonicalizedSensitive, safe))
         coEvery { dao.insertReplace(any<ResolvedRedirect>()) } returns 1L
         val repository = ResolvedRedirectRepository(dao = dao, incognitoMode = { false })
 
         assertThat(repository.insert(sensitive.shortUrl, sensitive.resolvedUrl!!)).isNull()
+        assertThat(
+            repository.insert(canonicalizedSensitive.shortUrl, canonicalizedSensitive.resolvedUrl!!)
+        ).isNull()
         coVerify(exactly = 0) { dao.insertReplace(any<ResolvedRedirect>()) }
 
         assertThat(repository.exportAll()).isEqualTo(
@@ -188,15 +203,22 @@ internal class InstagramShareTokenPrivacyTest : BaseUnitTest {
             ampUrl = "https://www.instagram.com/share/SecretShareToken",
             canonicalUrl = "https://www.instagram.com/p/DhC0eW9ASqH/",
         )
+        val canonicalizedSensitive = Amp2HtmlMapping(
+            ampUrl = "https://www.instagram.com/share/./SecretShareToken",
+            canonicalUrl = "https://www.instagram.com/p/DhC0eW9ASqH/",
+        )
         val safe = Amp2HtmlMapping(
             ampUrl = "https://example.com/amp/article",
             canonicalUrl = "https://example.com/article",
         )
-        every { dao.getAll() } returns flowOf(listOf(sensitive, safe))
+        every { dao.getAll() } returns flowOf(listOf(sensitive, canonicalizedSensitive, safe))
         coEvery { dao.insertReplace(any<Amp2HtmlMapping>()) } returns 1L
         val repository = Amp2HtmlRepository(dao = dao, incognitoMode = { false })
 
         assertThat(repository.insert(sensitive.ampUrl, sensitive.canonicalUrl!!)).isNull()
+        assertThat(
+            repository.insert(canonicalizedSensitive.ampUrl, canonicalizedSensitive.canonicalUrl!!)
+        ).isNull()
         coVerify(exactly = 0) { dao.insertReplace(any<Amp2HtmlMapping>()) }
 
         assertThat(repository.exportAll()).isEqualTo(

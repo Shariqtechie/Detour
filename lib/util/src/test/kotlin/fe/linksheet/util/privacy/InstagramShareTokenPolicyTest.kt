@@ -23,6 +23,29 @@ internal class InstagramShareTokenPolicyTest {
     }
 
     @Test
+    fun `canonicalized dot segment share paths are sensitive and redacted`() {
+        listOf(
+            "https://www.instagram.com/share/./SecretShareToken",
+            "https://www.instagram.com/share/p/../SecretShareToken",
+            "https://www.instagram.com/share/%2e/SecretShareToken",
+            "https://www.instagram.com/share/%2e%2e/share/SecretShareToken",
+        ).forEach { url ->
+            assertThat(InstagramShareTokenPolicy.containsToken(url)).isTrue()
+            assertThat(InstagramShareTokenPolicy.redactUrl(url)).isEqualTo(
+                "https://www.instagram.com/share/<redacted>"
+            )
+
+            val redactedText = InstagramShareTokenPolicy.redactText(
+                "Request URL: $url, status=200"
+            )
+            assertThat(redactedText).isEqualTo(
+                "Request URL: https://www.instagram.com/share/<redacted>, status=200"
+            )
+            assertThat(redactedText.contains("SecretShareToken")).isFalse()
+        }
+    }
+
+    @Test
     fun `canonical and unrelated Instagram paths are not sensitive`() {
         listOf(
             "https://www.instagram.com/p/DhC0eW9ASqH/",
