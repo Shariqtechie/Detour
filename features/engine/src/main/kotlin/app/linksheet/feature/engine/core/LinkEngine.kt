@@ -42,6 +42,18 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.plus
 
+/** Returns log-safe rule metadata without including any URL carried by the input. */
+internal fun RuleInput.safeLogDescription(): String = when (this) {
+    is StepStart<*> -> "StepStart(depth=$depth, step=${step.id})"
+    is StepEnd<*> -> "StepEnd(depth=$depth, step=${step.id}, hasNewUrl=$hasNewUrl)"
+    is PreProcessorInput -> "PreProcessorInput"
+    is PostProcessorInput -> "PostProcessorInput"
+    else -> this::class.simpleName ?: "RuleInput"
+}
+
+/** Returns log-safe result metadata without including any URL carried by the result. */
+internal fun EngineResult.safeLogDescription(): String = this::class.simpleName ?: "EngineResult"
+
 class LinkEngine(
     private val steps: List<EngineStep<*>>,
     private val rules: List<Rule<*, *>> = emptyList(),
@@ -75,9 +87,10 @@ class LinkEngine(
         input: I,
     ): R? {
         for (rule in filteredRules) {
-            logger.debug("Checking rule $rule with input $input")
+            val ruleName = rule::class.simpleName ?: "Rule"
+            logger.debug("Checking rule $ruleName with input ${input.safeLogDescription()}")
             val result = rule.checkRule(input)
-            logger.debug("Rule result is $result")
+            logger.debug("Rule result is ${result?.safeLogDescription() ?: "null"}")
             if (result == null) continue
             return result
         }
@@ -89,7 +102,7 @@ class LinkEngine(
     val events = _events.asStateFlow()
 
     private fun emitEvent(event: StepRuleInput) {
-        logger.debug("Emitting event $event")
+        logger.debug("Emitting event ${event.safeLogDescription()}")
         _events.tryEmit(event)
     }
 

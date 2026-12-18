@@ -63,6 +63,11 @@ import app.linksheet.compose.R as CommonR
 //import relocated.androidx.compose.material3.SheetValue
 //import relocated.androidx.compose.material3.rememberModalBottomSheetState
 
+/** Returns intent metadata that is safe to log without exposing the intent data URI. */
+internal fun Intent.safeLogDescription(): String {
+    return "action=${action ?: "null"}, host=${data?.host ?: "null"}"
+}
+
 // Must not be moved or renamed since LinkSheetCompat hardcodes the package/name
 class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
     private val logger = Logger("BottomSheetActivity")
@@ -590,7 +595,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        logger.debug("onNewIntent: $intent")
+        logger.debug("onNewIntent: ${intent.safeLogDescription()}")
 
         rememberOpenedIntent(intent)
         viewModel.tryEmitIntent(null, intent)
