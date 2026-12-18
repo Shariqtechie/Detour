@@ -8,8 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 - Link editing: tap the pencil or the URL in the sheet to edit the link in a popup. Works in portrait and landscape.
-- Undo capsule: appears after the share and download capsules when a link was edited or cleaned by ClearURLs. Returns to the original link.
-- New setting "Show undo button" under ClearURLs (only visible when ClearURLs is on).
+- Instagram share-link cleaner (off by default in the ClearURLs page) resolves share links to their canonical post or reel. The "Show undo button" master switch and per-feature undo controls now live in Settings > Bottom sheet, and Undo restores the original link.
 - Downloader settings: all items now grey out when the main downloader toggle is off.
 - In-app updater: stable and beta channels, background check, notification, update sheet, resumable downloads, and checksum plus signature checks.
 - Beta builds are published as pre-releases; at most 3 are kept.

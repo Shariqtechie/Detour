@@ -144,6 +144,10 @@ data object BottomSheetActionBarRoute : Route
 
 @Keep
 @Serializable
+data object UndoSettingsRoute : Route
+
+@Keep
+@Serializable
 data object PrivacyIncognitoRoute : Route
 //@Keep
 //data class ExperimentSettingsRouteArg(val experiment: String?) : RouteData {
