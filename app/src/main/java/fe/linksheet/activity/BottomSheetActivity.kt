@@ -539,7 +539,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                 val result = launchHandler.start(intent.intent)
                 if (result !is LaunchFailure) return
 
-                logger.error("Launch failed: $result", result.ex)
+                logLaunchFailure(logger, result)
                 val textId = when (result) {
                     is LaunchResult.Illegal -> R.string.bottom_sheet__text_launch_illegal
                     is LaunchResult.NotAllowed -> R.string.bottom_sheet__text_launch_not_allowed

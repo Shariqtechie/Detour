@@ -5,6 +5,7 @@ import android.content.Intent
 import android.util.AndroidRuntimeException
 import androidx.activity.result.ActivityResultLauncher
 import androidx.core.app.ActivityOptionsCompat
+import fe.composekit.mozilla.components.support.base.log.logger.Logger
 
 class LaunchHandler(private val launcher: ActivityResultLauncher<Intent>) {
     fun start(intent: Intent): LaunchResult {
@@ -16,27 +17,31 @@ class LaunchHandler(private val launcher: ActivityResultLauncher<Intent>) {
         }
     }
 
-    fun handleException(ex: Exception): LaunchResult {
+    fun handleException(ex: Exception): LaunchFailure {
+        val exceptionType = ex::class.simpleName ?: ex.javaClass.name
         return when (ex) {
-            is ActivityNotFoundException -> LaunchResult.NotFound(ex)
-            is SecurityException -> LaunchResult.NotAllowed(ex)
-            is AndroidRuntimeException -> LaunchResult.Other(ex)
-            is IllegalArgumentException -> LaunchResult.Illegal(ex)
-            is IllegalStateException -> LaunchResult.Illegal(ex)
-            else -> LaunchResult.Unknown(ex)
+            is ActivityNotFoundException -> LaunchResult.NotFound(exceptionType)
+            is SecurityException -> LaunchResult.NotAllowed(exceptionType)
+            is AndroidRuntimeException -> LaunchResult.Other(exceptionType)
+            is IllegalArgumentException -> LaunchResult.Illegal(exceptionType)
+            is IllegalStateException -> LaunchResult.Illegal(exceptionType)
+            else -> LaunchResult.Unknown(exceptionType)
         }
     }
 }
 
 sealed interface LaunchResult {
     data object Success : LaunchResult
-    class NotFound(ex: ActivityNotFoundException) : LaunchFailure(ex)
-    class NotAllowed(ex: SecurityException) : LaunchFailure(ex)
-    class Illegal(ex: Exception) : LaunchFailure(ex)
-    class Other(ex: AndroidRuntimeException) : LaunchFailure(ex)
-    class Unknown(ex: Exception) : LaunchFailure(ex)
+    class NotFound(exceptionType: String) : LaunchFailure(exceptionType)
+    class NotAllowed(exceptionType: String) : LaunchFailure(exceptionType)
+    class Illegal(exceptionType: String) : LaunchFailure(exceptionType)
+    class Other(exceptionType: String) : LaunchFailure(exceptionType)
+    class Unknown(exceptionType: String) : LaunchFailure(exceptionType)
 }
 
-sealed class LaunchFailure(val ex: Exception) : LaunchResult {
+sealed class LaunchFailure(val exceptionType: String) : LaunchResult
 
+/** Logs a launch failure without retaining the original exception or its message. */
+internal fun logLaunchFailure(logger: Logger, failure: LaunchFailure) {
+    logger.error("Launch failed (${failure.exceptionType})")
 }
