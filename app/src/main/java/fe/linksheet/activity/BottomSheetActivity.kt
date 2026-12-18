@@ -663,6 +663,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                 edited = edited,
                 showUndo = UrlUndoPolicy.shouldShowUndo(
                     edited = edited,
+                    urlChanged = changed,
                     masterEnabled = masterEnabled,
                     changedFeatures = result?.changedUrlFeatures ?: emptySet(),
                     switches = switches,
