@@ -148,11 +148,39 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
         val resolveResult by viewModel.resolveResultFlow.collectAsStateWithLifecycle()
         val currentIntent by viewModel.intentFlow.collectAsStateWithLifecycle()
         val urlTools by viewModel.urlTools.collectAsStateWithLifecycle()
-        val useClearUrls by viewModel.useClearUrls.collectAsStateWithLifecycle()
         val showUndoButtonPref by viewModel.showUndoButton.collectAsStateWithLifecycle()
+        val undoClearUrls by viewModel.undoClearUrls.collectAsStateWithLifecycle()
+        val undoInstagramShareLinkCleaner by viewModel.undoInstagramShareLinkCleaner.collectAsStateWithLifecycle()
+        val undoFastForward by viewModel.undoFastForward.collectAsStateWithLifecycle()
+        val undoFollowRedirects by viewModel.undoFollowRedirects.collectAsStateWithLifecycle()
+        val undoAmp2Html by viewModel.undoAmp2Html.collectAsStateWithLifecycle()
+        val undoResolveEmbeds by viewModel.undoResolveEmbeds.collectAsStateWithLifecycle()
+        val undoLibRedirect by viewModel.undoLibRedirect.collectAsStateWithLifecycle()
 
-        LaunchedEffect(resolveResult, useClearUrls, showUndoButtonPref) {
-            updateUrlTools(resolveResult, useClearUrls, showUndoButtonPref)
+        LaunchedEffect(
+            resolveResult,
+            showUndoButtonPref,
+            undoClearUrls,
+            undoInstagramShareLinkCleaner,
+            undoFastForward,
+            undoFollowRedirects,
+            undoAmp2Html,
+            undoResolveEmbeds,
+            undoLibRedirect,
+        ) {
+            updateUrlTools(
+                state = resolveResult,
+                masterEnabled = showUndoButtonPref,
+                switches = UrlUndoPolicy.UndoSwitches(
+                    clearUrls = undoClearUrls,
+                    instagramShareLinkCleaner = undoInstagramShareLinkCleaner,
+                    fastForward = undoFastForward,
+                    followRedirects = undoFollowRedirects,
+                    amp2Html = undoAmp2Html,
+                    resolveEmbeds = undoResolveEmbeds,
+                    libRedirect = undoLibRedirect,
+                ),
+            )
         }
 
         val coroutineScope = rememberCoroutineScope()
@@ -578,13 +606,13 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
     }
 
     /**
-     * Resolves [intent]. With [skipClearUrls] the resolver keeps the url as it is, which is what undo
-     * and link editing need: the user asked for exactly this url.
+     * Resolves [intent]. With [skipUrlModifiers] the resolver keeps the url exactly as it is,
+     * which is what undo and link editing need: the user asked for exactly this url.
      */
-    private fun resolveIntent(intent: Intent, skipClearUrls: Boolean = false) {
-        val outgoingIntent = if (skipClearUrls) {
+    private fun resolveIntent(intent: Intent, skipUrlModifiers: Boolean = false) {
+        val outgoingIntent = if (skipUrlModifiers) {
             Intent(intent).apply {
-                putExtra(ImprovedIntentResolver.IntentKeySkipClearUrls, true)
+                putExtra(ImprovedIntentResolver.IntentKeySkipUrlModifiers, true)
             }
         } else {
             intent
@@ -594,11 +622,11 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
         viewModel.resolveAsync(outgoingIntent.toSafeIntent(), options)
     }
 
-    /** Goes back to the url the sheet was opened with, before ClearURLs and before any edit. */
+    /** Goes back to the url the sheet was opened with, before any URL modifier and before any edit. */
     private fun undoUrlTools() {
         val source = originalIntent ?: return
         editedUrl = null
-        resolveIntent(source, skipClearUrls = true)
+        resolveIntent(source, skipUrlModifiers = true)
     }
 
     private fun editUrl(url: String) {
@@ -607,26 +635,33 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
 
         editedUrl = url
         val editedIntent = Intent(source).apply { data = url.toUri() }
-        resolveIntent(editedIntent, skipClearUrls = true)
+        resolveIntent(editedIntent, skipUrlModifiers = true)
     }
 
     /**
-     * The undo chip shows for a ClearURLs change when "Show undo button" is on, and always for an
-     * edited url. Both go back to the url the sheet was opened with.
+     * Manual edits always offer undo. Automatic URL changes offer it only when the master switch
+     * and at least one changed feature's undo switch are enabled.
      */
-    private fun updateUrlTools(state: BottomSheetState, clearUrlsEnabled: Boolean, showUndoButton: Boolean) {
-        val shownUrl = (state as? BottomSheetState.Default)?.result?.uri?.toString()
+    private fun updateUrlTools(
+        state: BottomSheetState,
+        masterEnabled: Boolean,
+        switches: UrlUndoPolicy.UndoSwitches,
+    ) {
+        val result = (state as? BottomSheetState.Default)?.result
+        val shownUrl = result?.uri?.toString()
         val edited = editedUrl != null
-        val cleaned = clearUrlsEnabled &&
-                openedUrl != null &&
-                shownUrl != null &&
-                shownUrl != openedUrl
+        val changed = openedUrl != null && shownUrl != null && shownUrl != openedUrl
 
         viewModel.setUrlTools(
             UrlTools(
-                cleaned = cleaned,
+                cleaned = changed,
                 edited = edited,
-                showUndo = edited || (cleaned && showUndoButton),
+                showUndo = UrlUndoPolicy.shouldShowUndo(
+                    edited = edited,
+                    masterEnabled = masterEnabled,
+                    changedFeatures = result?.changedUrlFeatures ?: emptySet(),
+                    switches = switches,
+                ),
             )
         )
     }

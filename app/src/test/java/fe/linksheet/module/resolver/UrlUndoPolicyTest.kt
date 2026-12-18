@@ -1,7 +1,7 @@
 package fe.linksheet.module.resolver
 
 import app.linksheet.feature.engine.core.step.EngineStepId
-import io.mockk.mockk
+import fe.linksheet.module.resolver.UrlUndoPolicy.UndoSwitches
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -86,7 +86,17 @@ class UrlUndoPolicyTest {
     }
 
     @Test
-    fun `empty or unknown changed features never show automatic undo`() {
+    fun `each changed feature maps to its own undo switch`() {
+        EngineStepId.entries.forEach { feature ->
+            assertTrue(
+                "Expected $feature to map to its own enabled undo switch",
+                UrlUndoPolicy.isUndoEnabled(feature, switchesFor(feature)),
+            )
+        }
+    }
+
+    @Test
+    fun `empty changed feature set never shows automatic undo`() {
         assertFalse(
             UrlUndoPolicy.shouldShowUndo(
                 edited = false,
@@ -95,8 +105,27 @@ class UrlUndoPolicyTest {
                 switches = UndoSwitches(),
             )
         )
+    }
 
-        val unknownFeature = mockk<EngineStepId>()
-        assertFalse(UrlUndoPolicy.isUndoEnabled(unknownFeature, UndoSwitches()))
+    private fun switchesFor(feature: EngineStepId): UndoSwitches {
+        val disabled = UndoSwitches(
+            clearUrls = false,
+            instagramShareLinkCleaner = false,
+            fastForward = false,
+            followRedirects = false,
+            amp2Html = false,
+            resolveEmbeds = false,
+            libRedirect = false,
+        )
+
+        return when (feature) {
+            EngineStepId.ClearURLs -> disabled.copy(clearUrls = true)
+            EngineStepId.InstagramShare -> disabled.copy(instagramShareLinkCleaner = true)
+            EngineStepId.FastForward -> disabled.copy(fastForward = true)
+            EngineStepId.FollowRedirects -> disabled.copy(followRedirects = true)
+            EngineStepId.Amp2Html -> disabled.copy(amp2Html = true)
+            EngineStepId.Embed -> disabled.copy(resolveEmbeds = true)
+            EngineStepId.LibRedirect -> disabled.copy(libRedirect = true)
+        }
     }
 }
