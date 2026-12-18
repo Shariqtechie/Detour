@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.compose.runtime.Stable
 import app.linksheet.feature.app.core.ActivityAppInfo
 import app.linksheet.feature.downloader.core.DownloadCheckResult
+import app.linksheet.feature.engine.core.step.EngineStepId
 import app.linksheet.feature.libredirect.LibRedirectResult
 import fe.linksheet.util.intent.parser.UriException
 import fe.std.uri.StdUrl
@@ -38,7 +39,8 @@ sealed interface IntentResolveResult {
         val customTab: Boolean = false,
         // True while the download check is still running, so the sheet can show
         // that the download button is on its way instead of hiding it.
-        val isDownloadCheckRunning: Boolean = false
+        val isDownloadCheckRunning: Boolean = false,
+        val changedUrlFeatures: Set<EngineStepId> = emptySet(),
     ) : IntentResolveResult {
         val app = filteredItem ?: resolved.firstOrNull()
 
@@ -72,6 +74,7 @@ sealed interface IntentResolveResult {
             downloadable = downloadable,
             customTab = customTab,
             isDownloadCheckRunning = isDownloadCheckRunning,
+            changedUrlFeatures = changedUrlFeatures,
         )
     }
 

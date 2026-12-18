@@ -5,6 +5,7 @@ import app.linksheet.api.preference.AppPreferenceRepository
 import app.linksheet.api.preference.AppStatePreferenceRepository
 import app.linksheet.feature.analytics.preference.AnalyticsPreferences
 import app.linksheet.feature.browser.preference.BrowserPreferences
+import app.linksheet.feature.clearurls.preference.ClearURLsPreferences
 import app.linksheet.feature.downloader.preference.DownloaderPreferences
 import app.linksheet.feature.libredirect.preference.Experiment
 import app.linksheet.feature.libredirect.preference.LibRedirectPreferences
@@ -18,6 +19,7 @@ import fe.android.preference.helper.Preference
 import fe.composekit.preference.asFunction
 import fe.linksheet.module.preference.app.AppPreferences
 import fe.linksheet.module.preference.app.DefaultAppPreferenceRepository
+import fe.linksheet.module.preference.app.UndoPreferences
 import fe.linksheet.module.preference.experiment.ExperimentRepository
 import fe.linksheet.module.preference.experiment.Experiments
 import fe.linksheet.module.preference.flags.FeatureFlagRepository
@@ -48,6 +50,8 @@ fun PreferenceRepositoryModule(appPreferenceRepository: AppPreferenceRepository)
             StoredRemotePreferences.linkAssets
         }
         single<BrowserPreferences> { AppPreferences.browser }
+        single<ClearURLsPreferences> { AppPreferences.clearUrls }
+        single<UndoPreferences> { AppPreferences.undo }
         single<ProfilePreferences> { AppPreferences.profileSwitcher }
         single<AnalyticsPreferences> { AppPreferences.analytics }
         single<RemoteConfigPreferences> { AppPreferences.remoteConfig }

@@ -2,6 +2,8 @@ package app.linksheet.feature.engine.core
 
 import app.linksheet.feature.engine.core.context.DefaultEngineRunContext
 import app.linksheet.feature.engine.core.context.EngineRunContext
+import app.linksheet.feature.engine.core.context.SkipUrlModifiersExtra
+import app.linksheet.feature.engine.core.context.hasExtra
 import app.linksheet.feature.engine.core.fetcher.ContextResultId
 import app.linksheet.feature.engine.core.fetcher.FetchResult
 import app.linksheet.feature.engine.core.fetcher.LinkFetcher
@@ -107,7 +109,10 @@ class LinkEngine(
     private suspend fun processSteps(
         url: StdUrl,
         depth: Int = 0,
+        changedFeatures: MutableSet<EngineStepId> = linkedSetOf(),
     ): EngineResult = coroutineScope scope@{
+        if (context.hasExtra<SkipUrlModifiersExtra>()) return@scope UrlEngineResult(url)
+
         var mutUrl = url
         for (step in steps) {
             if (!isActive) break
@@ -128,11 +133,12 @@ class LinkEngine(
             emitEvent(stepEnd)
             if (!hasNewUrl) continue
 
-            if (step !is InPlaceStep) return@scope processSteps(resultUrl, depth + 1)
+            changedFeatures += step.id
+            if (step !is InPlaceStep) return@scope processSteps(resultUrl, depth + 1, changedFeatures)
             mutUrl = resultUrl
         }
 
-        UrlEngineResult(mutUrl)
+        UrlEngineResult(mutUrl, changedFeatures.toSet())
     }
 
     context(context: EngineRunContext)

@@ -2,4 +2,7 @@
 <resources>
     <string name="use_clear_urls">Use ClearURLs</string>
     <string name="use_clear_urls_explainer">Use <annotation url-id="clearurls-github">ClearURLs</annotation> integration to clear tracking parameters from URLs</string>
+    <string name="clear_urls_version">ClearURLs rules</string>
+    <string name="instagram_share_link_cleaner_title">Clean Instagram share links</string>
+    <string name="instagram_share_link_cleaner_explainer">Resolve Instagram /share/ links to clean /reel/ or /p/ URLs; tracking query parameters are removed from resolved links.</string>
 </resources>

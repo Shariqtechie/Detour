@@ -17,6 +17,8 @@ import app.linksheet.feature.downloader.core.DownloadCheckResult
 import app.linksheet.feature.downloader.core.Downloader
 import app.linksheet.feature.downloader.core.DownloaderMode
 import app.linksheet.feature.downloader.core.isDownloadable
+import app.linksheet.feature.engine.core.resolver.InstagramShareLinkResolver
+import app.linksheet.feature.engine.core.step.EngineStepId
 import app.linksheet.feature.engine.database.entity.ResolveType
 import app.linksheet.feature.libredirect.LibRedirectResolver
 import app.linksheet.feature.libredirect.LibRedirectResult
@@ -83,6 +85,7 @@ class ImprovedIntentResolver(
     private val unfurler: Unfurler,
     private val networkStateService: NetworkStateService,
     private val privateBrowsingService: PrivateBrowsingService,
+    private val instagramShareLinkResolver: InstagramShareLinkResolver,
     private val settings: IntentResolverSettings,
 ) : IntentResolver {
     private val logger = Logger("ImprovedIntentResolver")
@@ -174,12 +177,18 @@ class ImprovedIntentResolver(
         val browsers = packageIntentHandler.findHttpBrowsable(null)
             .filter { it.activityInfo.exported }
 
-        val resolveEmbeds = settings.resolveEmbeds()
-        val useClearUrls = settings.useClearUrls() && !intent.getBooleanExtra(IntentKeySkipClearUrls, false)
+        val skipUrlModifiers = intent.getBooleanExtra(IntentKeySkipUrlModifiers, false)
+        val resolveEmbeds = !skipUrlModifiers && settings.resolveEmbeds()
+        val useClearUrls = !skipUrlModifiers &&
+            settings.useClearUrls() &&
+            !intent.getBooleanExtra(IntentKeySkipClearUrls, false)
         val clearUrlsSkipUnchanged = settings.clearUrlsSkipUnchanged()
-        val useFastForwardRules = settings.useFastForwardRules()
+        val useFastForwardRules = !skipUrlModifiers && settings.useFastForwardRules()
+        val instagramShareLink = !skipUrlModifiers && settings.instagramShareLinkCleaner()
+        val changedUrlFeatures = linkedSetOf<EngineStepId>()
 
-        val shouldRunUriModifiers = resolveEmbeds || useClearUrls || useFastForwardRules
+        val shouldRunUriModifiers =
+            resolveEmbeds || useClearUrls || useFastForwardRules || instagramShareLink
         if (shouldRunUriModifiers) {
             // TODO: We do an "eager" cache warmup in the activity anyway, do we still need this? Should we add a toggle for eager cache warmup?
             warmup()
@@ -192,7 +201,9 @@ class ImprovedIntentResolver(
             resolveEmbeds = resolveEmbeds,
             clearUrl = useClearUrls,
             fastForward = useFastForwardRules,
-            skipUnchanged = clearUrlsSkipUnchanged
+            instagramShareLink = instagramShareLink,
+            skipUnchanged = clearUrlsSkipUnchanged,
+            changedFeatures = changedUrlFeatures,
         )
 
         if (uri == null) {
@@ -204,7 +215,7 @@ class ImprovedIntentResolver(
 
         val resolveStatus = ResolveModuleStatus()
 
-        val shouldFollowRedirects = shouldFollowRedirects(
+        val shouldFollowRedirects = !skipUrlModifiers && shouldFollowRedirects(
             enabled = followRedirectsSettings.followRedirects(),
             mode = followRedirectsSettings.followRedirectsMode(),
             skipBrowser = followRedirectsSettings.followRedirectsSkipBrowser(),
@@ -231,11 +242,14 @@ class ImprovedIntentResolver(
                 )
             }
             if (redirectsUri != null) {
+                if (redirectsUri != resolvedUri) {
+                    changedUrlFeatures += EngineStepId.FollowRedirects
+                }
                 resolvedUri = redirectsUri
             }
         }
 
-        val amp2Html = amp2HtmlSettings.enableAmp2Html()
+        val amp2Html = !skipUrlModifiers && amp2HtmlSettings.enableAmp2Html()
         val skipAmp2Html = amp2HtmlSettings.amp2HtmlSkipBrowser() && isReferrerBrowser
         if (amp2Html && !skipAmp2Html) {
             val amp2HtmlUri = cancelable(ResolveEvent.RunningAmp2Html) {
@@ -253,6 +267,9 @@ class ImprovedIntentResolver(
                 )
             }
             if (amp2HtmlUri != null) {
+                if (amp2HtmlUri != resolvedUri) {
+                    changedUrlFeatures += EngineStepId.Amp2Html
+                }
                 resolvedUri = amp2HtmlUri
             }
         }
@@ -268,7 +285,9 @@ class ImprovedIntentResolver(
             resolveEmbeds = resolveEmbeds,
             clearUrl = useClearUrls,
             fastForward = useFastForwardRules,
-            skipUnchanged = clearUrlsSkipUnchanged
+            instagramShareLink = instagramShareLink,
+            skipUnchanged = clearUrlsSkipUnchanged,
+            changedFeatures = changedUrlFeatures,
         )
 
         if (uri == null) {
@@ -278,7 +297,7 @@ class ImprovedIntentResolver(
             )
         }
 
-        val enableLibRedirect = libRedirectSettings.enableLibRedirect()
+        val enableLibRedirect = !skipUrlModifiers && libRedirectSettings.enableLibRedirect()
         emitEventIf(enableLibRedirect, ResolveEvent.CheckingLibRedirect)
 
         val libRedirectResult = tryRunLibRedirect(
@@ -291,6 +310,9 @@ class ImprovedIntentResolver(
         )
 
         if (libRedirectResult is LibRedirectResult.Redirected) {
+            if (libRedirectResult.redirectedUri != uri) {
+                changedUrlFeatures += EngineStepId.LibRedirect
+            }
             uri = libRedirectResult.redirectedUri
         }
 
@@ -442,7 +464,8 @@ class ImprovedIntentResolver(
             // The download button only shows up once the check is done; until
             // then the sheet says that the check is still running.
             isDownloadCheckRunning = shouldRunDownloader && downloadable == null,
-            customTab = customTab
+            customTab = customTab,
+            changedUrlFeatures = changedUrlFeatures.toSet(),
         )
 
         val baseResult = result(downloadable = cachedDownloadable, unfurl = null)
@@ -657,6 +680,7 @@ class ImprovedIntentResolver(
         const val IntentKeyDownloader = "downloader"
         const val IntentKeyResolveRedirects = "resolve_redirects"
         const val IntentKeySkipClearUrls = "skip_clear_urls"
+        const val IntentKeySkipUrlModifiers = "skipUrlModifiers"
 
         internal fun shouldRunDownloader(
             enabled: Boolean,
@@ -719,7 +743,9 @@ class ImprovedIntentResolver(
         resolveEmbeds: Boolean,
         clearUrl: Boolean,
         fastForward: Boolean,
-        skipUnchanged: Boolean
+        instagramShareLink: Boolean,
+        skipUnchanged: Boolean,
+        changedFeatures: MutableSet<EngineStepId>,
     ): Uri? {
         if (uri?.host == null || uri.scheme == null) return null
         var url = uri.toString()
@@ -728,9 +754,28 @@ class ImprovedIntentResolver(
             logger.error("embed-resolve is enabled, but config failed to load, ignoring..")
         }
 
-        runUriModifier(resolveEmbeds) { embedResolver?.resolve(url) }?.let { url = it }
+        runUriModifier(resolveEmbeds) { embedResolver?.resolve(url) }?.let { resolvedUrl ->
+            if (resolvedUrl != url) {
+                changedFeatures += EngineStepId.Embed
+            }
+            url = resolvedUrl
+        }
 
-        runUriModifier(fastForward) { FastForward.getRuleRedirect(url) }?.let { url = it }
+        runUriModifier(fastForward) { FastForward.getRuleRedirect(url) }?.let { resolvedUrl ->
+            if (resolvedUrl != url) {
+                changedFeatures += EngineStepId.FastForward
+            }
+            url = resolvedUrl
+        }
+
+        runUriModifier(instagramShareLink) {
+            instagramShareLinkResolver.resolve(url)
+        }?.let { resolvedUrl ->
+            if (resolvedUrl != url) {
+                changedFeatures += EngineStepId.InstagramShare
+            }
+            url = resolvedUrl
+        }
 
         if (clearUrl && clearUrls == null) {
             logger.error("ClearURLs is enabled, but rules failed to load, ignoring..")
@@ -740,16 +785,29 @@ class ImprovedIntentResolver(
                 url,
                 ClearUrlSettings(skipUnchanged = skipUnchanged)
             )
-        }?.let { url = it.first }
+        }?.let { (resolvedUrl, _) ->
+            if (resolvedUrl != url) {
+                changedFeatures += EngineStepId.ClearURLs
+            }
+            url = resolvedUrl
+        }
 
         return runCatching { Uri.parse(url) }.getOrNull()
     }
 
-    private inline fun <R> runUriModifier(condition: Boolean, block: () -> R): R? {
+    private suspend inline fun <R> runUriModifier(
+        condition: Boolean,
+        block: suspend () -> R,
+    ): R? {
         if (!condition) return null
-        return runCatching(block)
-            .onFailure { logger.error("Uri modification failed", it) }
-            .getOrNull()
+        return try {
+            block()
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Exception) {
+            logger.error("Uri modification failed", error)
+            null
+        }
     }
 
     private suspend fun runRedirectResolver(

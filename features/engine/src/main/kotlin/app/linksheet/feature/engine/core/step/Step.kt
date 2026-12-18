@@ -22,6 +22,7 @@ enum class EngineStepId {
     ClearURLs,
     Embed,
     FastForward,
+    InstagramShare,
     LibRedirect,
     Amp2Html,
     FollowRedirects
