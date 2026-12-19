@@ -117,6 +117,7 @@ class BottomSheetViewModel(
     val showOpenExternallyLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showOpenExternallyLabel)
     val showProfileLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showProfileLabel)
     val interceptAccidentalTaps = experimentRepository.asViewModelState(Experiments.interceptAccidentalTaps)
+    val parseTextUrlsToHttps = experimentRepository.asFunction(Experiments.parseTextUrlsToHttps)
     val downloaderEnabled = preferenceRepository.asViewModelState(AppPreferences.downloader.enable)
     val preferredDownloadManager = preferenceRepository.asViewModelState(AppPreferences.downloader.preferredManager)
     val downloaderMode = preferenceRepository.asViewModelState(AppPreferences.downloader.mode)
