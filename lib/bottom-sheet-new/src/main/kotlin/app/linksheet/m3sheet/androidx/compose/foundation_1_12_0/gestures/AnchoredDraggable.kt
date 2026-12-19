@@ -604,13 +604,16 @@ class AnchoredDraggableState<T>(
             //</editor-fold>
             anchors = newAnchors
 
+            // When the minimum anchor moves upward (the sheet content grew), keep the current
+            // offset. Snapping here jumps the sheet to the tall new anchor for one frame before
+            // the caller moves it to its real target. The caller's animation retargets the sheet
+            // smoothly from the old offset. Do not set dragTarget without an animation either:
+            // that leaves isAnimationRunning true forever and blocks sheet taps.
+            if (bypassSnap) return
+
             // Attempt to snap. If nobody is holding the lock, we can immediately update the offset.
             // If anybody is holding the lock, we send a signal to restart the ongoing work with the
-            // updated anchors. This also applies when the minimum anchor moved upward (for example
-            // when the sheet content grew): snapping moves the sheet to the new anchor and clears
-            // dragTarget, while an ongoing animation is retargeted with the new anchors. Setting
-            // dragTarget and returning without updating the offset left the old offset in place
-            // and blocked sheet taps.
+            // updated anchors.
             val snapSuccessful = trySnapTo(newTarget)
             if (!snapSuccessful) {
                 dragTarget = newTarget
