@@ -88,7 +88,10 @@ object InstagramShareTokenPolicy {
         val scheme = httpUrl.scheme.lowercase()
         if (scheme !in AllowedSchemes) return null
 
-        val host = httpUrl.host.lowercase()
+        // A single trailing root label denotes the same DNS host. Normalize exactly one label so
+        // privacy guards also cover literal and percent-encoded trailing-dot spellings without
+        // admitting other Instagram subdomains or unrelated hosts.
+        val host = httpUrl.host.removeSuffix(".").lowercase()
         if (host !in AllowedHosts) return null
 
         val canonicalPath = httpUrl.pathSegments.joinToString(separator = "/", prefix = "/")

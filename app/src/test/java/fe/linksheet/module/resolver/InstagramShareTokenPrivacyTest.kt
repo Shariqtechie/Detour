@@ -10,10 +10,13 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import app.linksheet.feature.engine.core.resolver.InstagramShareLinkResolver
 import app.linksheet.feature.engine.database.repository.CacheRepository
+import fe.composekit.mozilla.components.support.base.log.Log
+import fe.composekit.mozilla.components.support.base.log.sink.LogSink
 import fe.linksheet.module.database.dao.resolver.Amp2HtmlMappingDao
 import fe.linksheet.module.database.dao.resolver.ResolvedRedirectDao
 import fe.linksheet.module.database.entity.resolver.Amp2HtmlMapping
 import fe.linksheet.module.database.entity.resolver.ResolvedRedirect
+import fe.linksheet.module.http.KtorLoggerAdapter
 import fe.linksheet.module.repository.resolver.Amp2HtmlRepository
 import fe.linksheet.module.repository.resolver.ResolvedRedirectRepository
 import fe.linksheet.module.resolver.urlresolver.RemoteResolver
@@ -41,6 +44,13 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [Build.VERSION_CODES.BAKLAVA])
 internal class InstagramShareTokenPrivacyTest : BaseUnitTest {
+    companion object {
+        private const val TRAILING_DOT_SHARE_URL =
+            "https://www.instagram.com./share/SecretShareToken"
+        private const val ENCODED_TRAILING_DOT_SHARE_URL =
+            "https://www.instagram.com%2e/share/SecretShareToken"
+    }
+
     @Test
     fun `failed share resolution does not enter generic resolution or external service`() = runTest {
         val shareClient = HttpClient(MockEngine { respondBadRequest() }) {
@@ -106,6 +116,8 @@ internal class InstagramShareTokenPrivacyTest : BaseUnitTest {
             "https://www.instagram.com/share/SecretShareToken",
             "https://www.instagram.com/share/./SecretShareToken",
             "http://www.instagram.com/share/SecretShareToken",
+            TRAILING_DOT_SHARE_URL,
+            ENCODED_TRAILING_DOT_SHARE_URL,
         ).forEach { shareUrl ->
             val unresolvedUrl = instagramResolver.resolve(shareUrl)
             assertThat(unresolvedUrl).isEqualTo(shareUrl)
@@ -148,6 +160,8 @@ internal class InstagramShareTokenPrivacyTest : BaseUnitTest {
         listOf(
             "http://www.instagram.com/share/SecretShareToken",
             "https://www.instagram.com/share/./SecretShareToken",
+            TRAILING_DOT_SHARE_URL,
+            ENCODED_TRAILING_DOT_SHARE_URL,
         ).forEach { shareUrl ->
             val result = resolver.resolveRemote(
                 task = RemoteTask.Redirector,
@@ -172,17 +186,42 @@ internal class InstagramShareTokenPrivacyTest : BaseUnitTest {
             shortUrl = "https://www.instagram.com/share/./SecretShareToken",
             resolvedUrl = "https://www.instagram.com/p/DhC0eW9ASqH/",
         )
+        val trailingDotSensitive = ResolvedRedirect(
+            shortUrl = TRAILING_DOT_SHARE_URL,
+            resolvedUrl = "https://www.instagram.com/p/DhC0eW9ASqH/",
+        )
+        val encodedTrailingDotSensitive = ResolvedRedirect(
+            shortUrl = ENCODED_TRAILING_DOT_SHARE_URL,
+            resolvedUrl = "https://www.instagram.com/p/DhC0eW9ASqH/",
+        )
         val safe = ResolvedRedirect(
             shortUrl = "https://t.co/JvpSaTXZDi",
             resolvedUrl = "https://linksheet.app/",
         )
-        every { dao.getAll() } returns flowOf(listOf(sensitive, canonicalizedSensitive, safe))
+        every { dao.getAll() } returns flowOf(
+            listOf(
+                sensitive,
+                canonicalizedSensitive,
+                trailingDotSensitive,
+                encodedTrailingDotSensitive,
+                safe,
+            )
+        )
         coEvery { dao.insertReplace(any<ResolvedRedirect>()) } returns 1L
         val repository = ResolvedRedirectRepository(dao = dao, incognitoMode = { false })
 
         assertThat(repository.insert(sensitive.shortUrl, sensitive.resolvedUrl!!)).isNull()
         assertThat(
             repository.insert(canonicalizedSensitive.shortUrl, canonicalizedSensitive.resolvedUrl!!)
+        ).isNull()
+        assertThat(
+            repository.insert(trailingDotSensitive.shortUrl, trailingDotSensitive.resolvedUrl!!)
+        ).isNull()
+        assertThat(
+            repository.insert(
+                encodedTrailingDotSensitive.shortUrl,
+                encodedTrailingDotSensitive.resolvedUrl!!,
+            )
         ).isNull()
         coVerify(exactly = 0) { dao.insertReplace(any<ResolvedRedirect>()) }
 
@@ -207,17 +246,42 @@ internal class InstagramShareTokenPrivacyTest : BaseUnitTest {
             ampUrl = "https://www.instagram.com/share/./SecretShareToken",
             canonicalUrl = "https://www.instagram.com/p/DhC0eW9ASqH/",
         )
+        val trailingDotSensitive = Amp2HtmlMapping(
+            ampUrl = TRAILING_DOT_SHARE_URL,
+            canonicalUrl = "https://www.instagram.com/p/DhC0eW9ASqH/",
+        )
+        val encodedTrailingDotSensitive = Amp2HtmlMapping(
+            ampUrl = ENCODED_TRAILING_DOT_SHARE_URL,
+            canonicalUrl = "https://www.instagram.com/p/DhC0eW9ASqH/",
+        )
         val safe = Amp2HtmlMapping(
             ampUrl = "https://example.com/amp/article",
             canonicalUrl = "https://example.com/article",
         )
-        every { dao.getAll() } returns flowOf(listOf(sensitive, canonicalizedSensitive, safe))
+        every { dao.getAll() } returns flowOf(
+            listOf(
+                sensitive,
+                canonicalizedSensitive,
+                trailingDotSensitive,
+                encodedTrailingDotSensitive,
+                safe,
+            )
+        )
         coEvery { dao.insertReplace(any<Amp2HtmlMapping>()) } returns 1L
         val repository = Amp2HtmlRepository(dao = dao, incognitoMode = { false })
 
         assertThat(repository.insert(sensitive.ampUrl, sensitive.canonicalUrl!!)).isNull()
         assertThat(
             repository.insert(canonicalizedSensitive.ampUrl, canonicalizedSensitive.canonicalUrl!!)
+        ).isNull()
+        assertThat(
+            repository.insert(trailingDotSensitive.ampUrl, trailingDotSensitive.canonicalUrl!!)
+        ).isNull()
+        assertThat(
+            repository.insert(
+                encodedTrailingDotSensitive.ampUrl,
+                encodedTrailingDotSensitive.canonicalUrl!!,
+            )
         ).isNull()
         coVerify(exactly = 0) { dao.insertReplace(any<Amp2HtmlMapping>()) }
 
@@ -228,6 +292,37 @@ internal class InstagramShareTokenPrivacyTest : BaseUnitTest {
                     canonicalUrl = safe.canonicalUrl,
                     isCacheHit = true,
                 )
+            )
+        )
+    }
+
+    @Test
+    fun `generic Ktor logging redacts trailing root label share tokens`() {
+        val loggedMessages = mutableListOf<String>()
+        val sink = object : LogSink {
+            override fun log(
+                priority: Log.Priority,
+                tag: String?,
+                throwable: Throwable?,
+                message: String,
+            ) {
+                loggedMessages += message
+            }
+        }
+
+        Log.reset()
+        try {
+            Log.addSink(sink)
+            KtorLoggerAdapter.log("Request URL: $TRAILING_DOT_SHARE_URL")
+            KtorLoggerAdapter.log("Request URL: $ENCODED_TRAILING_DOT_SHARE_URL")
+        } finally {
+            Log.reset()
+        }
+
+        assertThat(loggedMessages).isEqualTo(
+            listOf(
+                "Request URL: https://www.instagram.com/share/<redacted>",
+                "Request URL: https://www.instagram.com/share/<redacted>",
             )
         )
     }

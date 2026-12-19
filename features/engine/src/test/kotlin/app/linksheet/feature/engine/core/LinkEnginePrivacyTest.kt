@@ -11,6 +11,7 @@ import app.linksheet.feature.engine.core.fetcher.preview.PreviewFetchResult
 import app.linksheet.feature.engine.core.fetcher.preview.PreviewLinkFetcher
 import app.linksheet.feature.engine.core.fetcher.preview.PreviewSource
 import app.linksheet.feature.engine.core.modifier.InstagramShareLinkModifier
+import app.linksheet.feature.engine.core.modifier.LibRedirectLinkModifier
 import app.linksheet.feature.engine.core.resolver.InstagramShareLinkResolver
 import app.linksheet.feature.engine.core.resolver.amp2html.Amp2HtmlLinkResolver
 import app.linksheet.feature.engine.core.resolver.amp2html.Amp2HtmlResult
@@ -19,6 +20,8 @@ import app.linksheet.feature.engine.core.resolver.followredirects.FollowRedirect
 import app.linksheet.feature.engine.core.resolver.followredirects.FollowRedirectsResult
 import app.linksheet.feature.engine.core.resolver.followredirects.FollowRedirectsSource
 import app.linksheet.feature.engine.database.repository.CacheRepository
+import app.linksheet.feature.libredirect.LibRedirectResolver
+import app.linksheet.feature.libredirect.LibRedirectResult
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
@@ -36,6 +39,9 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondBadRequest
 import io.ktor.client.engine.mock.respondOk
 import io.ktor.client.engine.mock.respondRedirect
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -53,6 +59,10 @@ internal class LinkEnginePrivacyTest : BaseUnitTest {
         private const val SHARE_URL = "https://www.instagram.com/share/SecretShareToken"
         private const val CANONICALIZED_SHARE_URL =
             "https://www.instagram.com/share/./SecretShareToken"
+        private const val TRAILING_DOT_SHARE_URL =
+            "https://www.instagram.com./share/SecretShareToken"
+        private const val ENCODED_TRAILING_DOT_SHARE_URL =
+            "https://www.instagram.com%2e/share/SecretShareToken"
         private const val CLEAR_TEXT_SHARE_URL = "http://www.instagram.com/share/SecretShareToken"
         private const val CANONICAL_URL = "https://www.instagram.com/p/DhC0eW9ASqH/"
     }
@@ -81,6 +91,10 @@ internal class LinkEnginePrivacyTest : BaseUnitTest {
         var ampRequestCount = 0
         var previewRequestCount = 0
         var downloadRequestCount = 0
+        val libRedirectResolver = mockk<LibRedirectResolver>()
+        coEvery {
+            libRedirectResolver.resolve(any<String>(), any<Boolean>())
+        } returns LibRedirectResult.NotRedirected
         val dedicatedClient = HttpClient(MockEngine {
             dedicatedRequestCount++
             respondBadRequest()
@@ -101,9 +115,16 @@ internal class LinkEnginePrivacyTest : BaseUnitTest {
             followSource = followSource,
             ampSource = ampSource,
             previewSource = previewSource,
+            libRedirectResolver = libRedirectResolver,
         )
 
-        listOf(SHARE_URL, CANONICALIZED_SHARE_URL, CLEAR_TEXT_SHARE_URL).forEach { url ->
+        listOf(
+            SHARE_URL,
+            CANONICALIZED_SHARE_URL,
+            TRAILING_DOT_SHARE_URL,
+            ENCODED_TRAILING_DOT_SHARE_URL,
+            CLEAR_TEXT_SHARE_URL,
+        ).forEach { url ->
             val (_, result) = engine.process(url.toStdUrlOrThrow())
             assertThat(result)
                 .isInstanceOf<UrlEngineResult>()
@@ -120,6 +141,9 @@ internal class LinkEnginePrivacyTest : BaseUnitTest {
         assertThat(ampRequestCount).isEqualTo(0)
         assertThat(previewRequestCount).isEqualTo(0)
         assertThat(downloadRequestCount).isEqualTo(0)
+        coVerify(exactly = 0) {
+            libRedirectResolver.resolve(any<String>(), any<Boolean>())
+        }
         assertThat(
             rule.database.urlEntryDao().getAll().first()
                 .none { it.url.contains("SecretShareToken") }
@@ -131,6 +155,10 @@ internal class LinkEnginePrivacyTest : BaseUnitTest {
         var dedicatedRequestCount = 0
         var previewRequestCount = 0
         var downloadRequestCount = 0
+        val libRedirectResolver = mockk<LibRedirectResolver>()
+        coEvery {
+            libRedirectResolver.resolve(any<String>(), any<Boolean>())
+        } returns LibRedirectResult.NotRedirected
         val dedicatedClient = HttpClient(MockEngine {
             dedicatedRequestCount++
             respondBadRequest()
@@ -147,19 +175,30 @@ internal class LinkEnginePrivacyTest : BaseUnitTest {
             },
             ampSource = countingAmpSource {},
             previewSource = countingPreviewSource { previewRequestCount++ },
+            libRedirectResolver = libRedirectResolver,
         )
         val context = DefaultEngineRunContext(SkipUrlModifiersExtra)
-        val originalUrl = SHARE_URL.toStdUrlOrThrow()
 
-        val (_, result) = engine.process(originalUrl, context)
-        val restoredUrl = (result as UrlEngineResult).url
-        engine.fetch(restoredUrl, context).collect {}
+        listOf(
+            SHARE_URL,
+            TRAILING_DOT_SHARE_URL,
+            ENCODED_TRAILING_DOT_SHARE_URL,
+        ).forEach { url ->
+            val originalUrl = url.toStdUrlOrThrow()
+            val (_, result) = engine.process(originalUrl, context)
+            val restoredUrl = (result as UrlEngineResult).url
+            engine.fetch(restoredUrl, context).collect {}
 
-        assertThat(restoredUrl).isEqualTo(originalUrl)
+            assertThat(restoredUrl).isEqualTo(originalUrl)
+            assertThat(rule.database.urlEntryDao().getUrlEntry(url)).isNull()
+        }
+
         assertThat(dedicatedRequestCount).isEqualTo(0)
         assertThat(previewRequestCount).isEqualTo(0)
         assertThat(downloadRequestCount).isEqualTo(0)
-        assertThat(rule.database.urlEntryDao().getUrlEntry(SHARE_URL)).isNull()
+        coVerify(exactly = 0) {
+            libRedirectResolver.resolve(any<String>(), any<Boolean>())
+        }
     }
 
     @Test
@@ -168,6 +207,10 @@ internal class LinkEnginePrivacyTest : BaseUnitTest {
         var ampRequestCount = 0
         var previewRequestCount = 0
         var downloadRequestCount = 0
+        val libRedirectResolver = mockk<LibRedirectResolver>()
+        coEvery {
+            libRedirectResolver.resolve(any<String>(), any<Boolean>())
+        } returns LibRedirectResult.NotRedirected
         val dedicatedClient = HttpClient(MockEngine { request ->
             if (request.url.toString() == SHARE_URL) {
                 respondRedirect(CANONICAL_URL)
@@ -188,6 +231,7 @@ internal class LinkEnginePrivacyTest : BaseUnitTest {
             },
             ampSource = countingAmpSource { ampRequestCount++ },
             previewSource = countingPreviewSource { previewRequestCount++ },
+            libRedirectResolver = libRedirectResolver,
         )
 
         val (_, result) = engine.process(SHARE_URL.toStdUrlOrThrow())
@@ -199,6 +243,9 @@ internal class LinkEnginePrivacyTest : BaseUnitTest {
         assertThat(ampRequestCount).isEqualTo(1)
         assertThat(previewRequestCount).isEqualTo(1)
         assertThat(downloadRequestCount).isEqualTo(1)
+        coVerify(exactly = 1) {
+            libRedirectResolver.resolve(any<String>(), any<Boolean>())
+        }
         assertThat(rule.database.urlEntryDao().getUrlEntry(SHARE_URL)).isNull()
         assertThat(rule.database.urlEntryDao().getUrlEntry(CANONICAL_URL)).isNotNull()
     }
@@ -209,6 +256,7 @@ internal class LinkEnginePrivacyTest : BaseUnitTest {
         followSource: FollowRedirectsSource,
         ampSource: Amp2HtmlSource,
         previewSource: PreviewSource,
+        libRedirectResolver: LibRedirectResolver,
     ): LinkEngine {
         return LinkEngine(
             steps = listOf(
@@ -235,6 +283,11 @@ internal class LinkEnginePrivacyTest : BaseUnitTest {
                     allowDarknets = { false },
                     allowNonPublic = { false },
                     useLocalCache = { true },
+                ),
+                LibRedirectLinkModifier(
+                    resolver = libRedirectResolver,
+                    ioDispatcher = dispatcher,
+                    enabled = { true },
                 ),
             ),
             fetchers = listOf(

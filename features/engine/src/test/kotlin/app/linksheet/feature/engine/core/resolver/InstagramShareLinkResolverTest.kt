@@ -62,6 +62,8 @@ internal class InstagramShareLinkResolverTest : BaseUnitTest {
             "https://ig.me/share/Gy2iCs7zC",
             "https://l.instagram.com/share/Gy2iCs7zC",
             "https://www.instagram.com.evil.example/share/Gy2iCs7zC",
+            "https://www.instagram.com./share/Gy2iCs7zC",
+            "https://www.instagram.com%2e/share/Gy2iCs7zC",
             "http://www.instagram.com/share/Gy2iCs7zC",
             "ftp://www.instagram.com/share/Gy2iCs7zC",
             "https://user@www.instagram.com/share/Gy2iCs7zC",

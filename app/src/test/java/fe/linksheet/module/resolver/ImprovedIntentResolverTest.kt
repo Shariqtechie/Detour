@@ -27,76 +27,83 @@ internal class ImprovedIntentResolverTest : BaseUnitTest {
 
     @Test
     fun `unresolved share token suppresses automatic network stages`() {
-        val sensitive = InstagramShareTokenPolicy.containsToken(
-            "https://www.instagram.com/share/SecretShareToken"
-        )
+        listOf(
+            "https://www.instagram.com/share/SecretShareToken",
+            "https://www.instagram.com./share/SecretShareToken",
+            "https://www.instagram.com%2e/share/SecretShareToken",
+        ).forEach { url ->
+            val sensitive = InstagramShareTokenPolicy.containsToken(url)
 
-        assertThat(sensitive).isEqualTo(true)
-        assertThat(
-            ImprovedIntentResolver.shouldFollowRedirects(
-                enabled = true,
-                mode = FollowRedirectsMode.Auto,
-                skipBrowser = false,
-                isReferrerBrowser = false,
-                hasManualFlag = false,
-                sensitiveShareToken = sensitive,
-            )
-        ).isEqualTo(false)
-        assertThat(
-            ImprovedIntentResolver.shouldRunDownloader(
-                enabled = true,
-                mode = DownloaderMode.Auto,
-                isRegularPreferredApp = false,
-                hasManualFlag = false,
-                sensitiveShareToken = sensitive,
-            )
-        ).isEqualTo(false)
-        assertThat(
-            ImprovedIntentResolver.shouldRunPreviewUrl(
-                enabled = true,
-                previewUrlSkipBrowser = false,
-                isReferrerBrowser = false,
-                isRegularPreferredApp = false,
-                sensitiveShareToken = sensitive,
-            )
-        ).isEqualTo(false)
+            assertThat(sensitive).isEqualTo(true)
+            assertThat(
+                ImprovedIntentResolver.shouldFollowRedirects(
+                    enabled = true,
+                    mode = FollowRedirectsMode.Auto,
+                    skipBrowser = false,
+                    isReferrerBrowser = false,
+                    hasManualFlag = false,
+                    sensitiveShareToken = sensitive,
+                )
+            ).isEqualTo(false)
+            assertThat(
+                ImprovedIntentResolver.shouldRunDownloader(
+                    enabled = true,
+                    mode = DownloaderMode.Auto,
+                    isRegularPreferredApp = false,
+                    hasManualFlag = false,
+                    sensitiveShareToken = sensitive,
+                )
+            ).isEqualTo(false)
+            assertThat(
+                ImprovedIntentResolver.shouldRunPreviewUrl(
+                    enabled = true,
+                    previewUrlSkipBrowser = false,
+                    isReferrerBrowser = false,
+                    isRegularPreferredApp = false,
+                    sensitiveShareToken = sensitive,
+                )
+            ).isEqualTo(false)
+        }
     }
 
     @Test
     fun `canonical Instagram URL remains eligible for automatic network stages`() {
-        val sensitive = InstagramShareTokenPolicy.containsToken(
-            "https://www.instagram.com/p/DhC0eW9ASqH/"
-        )
+        listOf(
+            "https://www.instagram.com/p/DhC0eW9ASqH/",
+            "https://www.instagram.com/reel/DhC0eW9ASqH/",
+        ).forEach { url ->
+            val sensitive = InstagramShareTokenPolicy.containsToken(url)
 
-        assertThat(sensitive).isEqualTo(false)
-        assertThat(
-            ImprovedIntentResolver.shouldFollowRedirects(
-                enabled = true,
-                mode = FollowRedirectsMode.Auto,
-                skipBrowser = false,
-                isReferrerBrowser = false,
-                hasManualFlag = false,
-                sensitiveShareToken = sensitive,
-            )
-        ).isEqualTo(true)
-        assertThat(
-            ImprovedIntentResolver.shouldRunDownloader(
-                enabled = true,
-                mode = DownloaderMode.Auto,
-                isRegularPreferredApp = false,
-                hasManualFlag = false,
-                sensitiveShareToken = sensitive,
-            )
-        ).isEqualTo(true)
-        assertThat(
-            ImprovedIntentResolver.shouldRunPreviewUrl(
-                enabled = true,
-                previewUrlSkipBrowser = false,
-                isReferrerBrowser = false,
-                isRegularPreferredApp = false,
-                sensitiveShareToken = sensitive,
-            )
-        ).isEqualTo(true)
+            assertThat(sensitive).isEqualTo(false)
+            assertThat(
+                ImprovedIntentResolver.shouldFollowRedirects(
+                    enabled = true,
+                    mode = FollowRedirectsMode.Auto,
+                    skipBrowser = false,
+                    isReferrerBrowser = false,
+                    hasManualFlag = false,
+                    sensitiveShareToken = sensitive,
+                )
+            ).isEqualTo(true)
+            assertThat(
+                ImprovedIntentResolver.shouldRunDownloader(
+                    enabled = true,
+                    mode = DownloaderMode.Auto,
+                    isRegularPreferredApp = false,
+                    hasManualFlag = false,
+                    sensitiveShareToken = sensitive,
+                )
+            ).isEqualTo(true)
+            assertThat(
+                ImprovedIntentResolver.shouldRunPreviewUrl(
+                    enabled = true,
+                    previewUrlSkipBrowser = false,
+                    isReferrerBrowser = false,
+                    isRegularPreferredApp = false,
+                    sensitiveShareToken = sensitive,
+                )
+            ).isEqualTo(true)
+        }
     }
 
     @Test

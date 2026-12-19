@@ -46,10 +46,33 @@ internal class InstagramShareTokenPolicyTest {
     }
 
     @Test
+    fun `trailing root label hosts are sensitive and redacted`() {
+        listOf(
+            "https://www.instagram.com./share/SecretShareToken",
+            "https://www.instagram.com%2e/share/SecretShareToken",
+        ).forEach { url ->
+            assertThat(InstagramShareTokenPolicy.containsToken(url)).isTrue()
+            assertThat(InstagramShareTokenPolicy.redactUrl(url)).isEqualTo(
+                "https://www.instagram.com/share/<redacted>"
+            )
+
+            val redactedText = InstagramShareTokenPolicy.redactText(
+                "Request URL: $url, status=200"
+            )
+            assertThat(redactedText).isEqualTo(
+                "Request URL: https://www.instagram.com/share/<redacted>, status=200"
+            )
+            assertThat(redactedText.contains("SecretShareToken")).isFalse()
+        }
+    }
+
+    @Test
     fun `canonical and unrelated Instagram paths are not sensitive`() {
         listOf(
             "https://www.instagram.com/p/DhC0eW9ASqH/",
             "https://www.instagram.com/reel/DhC0eW9ASqH/",
+            "https://www.instagram.com./p/DhC0eW9ASqH/",
+            "https://www.instagram.com./reel/DhC0eW9ASqH/",
             "https://www.instagram.com/share/",
             "https://www.instagram.com/share/p/",
             "https://www.instagram.com/share/reel/",
@@ -57,11 +80,15 @@ internal class InstagramShareTokenPolicyTest {
             "https://www.instagram.com/share/tv/SecretShareToken",
             "https://www.instagram.com/s/SecretShareToken",
             "https://instagr.am/share/SecretShareToken",
+            "https://l.instagram.com./share/SecretShareToken",
+            "https://www.instagram.com../share/SecretShareToken",
             "https://www.instagram.com.evil.example/share/SecretShareToken",
-            "ftp://www.instagram.com/share/SecretShareToken",
+            "https://www.instagram.com.evil.example./share/SecretShareToken",
+            "ftp://www.instagram.com./share/SecretShareToken",
             "not a url",
         ).forEach { url ->
             assertThat(InstagramShareTokenPolicy.containsToken(url)).isFalse()
+            assertThat(InstagramShareTokenPolicy.redactUrl(url)).isEqualTo(url)
         }
     }
 
