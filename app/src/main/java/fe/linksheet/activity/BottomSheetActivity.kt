@@ -233,8 +233,14 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                         "isInitialized=${interaction == ResolverInteraction.Initialized}"
             )
             if (resolveResult == BottomSheetState.Pending && interaction != ResolverInteraction.Initialized) {
-                // Request resize on interaction change to accommodate interaction UI
-                sheetState.expand()
+                // Request resize on interaction change to accommodate interaction UI.
+                // Match the height the result will use, so the sheet does not jump to full
+                // height when the taller result replaces the small loading content.
+                if (viewModel.expandFully.value) {
+                    sheetState.expand()
+                } else {
+                    sheetState.partialExpand()
+                }
             }
         }
 
