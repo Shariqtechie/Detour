@@ -54,7 +54,12 @@ val ResolverModule = module {
         val requestTimeoutSeconds = get<AppPreferenceRepository>().asFunction(AppPreferences.requestTimeout)
         InstagramShareLinkResolver(
             client = get(InstagramShareClientQualifier),
-            requestTimeoutMillis = { requestTimeoutSeconds().toLong() * 1000L },
+            requestTimeoutMillis = {
+                minOf(
+                    requestTimeoutSeconds().toLong() * 1000L,
+                    InstagramShareLinkResolver.MAX_REQUEST_TIMEOUT_MILLIS,
+                )
+            },
         )
     }
     single<IntentResolver> {
