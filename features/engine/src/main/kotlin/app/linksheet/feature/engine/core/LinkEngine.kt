@@ -192,9 +192,8 @@ class LinkEngine(
             var result: FetchResult? = null
             try {
                 result = deferred.await()
-            } catch (e: CancellationException) {
+            } catch (_: CancellationException) {
                 ensureActive()
-                logger.error("Failed to cancel", e)
             }
 
             context.put(fetcher.id, result)
