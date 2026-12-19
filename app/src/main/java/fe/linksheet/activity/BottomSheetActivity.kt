@@ -25,6 +25,7 @@ import app.linksheet.feature.downloader.core.DownloaderMode
 import app.linksheet.feature.libredirect.database.entity.LibRedirectDefault
 import app.linksheet.feature.profile.core.switchTo
 import app.linksheet.m3sheet.androidx.compose.material3_1_5_0_rc01.ComposeMaterial3Flags
+import app.linksheet.m3sheet.androidx.compose.material3_1_5_0_rc01.SheetValue
 import app.linksheet.mozilla.components.support.utils.WebURLFinder
 import app.linksheet.mozilla.components.support.utils.toSafeIntent
 import fe.android.compose.extension.thenIf
@@ -50,6 +51,8 @@ import fe.linksheet.module.viewmodel.BottomSheetViewModel
 import fe.linksheet.module.viewmodel.UrlTools
 import fe.linksheet.util.intent.Intents
 import fe.linksheet.util.intent.StandardIntents
+import fe.linksheet.util.intent.parser.IntentParser
+import fe.std.result.getOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
@@ -62,6 +65,25 @@ import app.linksheet.compose.R as CommonR
 
 //import relocated.androidx.compose.material3.SheetValue
 //import relocated.androidx.compose.material3.rememberModalBottomSheetState
+
+/** Returns intent metadata that is safe to log without exposing the intent data URI. */
+internal fun Intent.safeLogDescription(): String {
+    return "action=${action ?: "null"}, host=${data?.host ?: "null"}"
+}
+
+/** Returns state metadata that is safe to log without exposing a URI path or query. */
+internal fun BottomSheetState.safeLogDescription(): String = when (this) {
+    is BottomSheetState.Pending -> "Pending"
+    is BottomSheetState.WebSearch -> "WebSearch"
+    is BottomSheetState.IntentResult -> "IntentResult"
+    is BottomSheetState.OtherProfile -> "OtherProfile"
+    is BottomSheetState.Default -> "Default(host=${result.uri?.host ?: "null"})"
+    is BottomSheetState.DownloadPicker -> "DownloadPicker(host=${uri.toUri().host ?: "null"})"
+    is BottomSheetState.IntentParseFailed -> "IntentParseFailed"
+    is BottomSheetState.UrlModificationFailed -> "UrlModificationFailed"
+    is BottomSheetState.ResolveUrlFailed -> "ResolveUrlFailed"
+    is BottomSheetState.NoScenarioFound -> "NoScenarioFound"
+}
 
 // Must not be moved or renamed since LinkSheetCompat hardcodes the package/name
 class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
@@ -140,6 +162,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
         }
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun Wrapper() {
         val event by viewModel.events.collectOnIO()
@@ -148,11 +171,39 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
         val resolveResult by viewModel.resolveResultFlow.collectAsStateWithLifecycle()
         val currentIntent by viewModel.intentFlow.collectAsStateWithLifecycle()
         val urlTools by viewModel.urlTools.collectAsStateWithLifecycle()
-        val useClearUrls by viewModel.useClearUrls.collectAsStateWithLifecycle()
         val showUndoButtonPref by viewModel.showUndoButton.collectAsStateWithLifecycle()
+        val undoClearUrls by viewModel.undoClearUrls.collectAsStateWithLifecycle()
+        val undoInstagramShareLinkCleaner by viewModel.undoInstagramShareLinkCleaner.collectAsStateWithLifecycle()
+        val undoFastForward by viewModel.undoFastForward.collectAsStateWithLifecycle()
+        val undoFollowRedirects by viewModel.undoFollowRedirects.collectAsStateWithLifecycle()
+        val undoAmp2Html by viewModel.undoAmp2Html.collectAsStateWithLifecycle()
+        val undoResolveEmbeds by viewModel.undoResolveEmbeds.collectAsStateWithLifecycle()
+        val undoLibRedirect by viewModel.undoLibRedirect.collectAsStateWithLifecycle()
 
-        LaunchedEffect(resolveResult, useClearUrls, showUndoButtonPref) {
-            updateUrlTools(resolveResult, useClearUrls, showUndoButtonPref)
+        LaunchedEffect(
+            resolveResult,
+            showUndoButtonPref,
+            undoClearUrls,
+            undoInstagramShareLinkCleaner,
+            undoFastForward,
+            undoFollowRedirects,
+            undoAmp2Html,
+            undoResolveEmbeds,
+            undoLibRedirect,
+        ) {
+            updateUrlTools(
+                state = resolveResult,
+                masterEnabled = showUndoButtonPref,
+                switches = UrlUndoPolicy.UndoSwitches(
+                    clearUrls = undoClearUrls,
+                    instagramShareLinkCleaner = undoInstagramShareLinkCleaner,
+                    fastForward = undoFastForward,
+                    followRedirects = undoFollowRedirects,
+                    amp2Html = undoAmp2Html,
+                    resolveEmbeds = undoResolveEmbeds,
+                    libRedirect = undoLibRedirect,
+                ),
+            )
         }
 
         val coroutineScope = rememberCoroutineScope()
@@ -166,7 +217,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
         val sheetContentType = resolveResult::class
         LaunchedEffect(key1 = sheetContentType) {
             val expand = resolveResult != BottomSheetState.Pending
-            logger.debug("Resolve result: $resolveResult, will expand=$expand")
+            logger.debug("Resolve result: ${resolveResult.safeLogDescription()}, will expand=$expand")
             if (expand) {
                 // Need to do this in a separate effect as otherwise the preview image seems to mess up the layout-ing
                 if (viewModel.expandFully.value) {
@@ -174,6 +225,19 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                 } else {
                     sheetState.partialExpand()
                 }
+            }
+        }
+
+        // A metadata update (preview, download check) can make the sheet taller after it has
+        // settled. Re-apply the target anchor so the sheet follows the new height instead of
+        // staying at the old offset with the app list below the screen.
+        LaunchedEffect(resolveResult) {
+            if (resolveResult !is BottomSheetState.Default) return@LaunchedEffect
+            when {
+                viewModel.expandFully.value && sheetState.state.currentValue != SheetValue.Hidden ->
+                    sheetState.expand()
+                sheetState.state.currentValue == SheetValue.PartiallyExpanded ->
+                    sheetState.partialExpand()
             }
         }
 
@@ -242,7 +306,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
             sheetContent = { modifier ->
                 if (bottomSheetLog) {
                     SideEffect {
-                        logger.debug("Sheet content for result=$resolveResult, event=$event, interaction=$interaction")
+                        logger.debug("Sheet content for result=${resolveResult.safeLogDescription()}, event=$event, interaction=$interaction")
                     }
                 }
                 SheetContent(
@@ -506,7 +570,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                 val result = launchHandler.start(intent.intent)
                 if (result !is LaunchFailure) return
 
-                logger.error("Launch failed: $result", result.ex)
+                logLaunchFailure(logger, result)
                 val textId = when (result) {
                     is LaunchResult.Illegal -> R.string.bottom_sheet__text_launch_illegal
                     is LaunchResult.NotAllowed -> R.string.bottom_sheet__text_launch_not_allowed
@@ -562,7 +626,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        logger.debug("onNewIntent: $intent")
+        logger.debug("onNewIntent: ${intent.safeLogDescription()}")
 
         rememberOpenedIntent(intent)
         viewModel.tryEmitIntent(null, intent)
@@ -573,18 +637,22 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
     /** Keeps the intent and the url the sheet was opened with, so undo can always go back to them. */
     private fun rememberOpenedIntent(intent: Intent) {
         originalIntent = Intent(intent)
-        openedUrl = intent.data?.toString()
+        // A share sheet (ACTION_SEND) carries the link in an extra, not in the data URI.
+        openedUrl = IntentParser.getUriFromIntent(
+            intent = intent.toSafeIntent(),
+            parseTextUrlsToHttps = viewModel.parseTextUrlsToHttps(),
+        ).getOrNull()?.toString() ?: intent.data?.toString()
         editedUrl = null
     }
 
     /**
-     * Resolves [intent]. With [skipClearUrls] the resolver keeps the url as it is, which is what undo
-     * and link editing need: the user asked for exactly this url.
+     * Resolves [intent]. With [skipUrlModifiers] the resolver keeps the url exactly as it is,
+     * which is what undo and link editing need: the user asked for exactly this url.
      */
-    private fun resolveIntent(intent: Intent, skipClearUrls: Boolean = false) {
-        val outgoingIntent = if (skipClearUrls) {
+    private fun resolveIntent(intent: Intent, skipUrlModifiers: Boolean = false) {
+        val outgoingIntent = if (skipUrlModifiers) {
             Intent(intent).apply {
-                putExtra(ImprovedIntentResolver.IntentKeySkipClearUrls, true)
+                putExtra(ImprovedIntentResolver.IntentKeySkipUrlModifiers, true)
             }
         } else {
             intent
@@ -594,11 +662,11 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
         viewModel.resolveAsync(outgoingIntent.toSafeIntent(), options)
     }
 
-    /** Goes back to the url the sheet was opened with, before ClearURLs and before any edit. */
+    /** Goes back to the url the sheet was opened with, before any URL modifier and before any edit. */
     private fun undoUrlTools() {
         val source = originalIntent ?: return
         editedUrl = null
-        resolveIntent(source, skipClearUrls = true)
+        resolveIntent(source, skipUrlModifiers = true)
     }
 
     private fun editUrl(url: String) {
@@ -607,26 +675,34 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
 
         editedUrl = url
         val editedIntent = Intent(source).apply { data = url.toUri() }
-        resolveIntent(editedIntent, skipClearUrls = true)
+        resolveIntent(editedIntent, skipUrlModifiers = true)
     }
 
     /**
-     * The undo chip shows for a ClearURLs change when "Show undo button" is on, and always for an
-     * edited url. Both go back to the url the sheet was opened with.
+     * Manual edits always offer undo. Automatic URL changes offer it only when the master switch
+     * and at least one changed feature's undo switch are enabled.
      */
-    private fun updateUrlTools(state: BottomSheetState, clearUrlsEnabled: Boolean, showUndoButton: Boolean) {
-        val shownUrl = (state as? BottomSheetState.Default)?.result?.uri?.toString()
+    private fun updateUrlTools(
+        state: BottomSheetState,
+        masterEnabled: Boolean,
+        switches: UrlUndoPolicy.UndoSwitches,
+    ) {
+        val result = (state as? BottomSheetState.Default)?.result
+        val shownUrl = result?.uri?.toString()
         val edited = editedUrl != null
-        val cleaned = clearUrlsEnabled &&
-                openedUrl != null &&
-                shownUrl != null &&
-                shownUrl != openedUrl
+        val changed = openedUrl != null && shownUrl != null && shownUrl != openedUrl
 
         viewModel.setUrlTools(
             UrlTools(
-                cleaned = cleaned,
+                cleaned = changed,
                 edited = edited,
-                showUndo = edited || (cleaned && showUndoButton),
+                showUndo = UrlUndoPolicy.shouldShowUndo(
+                    edited = edited,
+                    urlChanged = changed,
+                    masterEnabled = masterEnabled,
+                    changedFeatures = result?.changedUrlFeatures ?: emptySet(),
+                    switches = switches,
+                ),
             )
         )
     }

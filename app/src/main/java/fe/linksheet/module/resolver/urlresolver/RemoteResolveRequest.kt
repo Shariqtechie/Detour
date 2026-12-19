@@ -4,6 +4,7 @@ import com.google.gson.JsonParser
 import fe.gson.extension.json.element.objectOrNull
 import fe.gson.extension.json.`object`.asString
 import fe.linksheet.module.resolver.urlresolver.base.ResolveRequestException
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import fe.std.result.isFailure
 import fe.std.result.tryCatch
 import io.ktor.client.*
@@ -28,6 +29,10 @@ class RemoteResolver(
     private val httpClient: HttpClient
 ) {
     suspend fun resolveRemote(task: RemoteTask, url: String, timeout: Int, remoteResolveUrlField: String): Result<ResolveResultType> {
+        if (InstagramShareTokenPolicy.containsToken(url)) {
+            return Result.failure(ResolveRequestException())
+        }
+
         val apiUrl = "$apiHost/${task.value}"
         val result = tryCatch {
             httpClient.post(urlString = apiUrl) {

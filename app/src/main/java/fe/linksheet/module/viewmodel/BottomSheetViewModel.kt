@@ -117,6 +117,7 @@ class BottomSheetViewModel(
     val showOpenExternallyLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showOpenExternallyLabel)
     val showProfileLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showProfileLabel)
     val interceptAccidentalTaps = experimentRepository.asViewModelState(Experiments.interceptAccidentalTaps)
+    val parseTextUrlsToHttps = experimentRepository.asFunction(Experiments.parseTextUrlsToHttps)
     val downloaderEnabled = preferenceRepository.asViewModelState(AppPreferences.downloader.enable)
     val preferredDownloadManager = preferenceRepository.asViewModelState(AppPreferences.downloader.preferredManager)
     val downloaderMode = preferenceRepository.asViewModelState(AppPreferences.downloader.mode)
@@ -125,6 +126,14 @@ class BottomSheetViewModel(
     val followRedirectsEnabled = preferenceRepository.asViewModelState(AppPreferences.followRedirects.enable)
     val useClearUrls = preferenceRepository.asViewModelState(AppPreferences.useClearUrls)
     val showUndoButton = preferenceRepository.asViewModelState(AppPreferences.showUndoButton)
+    val undoClearUrls = preferenceRepository.asViewModelState(AppPreferences.undo.undoClearUrls)
+    val undoInstagramShareLinkCleaner =
+        preferenceRepository.asViewModelState(AppPreferences.undo.undoInstagramShareLinkCleaner)
+    val undoFastForward = preferenceRepository.asViewModelState(AppPreferences.undo.undoFastForward)
+    val undoFollowRedirects = preferenceRepository.asViewModelState(AppPreferences.undo.undoFollowRedirects)
+    val undoAmp2Html = preferenceRepository.asViewModelState(AppPreferences.undo.undoAmp2Html)
+    val undoResolveEmbeds = preferenceRepository.asViewModelState(AppPreferences.undo.undoResolveEmbeds)
+    val undoLibRedirect = preferenceRepository.asViewModelState(AppPreferences.undo.undoLibRedirect)
     val followRedirectsMode = preferenceRepository.asViewModelState(AppPreferences.followRedirects.mode)
     val noBottomSheetStateSave = experimentRepository.asViewModelState(Experiments.noBottomSheetStateSave)
     val appListSelectedIdx = mutableIntStateOf(-1)
@@ -136,6 +145,10 @@ class BottomSheetViewModel(
 
     // Metadata updates which arrived before the sheet showed their link.
     private val metadataMerger = MetadataUpdateMerger()
+
+    // The app of a result is launched at most once: a metadata update carries the same app, so it
+    // must not start it a second time.
+    private val autoLaunchGate = AutoLaunchGate()
 
     private val _urlTools = MutableStateFlow(UrlTools())
     val urlTools = _urlTools.asStateFlow()
@@ -215,6 +228,7 @@ class BottomSheetViewModel(
         return viewModelScope.launch(Dispatchers.IO) {
             if (reset) {
                 metadataMerger.clear()
+                autoLaunchGate.reset()
                 _resolveResultFlow.emit(BottomSheetState.Pending)
             }
             val resolveResult = intentResolver.resolve(intent, options)
@@ -550,6 +564,10 @@ class BottomSheetViewModel(
     suspend fun maybeHandleResult(state: BottomSheetState?): Launchable? {
         return when (state) {
             is BottomSheetState.Default if state.result.hasAutoLaunchApp && state.result.app != null -> {
+                // The app of a result is launched once: a metadata update of the same link carries
+                // the same app and must not start it again.
+                if (!autoLaunchGate.tryAcquire()) return null
+
                 makeOpenAppIntent(
                     state.result.app,
                     state.result.intent,
@@ -595,8 +613,8 @@ class BottomSheetViewModel(
  * State of the undo chip under the url in the sheet. Never persisted: it only lives while the sheet
  * is open.
  *
- * [cleaned] means ClearURLs changed the url the sheet was opened with, [edited] means the url was
- * changed in the sheet, and [showUndo] tells the url bar to show the chip.
+ * [cleaned] means an automatic URL-changing feature changed the url the sheet was opened with,
+ * [edited] means the url was changed in the sheet, and [showUndo] tells the url bar to show the chip.
  */
 data class UrlTools(
     val cleaned: Boolean = false,

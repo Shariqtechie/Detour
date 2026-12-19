@@ -4,6 +4,7 @@ import app.linksheet.feature.downloader.core.DownloadCheckResult.Downloadable
 import fe.linksheet.extension.ktor.contentDisposition
 import fe.linksheet.util.TtlLruCache
 import fe.linksheet.util.mime.MimeType
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import fe.linksheet.web.ContentDispositionHelper
 import fe.mimetype.KnownMimeTypes
 import fe.std.result.getOrNull
@@ -44,6 +45,10 @@ class Downloader(
     )
 
     fun checkIsNonHtmlFileEnding(url: StdUrl): DownloadCheckResult {
+        if (InstagramShareTokenPolicy.containsToken(url.toString())) {
+            return DownloadCheckResult.MimeTypeDetectionFailed
+        }
+
         val lastSegment = url.pathSegments.lastOrNull() ?: return DownloadCheckResult.MimeTypeDetectionFailed
         val (fileNameOnly, extension) = getFileNameAndExtension(lastSegment)
         if (extension == null) return DownloadCheckResult.MimeTypeDetectionFailed
@@ -55,6 +60,10 @@ class Downloader(
     }
 
     suspend fun isNonHtmlContentUri(url: StdUrl): DownloadCheckResult {
+        if (InstagramShareTokenPolicy.containsToken(url.toString())) {
+            return DownloadCheckResult.NonDownloadable
+        }
+
         val result = tryCatch { client.get(urlString = url.toString()) }
 
         if (result.isFailure()) return DownloadCheckResult.NonDownloadable
@@ -68,7 +77,10 @@ class Downloader(
      * The answer of the last check for [url], if it was made recently. Lets
      * the caller show the result right away instead of checking again.
      */
-    fun cachedDownloadCheck(url: StdUrl): DownloadCheckResult? = checkCache.get(url.toString())
+    fun cachedDownloadCheck(url: StdUrl): DownloadCheckResult? {
+        if (InstagramShareTokenPolicy.containsToken(url.toString())) return null
+        return checkCache.get(url.toString())
+    }
 
     /**
      * Detects whether [url] serves a file. An instant URL path check runs first, then a HEAD request
@@ -77,6 +89,10 @@ class Downloader(
      * against the server again.
      */
     suspend fun checkIsDownloadable(url: StdUrl): DownloadCheckResult {
+        if (InstagramShareTokenPolicy.containsToken(url.toString())) {
+            return DownloadCheckResult.NonDownloadable
+        }
+
         val key = url.toString()
         checkCache.get(key)?.let { return it }
 

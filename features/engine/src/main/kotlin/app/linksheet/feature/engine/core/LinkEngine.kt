@@ -2,6 +2,8 @@ package app.linksheet.feature.engine.core
 
 import app.linksheet.feature.engine.core.context.DefaultEngineRunContext
 import app.linksheet.feature.engine.core.context.EngineRunContext
+import app.linksheet.feature.engine.core.context.SkipUrlModifiersExtra
+import app.linksheet.feature.engine.core.context.hasExtra
 import app.linksheet.feature.engine.core.fetcher.ContextResultId
 import app.linksheet.feature.engine.core.fetcher.FetchResult
 import app.linksheet.feature.engine.core.fetcher.LinkFetcher
@@ -24,6 +26,7 @@ import app.linksheet.feature.engine.core.step.StepRuleInput
 import app.linksheet.feature.engine.core.step.StepRuleResult
 import app.linksheet.feature.engine.core.step.StepStart
 import fe.composekit.mozilla.components.support.base.log.logger.Logger
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import fe.std.uri.StdUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -40,6 +43,18 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.plus
 
+/** Returns log-safe rule metadata without including any URL carried by the input. */
+internal fun RuleInput.safeLogDescription(): String = when (this) {
+    is StepStart<*> -> "StepStart(depth=$depth, step=${step.id})"
+    is StepEnd<*> -> "StepEnd(depth=$depth, step=${step.id}, hasNewUrl=$hasNewUrl)"
+    is PreProcessorInput -> "PreProcessorInput"
+    is PostProcessorInput -> "PostProcessorInput"
+    else -> this::class.simpleName ?: "RuleInput"
+}
+
+/** Returns log-safe result metadata without including any URL carried by the result. */
+internal fun EngineResult.safeLogDescription(): String = this::class.simpleName ?: "EngineResult"
+
 class LinkEngine(
     private val steps: List<EngineStep<*>>,
     private val rules: List<Rule<*, *>> = emptyList(),
@@ -48,7 +63,7 @@ class LinkEngine(
 ) {
     private val logger = Logger("LinkEngine")
     private val scope = CoroutineScope(dispatcher) + CoroutineName("LinkEngine") + CoroutineExceptionHandler { _, e ->
-        println(e)
+        logger.error(InstagramShareTokenPolicy.redactText(e.stackTraceToString()))
     }
     private val preProcessorRules = rules.filterIsInstance<PreProcessorRule>()
     private val postProcessorRules = rules.filterIsInstance<PostProcessorRule>()
@@ -73,9 +88,10 @@ class LinkEngine(
         input: I,
     ): R? {
         for (rule in filteredRules) {
-            logger.debug("Checking rule $rule with input $input")
+            val ruleName = rule::class.simpleName ?: "Rule"
+            logger.debug("Checking rule $ruleName with input ${input.safeLogDescription()}")
             val result = rule.checkRule(input)
-            logger.debug("Rule result is $result")
+            logger.debug("Rule result is ${result?.safeLogDescription() ?: "null"}")
             if (result == null) continue
             return result
         }
@@ -87,7 +103,7 @@ class LinkEngine(
     val events = _events.asStateFlow()
 
     private fun emitEvent(event: StepRuleInput) {
-        logger.debug("Emitting event $event")
+        logger.debug("Emitting event ${event.safeLogDescription()}")
         _events.tryEmit(event)
     }
 
@@ -107,7 +123,10 @@ class LinkEngine(
     private suspend fun processSteps(
         url: StdUrl,
         depth: Int = 0,
+        changedFeatures: MutableSet<EngineStepId> = linkedSetOf(),
     ): EngineResult = coroutineScope scope@{
+        if (context.hasExtra<SkipUrlModifiersExtra>()) return@scope UrlEngineResult(url)
+
         var mutUrl = url
         for (step in steps) {
             if (!isActive) break
@@ -128,22 +147,27 @@ class LinkEngine(
             emitEvent(stepEnd)
             if (!hasNewUrl) continue
 
-            if (step !is InPlaceStep) return@scope processSteps(resultUrl, depth + 1)
+            changedFeatures += step.id
+            if (step !is InPlaceStep) return@scope processSteps(resultUrl, depth + 1, changedFeatures)
             mutUrl = resultUrl
         }
 
-        UrlEngineResult(mutUrl)
+        UrlEngineResult(mutUrl, changedFeatures.toSet())
     }
 
     context(context: EngineRunContext)
     private suspend fun process(
         url: StdUrl,
     ): EngineResult = coroutineScope scope@{
+        if (context.hasExtra<SkipUrlModifiersExtra>()) return@scope UrlEngineResult(url)
+
         val preResult = processRules(preProcessorRules, PreProcessorInput(url))
         if (preResult != null) return@scope preResult
 
         val result = processSteps(url, 0)
         val resultUrl = (result as? UrlEngineResult)?.url ?: url
+
+        if (context.hasExtra<SkipUrlModifiersExtra>()) return@scope UrlEngineResult(url)
 
         val postResult = processRules(postProcessorRules, PostProcessorInput(resultUrl, url))
         if (postResult != null) return@scope postResult
@@ -154,6 +178,8 @@ class LinkEngine(
         resultUrl: StdUrl,
         context: EngineRunContext
     ) = flow {
+        if (InstagramShareTokenPolicy.containsToken(resultUrl.toString())) return@flow
+
         suspend fun <T : FetchResult> CoroutineScope.runFetcher(fetcher: LinkFetcher<T>) {
             if (!fetcher.enabled()) return
             logger.debug("Fetching $fetcher")
@@ -166,9 +192,8 @@ class LinkEngine(
             var result: FetchResult? = null
             try {
                 result = deferred.await()
-            } catch (e: CancellationException) {
+            } catch (_: CancellationException) {
                 ensureActive()
-                logger.error("Failed to cancel", e)
             }
 
             context.put(fetcher.id, result)

@@ -7,6 +7,7 @@ import app.linksheet.feature.engine.core.resolver.UrlChecker
 import app.linksheet.feature.engine.core.step.EngineStepId
 import app.linksheet.feature.engine.database.entity.ResolveType
 import app.linksheet.feature.engine.database.repository.CacheRepository
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import fe.std.result.IResult
 import fe.std.result.isFailure
 import fe.std.uri.StdUrl
@@ -46,6 +47,10 @@ class Amp2HtmlLinkResolver(
         }
 
         val result = result.value
+        if (InstagramShareTokenPolicy.containsToken(result.url.toString())) {
+            return ResolveOutput(url)
+        }
+
         if (localCache && entryId != null) {
             insertCache(entryId, result)
         }
@@ -55,6 +60,10 @@ class Amp2HtmlLinkResolver(
 
     context(context: EngineRunContext)
     override suspend fun runStep(url: StdUrl): ResolveOutput? = withContext(ioDispatcher) {
+        if (InstagramShareTokenPolicy.containsToken(url.toString())) {
+            return@withContext ResolveOutput(url)
+        }
+
         urlChecker.check(url)?.let { return@withContext it }
 
         val localCache = useLocalCache()
@@ -63,6 +72,9 @@ class Amp2HtmlLinkResolver(
         if (localCache && entry != null) {
             val resolvedUrl = cacheRepository.getResolved(entry.id, ResolveType.Amp2Html)
             if (resolvedUrl?.result != null) {
+                if (InstagramShareTokenPolicy.containsToken(resolvedUrl.result)) {
+                    return@withContext ResolveOutput(url)
+                }
                 return@withContext ResolveOutput(resolvedUrl.result.toStdUrlOrThrow())
             }
 

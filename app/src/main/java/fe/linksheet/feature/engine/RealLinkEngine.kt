@@ -3,6 +3,7 @@
 package fe.linksheet.feature.engine
 
 import android.content.Context
+import app.linksheet.feature.app.core.AppInfoCreator
 import app.linksheet.feature.app.core.PackageIntentHandler
 import app.linksheet.feature.app.core.PackageLauncherService
 import app.linksheet.feature.browser.core.PrivateBrowsingService
@@ -17,7 +18,9 @@ import app.linksheet.feature.engine.core.fetcher.preview.PreviewLinkFetcher
 import app.linksheet.feature.engine.core.fetcher.preview.PreviewLocalSource
 import app.linksheet.feature.engine.core.modifier.ClearURLsLinkModifier
 import app.linksheet.feature.engine.core.modifier.EmbedLinkModifier
+import app.linksheet.feature.engine.core.modifier.InstagramShareLinkModifier
 import app.linksheet.feature.engine.core.modifier.LibRedirectLinkModifier
+import app.linksheet.feature.engine.core.resolver.InstagramShareLinkResolver
 import app.linksheet.feature.engine.core.resolver.amp2html.Amp2HtmlLinkResolver
 import app.linksheet.feature.engine.core.resolver.amp2html.Amp2HtmlLocalSource
 import app.linksheet.feature.engine.core.resolver.followredirects.FollowRedirectsLinkResolver
@@ -53,6 +56,7 @@ class RealLinkEngine(
     private val preferredAppRepository: PreferredAppRepository,
     private val packageIntentHandler: PackageIntentHandler,
     private val packageLauncherService: PackageLauncherService,
+    private val appInfoCreator: AppInfoCreator,
     private val appSorter: AppSorter,
     private val downloader: Downloader,
     private val browserHandler: ImprovedBrowserHandler,
@@ -62,6 +66,7 @@ class RealLinkEngine(
     private val networkStateService: NetworkStateService,
     private val privateBrowsingService: PrivateBrowsingService,
     private val scenarioRepository: ScenarioRepository,
+    private val instagramShareLinkResolver: InstagramShareLinkResolver,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     private val logger = Logger("RealLinkEngine")
@@ -79,6 +84,7 @@ class RealLinkEngine(
             preferredAppRepository = preferredAppRepository,
             packageIntentHandler = packageIntentHandler,
             packageLauncherService = packageLauncherService,
+            appInfoCreator = appInfoCreator,
             appSorter = appSorter,
             browserHandler = browserHandler,
             inAppBrowserHandler = inAppBrowserHandler,
@@ -117,6 +123,11 @@ class RealLinkEngine(
                     ioDispatcher = dispatcher,
                     resolver = libRedirectResolver,
                     useJsEngine = settings.libRedirectSettings.libRedirectJsEngine
+                ),
+                InstagramShareLinkModifier(
+                    resolver = instagramShareLinkResolver,
+                    ioDispatcher = dispatcher,
+                    enabled = settings.instagramShareLinkCleaner,
                 ),
                 ClearURLsLinkModifier(
                     enabled = settings.useClearUrls,

@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.browser.customtabs.CustomTabsService
 import androidx.browser.customtabs.CustomTabsSessionToken
 import fe.composekit.mozilla.components.support.base.log.logger.Logger
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import org.koin.core.component.KoinComponent
 
 class LinkSheetCustomTabsService : CustomTabsService(), KoinComponent {
@@ -26,21 +27,33 @@ class LinkSheetCustomTabsService : CustomTabsService(), KoinComponent {
         extras: Bundle?,
         otherLikelyBundles: MutableList<Bundle>?,
     ): Boolean {
-        logger.debug("⇢ mayLaunchUrl($sessionToken, $url, $extras, $otherLikelyBundles)")
+        logger.debug(
+            InstagramShareTokenPolicy.redactText(
+                "⇢ mayLaunchUrl($sessionToken, $url, $extras, $otherLikelyBundles)"
+            )
+        )
         return true
     }
 
     override fun extraCommand(commandName: String, args: Bundle?): Bundle? {
-        logger.debug("⇢ extraCommand($commandName, $args)")
+        logger.debug(
+            InstagramShareTokenPolicy.redactText("⇢ extraCommand($commandName, $args)")
+        )
         return null
     }
     override fun requestPostMessageChannel(sessionToken: CustomTabsSessionToken, postMessageOrigin: Uri): Boolean {
-        logger.debug("⇢ requestPostMessageChannel($sessionToken, $postMessageOrigin)")
+        logger.debug(
+            InstagramShareTokenPolicy.redactText(
+                "⇢ requestPostMessageChannel($sessionToken, $postMessageOrigin)"
+            )
+        )
         return true
     }
 
     override fun postMessage(sessionToken: CustomTabsSessionToken, message: String, extras: Bundle?): Int {
-        logger.debug("⇢ postMessage($sessionToken, $message, $extras)")
+        logger.debug(
+            InstagramShareTokenPolicy.redactText("⇢ postMessage($sessionToken, $message, $extras)")
+        )
         return RESULT_SUCCESS
     }
 
@@ -50,7 +63,11 @@ class LinkSheetCustomTabsService : CustomTabsService(), KoinComponent {
         origin: Uri,
         extras: Bundle?,
     ): Boolean {
-        logger.debug("⇢ validateRelationship($sessionToken, $relation, $origin, $extras)")
+        logger.debug(
+            InstagramShareTokenPolicy.redactText(
+                "⇢ validateRelationship($sessionToken, $relation, $origin, $extras)"
+            )
+        )
         return true
     }
 
@@ -60,7 +77,11 @@ class LinkSheetCustomTabsService : CustomTabsService(), KoinComponent {
     }
 
     override fun receiveFile(sessionToken: CustomTabsSessionToken, uri: Uri, purpose: Int, extras: Bundle?): Boolean {
-        logger.debug("⇢ updateVisuals($sessionToken, $uri, $purpose, $extras)")
+        logger.debug(
+            InstagramShareTokenPolicy.redactText(
+                "⇢ updateVisuals($sessionToken, $uri, $purpose, $extras)"
+            )
+        )
         return true
     }
 }

@@ -5,6 +5,7 @@ import app.linksheet.feature.engine.core.step.EngineStepId
 import app.linksheet.feature.engine.core.step.StepResult
 import fe.embed.resolve.EmbedResolver
 import fe.embed.resolve.loader.BundledEmbedResolveConfigLoader
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import fe.std.uri.StdUrl
 import fe.std.uri.toStdUrlOrThrow
 import kotlinx.coroutines.CoroutineDispatcher
@@ -31,6 +32,8 @@ class EmbedLinkModifier(
 
     context(context: EngineRunContext)
     override suspend fun runStep(url: StdUrl) = withContext(ioDispatcher) {
+        if (InstagramShareTokenPolicy.containsToken(url.toString())) return@withContext null
+
         val result = embedResolver?.resolve(url.toString())
         result?.let { EmbedLinkModifyOutput(it.toStdUrlOrThrow()) }
     }
