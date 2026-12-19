@@ -41,8 +41,12 @@ fun toCanonicalInstagramUrl(url: String): String? {
 
 class InstagramShareLinkResolver(
     private val client: HttpClient,
-    private val requestTimeoutMillis: () -> Long = { 15_000L },
+    private val requestTimeoutMillis: () -> Long = { MAX_REQUEST_TIMEOUT_MILLIS },
 ) {
+    companion object {
+        /** Keeps a slow Instagram redirect from holding up the sheet for the full redirect timeout. */
+        const val MAX_REQUEST_TIMEOUT_MILLIS = 5_000L
+    }
     /**
      * Resolves an Instagram share link to a canonical post or reel URL.
      *

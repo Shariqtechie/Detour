@@ -287,12 +287,14 @@ class ImprovedIntentResolver(
 
         emitEventIf(shouldRunUriModifiers, ResolveEvent.ApplyingLinkModifiers)
 
+        // The Instagram share link resolver already ran in the first pass. Running it again
+        // would add a second network wait when the first attempt failed or timed out.
         uri = this@ImprovedIntentResolver.runUriModifiers(
             uri = resolvedUri,
             resolveEmbeds = resolveEmbeds,
             clearUrl = useClearUrls,
             fastForward = useFastForwardRules,
-            instagramShareLink = instagramShareLink,
+            instagramShareLink = false,
             skipUnchanged = clearUrlsSkipUnchanged,
             changedFeatures = changedUrlFeatures,
         )

@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Link editing: tap the pencil or the URL in the sheet to edit the link in a popup. Works in portrait and landscape.
 - Fixed: Undo now appears for links shared into Detour from another app's share sheet, because the original shared link is read from the shared text as well as the data URI.
-- Fixed: on tablets, the bottom sheet no longer stays at its old height after the link preview or download check loads, which left the app list below the screen.
+- Fixed: on tablets, the bottom sheet no longer stays at its old height or stops responding to taps after its content grows (for example when the link preview or download check loads). The sheet now moves to the new height and keeps taps working.
+- Fixed: the Instagram share-link cleaner now stops after 5 seconds and does not run twice, so a slow Instagram redirect no longer blocks the sheet for 10-15 seconds.
 - Changed: the ClearURLs settings page now separates "Use ClearURLs" and "Clean Instagram share links" with an Options header.
 - Changed: the Undo features page labels and descriptions now describe the undo switch (for example "Undo ClearURLs") instead of repeating the feature names.
 - Instagram share-link cleaner (off by default in the ClearURLs page) resolves share links to their canonical post or reel. The "Show undo button" master switch and per-feature undo controls now live in Settings > Bottom sheet, and Undo restores the original link.

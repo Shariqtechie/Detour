@@ -228,19 +228,6 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
             }
         }
 
-        // A metadata update (preview, download check) can make the sheet taller after it has
-        // settled. Re-apply the target anchor so the sheet follows the new height instead of
-        // staying at the old offset with the app list below the screen.
-        LaunchedEffect(resolveResult) {
-            if (resolveResult !is BottomSheetState.Default) return@LaunchedEffect
-            when {
-                viewModel.expandFully.value && sheetState.state.currentValue != SheetValue.Hidden ->
-                    sheetState.expand()
-                sheetState.state.currentValue == SheetValue.PartiallyExpanded ->
-                    sheetState.partialExpand()
-            }
-        }
-
         LaunchedEffect(key1 = interaction) {
             logger.debug("Interaction=$interaction, isClear=${interaction == ResolverInteraction.Clear}, " +
                         "isInitialized=${interaction == ResolverInteraction.Initialized}"
