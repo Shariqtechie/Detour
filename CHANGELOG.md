@@ -7,38 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-20
+
+### Added
 - Link editing: tap the pencil or the URL in the sheet to edit the link in a popup. Works in portrait and landscape.
-- Fixed: Undo now appears for links shared into Detour from another app's share sheet, because the original shared link is read from the shared text as well as the data URI.
-- Fixed: on tablets, the bottom sheet no longer stays at its old height or stops responding to taps after its content grows (for example when the link preview or download check loads). The sheet now moves to the new height and keeps taps working.
-- Fixed: the Instagram share-link cleaner now stops after 5 seconds and does not run twice, so a slow Instagram redirect no longer blocks the sheet for 10-15 seconds.
-- Changed: the ClearURLs settings page now separates "Use ClearURLs" and "Clean Instagram share links" with an Options header.
-- Changed: the Undo features page labels and descriptions now describe the undo switch (for example "Undo ClearURLs") instead of repeating the feature names.
-- Instagram share-link cleaner (off by default in the ClearURLs page) resolves share links to their canonical post or reel. The "Show undo button" master switch and per-feature undo controls now live in Settings > Bottom sheet, and Undo restores the original link.
-- Downloader settings: all items now grey out when the main downloader toggle is off.
-- In-app updater: stable and beta channels, background check, notification, update sheet, resumable downloads, and checksum plus signature checks.
-- Beta builds are published as pre-releases; at most 3 are kept.
+- Undo for link changes: the "Show undo button" master switch and the undo controls for each feature are in Settings > Bottom sheet. Undo restores the original link.
+- Instagram share-link cleaner: off by default in ClearURLs settings. It resolves share links to their canonical post or reel.
+- In-app updater: stable and beta channels, background check, notifications, an update sheet, resumable downloads, and checksum and signature checks.
+- Beta builds are published as pre-releases. At most 3 beta builds are kept.
 - New setting: show or hide the "Open with" header in the bottom sheet.
-- New setting "Close with one back gesture": a single back press closes the sheet at any height. Off by default, so back still shrinks the sheet first.
-- Fixed: taps on the sheet are no longer swallowed while it animates. The "ignore accidental taps" experiment is now off by default.
-- Fixed: apps that other apps are not allowed to launch are no longer listed, which removes the duplicate entry that crashed when tapped.
-- Fixed: a crash when opening Settings > About.
-- Fixed: crash reports now keep the stack trace, so a shared log shows what actually went wrong.
-- New: every action bar button can hide its label under Settings > Bottom sheet > Action bar > Button labels, leaving just the icon. Labels stay on by default and screen readers still announce each button.
-- Fixed: links opened from an in-app browser tab keep the calling app's extras when Detour hands them to a browser, so sign-in links like Samsung Account's are no longer stripped of their parameters.
-- Faster: the sheet now shows the app list immediately and fills in the link preview and download button in the background, instead of making you wait for those network checks.
-- Fixed: the Download button now shows up as soon as the check is done, instead of waiting for the link preview to finish as well.
-- Fixed: opening the same link again does not ask the server a second time whether it is a download; the answer is remembered for five minutes, and a failed check is tried again.
-- New: while the download check is still running, the Download button shows a spinner.
-- Fixed: opening a link a second time no longer leaves the Download button spinning forever, and the answer of the check is shown right away.
-- Internal: the log is now written to disk while the app runs, so it survives a crash or a restart of the phone. Turn off "Disable log persistence" in Settings > Privacy to keep it.
-- Internal: cached resolve responses are now size-bounded and expire after two minutes.
-- Fixed: apps showing twice in the sheet for downloadable links.
-- Fixed: Detour could appear twice in the Android chooser for the same link. The two overlapping link handlers are now one.
-- Fixed: a crash when an app was installed or removed while Detour was running on Android 14 and newer.
-- Routing rules are experimental for now. Turn on "Enable new domain rules" in Settings > Advanced > Experiments to show the Domain rules screen.
-- Routing rules: per-host domain rules now apply reliably even when a specific default browser is selected (they could be silently ignored before), and a matching rule still opens its app directly. Rules now also carry a kind, an optional source app and optional named targets that several hosts can share, and existing rules are read exactly as before. A fallback browser can be set for the case where the app of a matching rule is gone or cannot open the link. A rule can also use a regex to match the host of a link, for example ^(.+\.)?example\.com$; only patterns that are safe to match are accepted. Named targets can be added, renamed, re-pointed and deleted from the rules screen, and every host using one follows its current app. Rules can be scoped to the app that sent the link; links from an unknown app match only unscoped rules. A new setting opens links that no rule matches straight in the fallback browser instead of the app sheet; it is off by default, and the sheet is shown whenever the link cannot be opened safely. The duplicate Downloader entry was removed from Bottom sheet > Action bar, so the downloader now lives only in Settings > Links.
-- Fixed: the domain rules screen uses the same cards as the other settings screens again, so the fallback browser, its explanation and the switch for unruled links are no longer glued together and the explanation stays inside its card.
-- Changed: adding a domain rule now opens a page of its own instead of a small dialog, so the pattern, the rule type, the target and the app the rule is for have room to be read on a narrow screen.
+- New setting "Close with one back gesture": one back press closes the sheet at any height. Off by default, so back still shrinks the sheet first.
+- New setting: every action bar button can hide its label under Settings > Bottom sheet > Action bar > Button labels. Labels stay on by default, and screen readers still announce each button.
+- Routing rules (experimental): turn on "Enable new domain rules" in Settings > Advanced > Experiments to show the Domain rules screen.
+  - Per-host rules apply reliably even when a default browser is selected. A matching rule still opens its app directly.
+  - Rules have a kind, an optional source app, and optional named targets that several hosts can share. Existing rules are read as before.
+  - A fallback browser can be set for a rule whose app is gone or cannot open the link.
+  - A rule can match the host with a regex, for example `^(.+\.)?example\.com$`. Only patterns that are safe to match are accepted.
+  - Named targets can be added, renamed, re-pointed, and deleted from the rules screen. Every host that uses a target follows its current app.
+  - Rules can be scoped to the app that sent the link. Links from an unknown app match only unscoped rules.
+
+### Improved
+- The sheet shows the app list at once. The link preview and the Download button fill in the background.
+- The Download button shows a spinner while the download check runs, and shows up as soon as the check is done.
+- A download check for the same link is remembered for five minutes, so the server is not asked again. A failed check is tried again.
+- The "Open unruled links directly" setting now uses the fallback browser for links that no rule matches.
+- The ClearURLs settings page now separates "Use ClearURLs" and "Clean Instagram share links" with an Options header.
+- Downloader settings grey out when the main downloader toggle is off.
+- The "ignore accidental taps" experiment is now off by default.
+- The log is written to disk while the app runs, so it survives a crash or a restart. "Disable log persistence" in Settings > Privacy stops this.
+- The duplicate Downloader entry was removed from Bottom sheet > Action bar. The downloader now lives only in Settings > Links.
+
+### Fixed
+- On tablets, the bottom sheet no longer keeps its old height or stops responding to taps after its content grows, for example when the link preview or download check loads.
+- Taps on the sheet are no longer swallowed while it animates.
+- Apps that other apps are not allowed to launch are no longer listed. This removes the duplicate entry that crashed when tapped.
+- A crash when opening Settings > About.
+- Crash reports now keep the stack trace, so a shared log shows what actually went wrong.
+- Links opened from an in-app browser tab keep the calling app's extras when Detour hands them to a browser. Sign-in links like Samsung Account's are no longer stripped of their parameters.
+- Apps no longer show twice in the sheet for downloadable links.
+- Detour no longer appears twice in the Android chooser for the same link. The two overlapping link handlers are now one.
+- A crash when an app was installed or removed while Detour was running on Android 14 and newer.
 
 ## [0.2.0] - 2026-12-09
 
@@ -69,5 +77,7 @@ First public release of **Detour** — a maintained, bug-fixed fork of [LinkShee
 - Fixed wrong app selection in grid layout when private-browsing entries are present.
 - Rebranded as Detour with adaptive/monochrome icons, removed donation/Discord prompts, and disabled the first-install data collection prompt.
 
-[Unreleased]: https://github.com/Shariqtechie/Detour/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Shariqtechie/Detour/compare/v0.2.5...HEAD
+[0.2.5]: https://github.com/Shariqtechie/Detour/releases/tag/v0.2.5
+[0.2.0]: https://github.com/Shariqtechie/Detour/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Shariqtechie/Detour/releases/tag/v0.1.0
