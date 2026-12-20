@@ -5,12 +5,14 @@ import app.linksheet.api.SensitivePreference
 import app.linksheet.api.preference.AppPreferenceRepository
 import app.linksheet.feature.app.core.AppInfoCreator
 import app.linksheet.feature.downloader.core.DownloaderMode
+import app.linksheet.feature.engine.core.resolver.InstagramShareLinkResolver
 import fe.composekit.preference.asFunction
 import fe.droidkit.koin.getPackageManager
 import fe.droidkit.koin.getSystemServiceOrThrow
 import fe.kotlin.extension.iterable.mapToSet
 import fe.linksheet.BuildConfig
 import fe.linksheet.feature.engine.RealLinkEngine
+import fe.linksheet.module.http.InstagramShareClientQualifier
 import fe.linksheet.module.preference.app.AppPreferences
 import fe.linksheet.module.resolver.domainrule.DomainRule
 import fe.linksheet.module.resolver.domainrule.RuleTarget
@@ -48,6 +50,18 @@ val ResolverModule = module {
     single<InAppBrowserHandler> {
         InAppBrowserHandler(repository = get())
     }
+    single<InstagramShareLinkResolver> {
+        val requestTimeoutSeconds = get<AppPreferenceRepository>().asFunction(AppPreferences.requestTimeout)
+        InstagramShareLinkResolver(
+            client = get(InstagramShareClientQualifier),
+            requestTimeoutMillis = {
+                minOf(
+                    requestTimeoutSeconds().toLong() * 1000L,
+                    InstagramShareLinkResolver.MAX_REQUEST_TIMEOUT_MILLIS,
+                )
+            },
+        )
+    }
     single<IntentResolver> {
         val settings = createSettings(get(), get(), get(), get())
         val experimentRepository = get<ExperimentRepository>()
@@ -70,6 +84,7 @@ val ResolverModule = module {
             networkStateService = get(),
             privateBrowsingService = get(),
             scenarioRepository = get(),
+            instagramShareLinkResolver = get(),
         )
 
         IntentResolverDelegate(
@@ -90,6 +105,7 @@ val ResolverModule = module {
                 unfurler = get(),
                 networkStateService = get(),
                 privateBrowsingService = get(),
+                instagramShareLinkResolver = get(),
                 settings = settings,
             ),
             linkEngineIntentResolver = realLinkEngine.createResolver(settings),
@@ -100,6 +116,7 @@ val ResolverModule = module {
 
 data class IntentResolverSettings(
     val useClearUrls: () -> Boolean,
+    val instagramShareLinkCleaner: () -> Boolean,
     val clearUrlsSkipUnchanged: () -> Boolean,
     val useFastForwardRules: () -> Boolean,
     val requestTimeout: () -> Int,
@@ -190,6 +207,7 @@ fun createSettings(
 
     return IntentResolverSettings(
         useClearUrls = prefRepo.asFunction(AppPreferences.useClearUrls),
+        instagramShareLinkCleaner = prefRepo.asFunction(AppPreferences.clearUrls.instagramShareLinkCleaner),
         useFastForwardRules = prefRepo.asFunction(AppPreferences.useFastForwardRules),
         requestTimeout = prefRepo.asFunction(AppPreferences.requestTimeout),
         resolveEmbeds = prefRepo.asFunction(AppPreferences.resolveEmbeds),

@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.rememberNavController
 import app.linksheet.feature.remoteconfig.ui.RemoteConfigDialogLauncher
 import app.linksheet.util.buildconfig.StaticBuildInfo
+import fe.composekit.mozilla.components.support.base.log.logger.Logger
 import fe.composekit.preference.collectAsStateWithLifecycle
 import fe.linksheet.activity.UiEventReceiverBaseComponentActivity
 import fe.linksheet.activity.util.NavGraphDebugState
@@ -51,6 +52,7 @@ class MainActivity : UiEventReceiverBaseComponentActivity(), KoinComponent {
     @SuppressLint("RestrictedApi")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Logger("MainActivity").info("settings opened")
         handleUpdateIntent(intent)
 
         setContent(edgeToEdge = true) {

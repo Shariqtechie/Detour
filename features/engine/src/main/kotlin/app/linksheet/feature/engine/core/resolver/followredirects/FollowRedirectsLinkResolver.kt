@@ -10,6 +10,7 @@ import app.linksheet.feature.engine.core.step.EngineStepId
 import app.linksheet.feature.engine.database.entity.ResolveType
 import app.linksheet.feature.engine.database.repository.CacheRepository
 import fe.fastforwardkt.FastForward
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import fe.std.result.isFailure
 import fe.std.uri.StdUrl
 import fe.std.uri.toStdUrlOrThrow
@@ -43,6 +44,10 @@ class FollowRedirectsLinkResolver(
     context(context: EngineRunContext)
     override suspend fun runStep(url: StdUrl): ResolveOutput? = withContext(ioDispatcher) {
         val urlString = url.toString()
+        if (InstagramShareTokenPolicy.containsToken(urlString)) {
+            return@withContext ResolveOutput(url)
+        }
+
         if (context.hasExtra<SkipFollowRedirectsExtra>()) {
             return@withContext ResolveOutput(url)
         }
@@ -60,12 +65,19 @@ class FollowRedirectsLinkResolver(
         if (localCache && entry != null) {
             val resolvedUrl = cacheRepository.getResolved(entry.id, ResolveType.FollowRedirects)
             if (resolvedUrl?.result != null) {
+                if (InstagramShareTokenPolicy.containsToken(resolvedUrl.result)) {
+                    return@withContext ResolveOutput(url)
+                }
                 return@withContext ResolveOutput(resolvedUrl.result.toStdUrlOrThrow())
             }
         }
 
         val result = source.resolve(urlString)
         if (result.isFailure()) {
+            return@withContext ResolveOutput(url)
+        }
+
+        if (InstagramShareTokenPolicy.containsToken(result.value.url)) {
             return@withContext ResolveOutput(url)
         }
 

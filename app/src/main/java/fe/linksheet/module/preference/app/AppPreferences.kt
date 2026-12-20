@@ -6,6 +6,7 @@ package fe.linksheet.module.preference.app
 import app.linksheet.api.SensitivePreference
 import app.linksheet.feature.analytics.preference.analyticsPreferences
 import app.linksheet.feature.browser.preference.browserPreferences
+import app.linksheet.feature.clearurls.preference.clearURLsPreferences
 import app.linksheet.feature.downloader.preference.downloaderPreferences
 import app.linksheet.feature.libredirect.preference.libRedirectPreferences
 import app.linksheet.feature.profile.preference.profilePreferences
@@ -36,8 +37,10 @@ object AppPreferences : LinkSheetPreferenceDefinition(
     "theme"
 ) {
     val alwaysShowPackageName = boolean("always_show_package_name")
-    val useClearUrls = boolean("use_clear_urls")
-    val showUndoButton = boolean("show_undo_button", true)
+    val clearUrls = clearURLsPreferences(registry)
+    val useClearUrls = clearUrls.useClearUrls
+    val undo = undoPreferences(registry)
+    val showUndoButton = boolean("show_undo_button", false)
     val useFastForwardRules = boolean("fast_forward_rules")
     val requestTimeout = int("follow_redirects_timeout", 15)
 

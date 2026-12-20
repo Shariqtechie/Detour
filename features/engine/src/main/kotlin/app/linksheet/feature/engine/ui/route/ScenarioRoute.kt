@@ -95,8 +95,7 @@ private fun ScenarioRouteInternal(
         state = lazyListState
     ) {
         if (rules.isNotEmpty()) {
-            divider(id = R.string.settings_scenario__divider_rules)
-
+            divider(id = R.string.settings_scenario__divider_rules, key = "divider|settings_scenario__divider_rules")
             group(list = rules, key = { it.id }) { data, padding, shape ->
                 ExpressionRuleListItem(
                     data = data,

@@ -4,11 +4,14 @@ import app.linksheet.feature.backup.api.CommonImport
 import app.linksheet.feature.backup.api.ExportableRepository
 import app.linksheet.feature.backup.api.ImportSettings
 import app.linksheet.feature.backup.model.ResolvedRedirectExportModel
+import app.linksheet.feature.backup.model.ResolvedRedirectExportModelV1
 import app.linksheet.feature.backup.model.fromExportModel
 import app.linksheet.feature.backup.model.toExportModel
 import fe.linksheet.module.database.dao.resolver.ResolvedRedirectDao
 import fe.linksheet.module.database.entity.resolver.ResolvedRedirect
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlin.reflect.KClass
 
 class ResolvedRedirectRepository(
@@ -25,6 +28,8 @@ class ResolvedRedirectRepository(
 
     suspend fun insert(inputUrl: String, resolvedUrl: String): ResolvedRedirect? {
         if (incognitoMode()) return null
+        if (InstagramShareTokenPolicy.containsToken(inputUrl)) return null
+        if (InstagramShareTokenPolicy.containsToken(resolvedUrl)) return null
         val item = ResolvedRedirect(inputUrl, resolvedUrl)
         dao.insertReplace(item)
         return item
@@ -36,7 +41,12 @@ class ResolvedRedirectRepository(
     }
 
     override suspend fun exportAll(): List<ResolvedRedirectExportModel> {
-        return CommonImport.export(dao) { it.toExportModel() }
+        return dao.getAll().first()
+            .filterNot { redirect ->
+                InstagramShareTokenPolicy.containsToken(redirect.shortUrl) ||
+                    InstagramShareTokenPolicy.containsToken(redirect.resolvedUrl.orEmpty())
+            }
+            .map { it.toExportModel() }
     }
 
     override suspend fun eraseAll() {
@@ -48,6 +58,14 @@ class ResolvedRedirectRepository(
         models: List<ResolvedRedirectExportModel>
     ): List<Pair<ResolvedRedirect, Long>> {
         if (incognitoMode()) return emptyList()
-        return CommonImport.import(dao, settings, models) { it.fromExportModel() }
+        val sanitizedModels = models.map { model ->
+            when (model) {
+                is ResolvedRedirectExportModelV1 -> model.copy(
+                    shortUrl = InstagramShareTokenPolicy.redactUrl(model.shortUrl),
+                    resolvedUrl = model.resolvedUrl?.let(InstagramShareTokenPolicy::redactUrl),
+                )
+            }
+        }
+        return CommonImport.import(dao, settings, sanitizedModels) { it.fromExportModel() }
     }
 }

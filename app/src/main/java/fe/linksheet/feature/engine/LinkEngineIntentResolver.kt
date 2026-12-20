@@ -13,6 +13,7 @@ import app.linksheet.feature.engine.core.*
 import app.linksheet.feature.engine.core.context.DefaultEngineRunContext
 import app.linksheet.feature.engine.core.context.IgnoreLibRedirectExtra
 import app.linksheet.feature.engine.core.context.SkipFollowRedirectsExtra
+import app.linksheet.feature.engine.core.context.SkipUrlModifiersExtra
 import app.linksheet.feature.engine.core.context.toExtra
 import app.linksheet.feature.engine.core.fetcher.ContextResultId
 import app.linksheet.feature.engine.core.fetcher.preview.toUnfurlResult
@@ -167,6 +168,10 @@ class LinkEngineIntentResolver(
                 add(IgnoreLibRedirectExtra)
             }
 
+            if (intent.getBooleanExtra(ImprovedIntentResolver.IntentKeySkipUrlModifiers, false)) {
+                add(SkipUrlModifiersExtra)
+            }
+
             if (!shouldFollowRedirects) {
                 add(SkipFollowRedirectsExtra)
             }
@@ -192,7 +197,8 @@ class LinkEngineIntentResolver(
             return@scope IntentResolveResult.OtherProfile(result.url)
         }
 
-        val resultUrl = (result as UrlEngineResult).url
+        val urlResult = result as UrlEngineResult
+        val resultUrl = urlResult.url
         val resultUri = resultUrl.toAndroidUri()
 
 
@@ -327,7 +333,8 @@ class LinkEngineIntentResolver(
             resolveModuleStatus = ResolveModuleStatus(),
             libRedirectResult = sealedContext[ContextResultId.LibRedirect]?.wrapped,
             downloadable = downloadResult?.toFetchResult(),
-            customTab = customTab is CustomTabInfo2.Allowed
+            customTab = customTab is CustomTabInfo2.Allowed,
+            changedUrlFeatures = urlResult.changedFeatures,
         )
     }
 

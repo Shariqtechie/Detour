@@ -4,6 +4,7 @@ package fe.linksheet
 
 import android.app.Activity
 import android.app.Application
+import android.os.Process
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.work.WorkManager
@@ -42,6 +43,7 @@ import fe.android.lifecycle.koin.extension.applicationLifecycle
 import fe.composekit.core.AndroidVersion
 import fe.composekit.lifecycle.network.koin.NetworkStateServiceModule
 import fe.composekit.mozilla.components.support.base.log.Log
+import fe.composekit.mozilla.components.support.base.log.logger.Logger
 import fe.composekit.mozilla.components.support.base.log.sink.AndroidLogSink
 import fe.composekit.route.ComposeKitRoute
 import fe.droidkit.koin.androidApplicationContext
@@ -99,6 +101,7 @@ open class LinkSheetApp : Application(), DependencyProvider {
 
     override fun onCreate() {
         super.onCreate()
+        var hiddenApiExemptions = "not-requested"
         owner.lifecycleScope.launch { ComposeKitRoute.warmup(Dispatchers.IO) }
         owner.lifecycleScope.launch { preferenceRepository.migrate(Dispatchers.IO) }
 
@@ -128,7 +131,14 @@ open class LinkSheetApp : Application(), DependencyProvider {
         }
 
         if (AndroidVersion.isAtLeastApi28P() && !Testing.IsTestRunner) {
-            HiddenApiBypass.addHiddenApiExemptions("")
+            // The hidden API exemptions are asked for on every start. On a
+            // rooted device this talks to the system, so the result is logged:
+            // it tells us whether the exemption service is even reachable.
+            hiddenApiExemptions = runCatching { HiddenApiBypass.addHiddenApiExemptions("") }
+                .fold(
+                    onSuccess = { "granted=$it" },
+                    onFailure = { "failed=${it.javaClass.simpleName}: ${it.message}" },
+                )
         }
 
         DynamicColors.applyToActivitiesIfAvailable(this)
@@ -150,6 +160,12 @@ open class LinkSheetApp : Application(), DependencyProvider {
         }
 
         lifecycleObserver.onAppInitialized()
+
+        // Logged after the log sink is attached, so it ends up in the log file
+        // even when the app dies without a crash.
+        Logger("LinkSheetApp").info(
+            "Detour started (pid=${Process.myPid()}), hidden API exemptions: $hiddenApiExemptions",
+        )
     }
 
     override fun provideKoinModules(preferenceRepository: AppPreferenceRepository): List<Module> {

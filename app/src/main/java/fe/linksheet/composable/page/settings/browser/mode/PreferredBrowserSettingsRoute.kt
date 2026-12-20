@@ -120,8 +120,7 @@ private fun PreferredBrowserSettingsRouteInternal(
             }
         }
 
-        divider(id = R.string.browser_mode_divider)
-
+        divider(id = R.string.browser_mode_divider, key = "divider|browser_mode_divider")
         group(size = 4) {
             item(key = R.string.always_ask) { padding, shape ->
                 modePref?.let {
@@ -200,8 +199,7 @@ private fun PreferredBrowserSettingsRouteInternal(
             }
         }
 
-        divider(id = CommonR.string.options)
-
+        divider(id = CommonR.string.options, key = "divider|options")
         item(
             key = R.string.settings_browser_mode__title_auto_launch_single_browser,
             contentType = ContentType.SingleGroupItem

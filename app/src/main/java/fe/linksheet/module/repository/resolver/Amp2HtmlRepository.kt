@@ -4,11 +4,14 @@ import app.linksheet.feature.backup.api.CommonImport
 import app.linksheet.feature.backup.api.ExportableRepository
 import app.linksheet.feature.backup.api.ImportSettings
 import app.linksheet.feature.backup.model.Amp2HtmlMappingExportModel
+import app.linksheet.feature.backup.model.Amp2HtmlMappingExportModelV1
 import app.linksheet.feature.backup.model.fromExportModel
 import app.linksheet.feature.backup.model.toExportModel
 import fe.linksheet.module.database.dao.resolver.Amp2HtmlMappingDao
 import fe.linksheet.module.database.entity.resolver.Amp2HtmlMapping
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlin.reflect.KClass
 
 class Amp2HtmlRepository(
@@ -25,6 +28,8 @@ class Amp2HtmlRepository(
 
     suspend fun insert(inputUrl: String, resolvedUrl: String): Amp2HtmlMapping? {
         if (incognitoMode()) return null
+        if (InstagramShareTokenPolicy.containsToken(inputUrl)) return null
+        if (InstagramShareTokenPolicy.containsToken(resolvedUrl)) return null
         val item = Amp2HtmlMapping(inputUrl, resolvedUrl)
         dao.insertReplace(item)
         return item
@@ -36,7 +41,12 @@ class Amp2HtmlRepository(
     }
 
     override suspend fun exportAll(): List<Amp2HtmlMappingExportModel> {
-        return CommonImport.export(dao) { it.toExportModel() }
+        return dao.getAll().first()
+            .filterNot { mapping ->
+                InstagramShareTokenPolicy.containsToken(mapping.ampUrl) ||
+                    InstagramShareTokenPolicy.containsToken(mapping.canonicalUrl.orEmpty())
+            }
+            .map { it.toExportModel() }
     }
 
     override suspend fun eraseAll() {
@@ -48,6 +58,16 @@ class Amp2HtmlRepository(
         models: List<Amp2HtmlMappingExportModel>
     ): List<Pair<Amp2HtmlMapping, Long>> {
         if (incognitoMode()) return emptyList()
-        return CommonImport.import(dao, settings, models) { it.fromExportModel() }
+        val sanitizedModels = models.map { model ->
+            when (model) {
+                is Amp2HtmlMappingExportModelV1 -> model.copy(
+                    ampUrl = InstagramShareTokenPolicy.redactUrl(model.ampUrl),
+                    canonicalUrl = model.canonicalUrl?.let(
+                        InstagramShareTokenPolicy::redactUrl
+                    ),
+                )
+            }
+        }
+        return CommonImport.import(dao, settings, sanitizedModels) { it.fromExportModel() }
     }
 }

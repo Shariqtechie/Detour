@@ -9,6 +9,7 @@ data class SourceAppExtra(val appPackage: String) : EngineExtra
 data class KnownBrowserExtra(val knownBrowser: Browser) : EngineExtra
 data object IgnoreLibRedirectExtra : EngineExtra
 data object SkipFollowRedirectsExtra : EngineExtra
+data object SkipUrlModifiersExtra : EngineExtra
 
 fun AndroidAppPackage.toExtra(): SourceAppExtra {
     return SourceAppExtra(packageName)

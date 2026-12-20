@@ -18,7 +18,9 @@ import app.linksheet.feature.engine.core.fetcher.preview.PreviewLinkFetcher
 import app.linksheet.feature.engine.core.fetcher.preview.PreviewLocalSource
 import app.linksheet.feature.engine.core.modifier.ClearURLsLinkModifier
 import app.linksheet.feature.engine.core.modifier.EmbedLinkModifier
+import app.linksheet.feature.engine.core.modifier.InstagramShareLinkModifier
 import app.linksheet.feature.engine.core.modifier.LibRedirectLinkModifier
+import app.linksheet.feature.engine.core.resolver.InstagramShareLinkResolver
 import app.linksheet.feature.engine.core.resolver.amp2html.Amp2HtmlLinkResolver
 import app.linksheet.feature.engine.core.resolver.amp2html.Amp2HtmlLocalSource
 import app.linksheet.feature.engine.core.resolver.followredirects.FollowRedirectsLinkResolver
@@ -64,6 +66,7 @@ class RealLinkEngine(
     private val networkStateService: NetworkStateService,
     private val privateBrowsingService: PrivateBrowsingService,
     private val scenarioRepository: ScenarioRepository,
+    private val instagramShareLinkResolver: InstagramShareLinkResolver,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     private val logger = Logger("RealLinkEngine")
@@ -120,6 +123,11 @@ class RealLinkEngine(
                     ioDispatcher = dispatcher,
                     resolver = libRedirectResolver,
                     useJsEngine = settings.libRedirectSettings.libRedirectJsEngine
+                ),
+                InstagramShareLinkModifier(
+                    resolver = instagramShareLinkResolver,
+                    ioDispatcher = dispatcher,
+                    enabled = settings.instagramShareLinkCleaner,
                 ),
                 ClearURLsLinkModifier(
                     enabled = settings.useClearUrls,

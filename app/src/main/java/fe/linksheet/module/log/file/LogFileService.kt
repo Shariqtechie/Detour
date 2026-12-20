@@ -15,9 +15,13 @@ import fe.std.javatime.extension.unixMillisUtc
 import fe.std.javatime.time.localizedString
 import fe.std.javatime.time.unixMillis
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDateTime
@@ -59,6 +63,8 @@ internal class LogFileService(
         const val FILE_EXT = "log"
         const val FILE_EXT_V2 = "json"
 
+        private const val FLUSH_DELAY_MS = 2_000L
+
         fun getLogDir(context: Context): Lazy<File> {
             return lazy { context.getDir(LOG_DIR, Context.MODE_PRIVATE) }
         }
@@ -86,6 +92,21 @@ internal class LogFileService(
     }
 
     private val logEntries = mutableListOf<LogEntry>()
+    private val flushSignal = Channel<Unit>(Channel.CONFLATED)
+    private val flushMutex = Mutex()
+
+    /**
+     * The file of the current session. It is written while the app runs, so
+     * the log survives a crash or a restart of the phone.
+     */
+    private var sessionFile: File? = null
+
+    /**
+     * Starts as true: nothing is written before it is known that the user
+     * allows logs to be persisted.
+     */
+    @Volatile
+    private var persistenceDisabledNow = true
 
     fun readLogFile(name: String): List<LogEntry> {
         val logFile = File(logDir, name)
@@ -105,6 +126,9 @@ internal class LogFileService(
         synchronized(logEntries) {
             logEntries.add(entry)
         }
+        // The entry is written to disk shortly after, so the log is still
+        // there when the app is killed or the phone restarts.
+        flushSignal.trySend(Unit)
     }
 
     override fun readEntries(sessionId: String?): List<LogEntry> {
@@ -157,16 +181,39 @@ internal class LogFileService(
                 }
             }
         }
+
+        owner.lifecycleScope.launch {
+            persistenceDisabled.collect { disabled -> persistenceDisabledNow = disabled }
+        }
+
+        owner.lifecycleScope.launch {
+            for (signal in flushSignal) {
+                delay(FLUSH_DELAY_MS)
+                flush()
+            }
+        }
     }
 
     override suspend fun onStop() {
-        if (persistenceDisabled.first()) return
+        flush()
+    }
+
+    /**
+     * Writes the current log to the file of the session. It is called while
+     * the app runs and once more when it stops, so the log is on disk even
+     * when the app dies without a chance to clean up.
+     */
+    private suspend fun flush() = flushMutex.withLock {
+        if (persistenceDisabledNow) return
+
         val immutable = synchronized(logEntries) {
             logEntries.toList()
         }
         if (immutable.isEmpty()) return
+
         withContext(Dispatchers.IO) {
-            LogFile.new(logDir).file.toJson(immutable)
+            val file = sessionFile ?: LogFile.new(logDir).file.also { sessionFile = it }
+            file.toJson(immutable)
         }
     }
 }

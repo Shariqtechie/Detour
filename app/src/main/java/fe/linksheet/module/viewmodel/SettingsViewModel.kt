@@ -19,5 +19,6 @@ class SettingsViewModel(
     val currentLocale = localeService.currentLocaleFlow
     val devModeEnabled = preferenceRepository.asViewModelState(AppPreferences.devModeEnabled)
     val newShizuku = experimentRepository.asViewModelState(Experiments.newShizuku)
+    val newDomainRules = experimentRepository.asViewModelState(Experiments.newDomainRules)
     val scenario = experimentRepository.asViewModelState(Experiments.scenario)
 }

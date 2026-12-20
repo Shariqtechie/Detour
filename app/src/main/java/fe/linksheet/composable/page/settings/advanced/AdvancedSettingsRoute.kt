@@ -59,7 +59,7 @@ fun AdvancedSettingsRoute(
         }
 
         divider(
-            key = R.string.settings_advanced__divider_backup,
+            key = "divider|settings_advanced__divider_backup",
             id = R.string.settings_advanced__divider_backup
         )
 

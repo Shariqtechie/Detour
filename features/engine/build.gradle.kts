@@ -100,6 +100,7 @@ dependencies {
 
     testImplementation(project(":test-fake"))
     testImplementation(project(":test-core"))
+    testImplementation(Testing.mockK.android)
     testImplementation(JetBrains.ktor.client.mock)
     testImplementation(Testing.robolectric)
     testImplementation(KotlinX.coroutines.test)

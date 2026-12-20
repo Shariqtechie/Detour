@@ -75,8 +75,7 @@ fun LogSettingsRoute(
             )
         }
 
-        divider(id = R.string.log_files)
-
+        divider(id = R.string.log_files, key = "divider|log_files")
         listHelper(
             noItems = R.string.no_logs_found,
             listState = mapState,

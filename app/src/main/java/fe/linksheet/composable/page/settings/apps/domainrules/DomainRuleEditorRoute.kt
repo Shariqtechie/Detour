@@ -129,8 +129,7 @@ fun DomainRuleEditorRoute(
             )
         },
     ) {
-        divider(id = R.string.domain_rules_kind)
-
+        divider(id = R.string.domain_rules_kind, key = "divider|domain_rules_kind")
         group(size = RuleKind.entries.size) {
             RuleKind.entries.forEach { ruleKind ->
                 item(key = "kind|${ruleKind.name}") { padding, shape ->
@@ -150,7 +149,7 @@ fun DomainRuleEditorRoute(
             }
         }
 
-        divider(id = kindLabel(kind))
+        divider(id = kindLabel(kind), key = "divider|kind|${kindLabel(kind)}")
 
         item(key = "domain_rules_pattern") {
             Column(
@@ -200,8 +199,7 @@ fun DomainRuleEditorRoute(
             }
         }
 
-        divider(id = R.string.domain_rules_target)
-
+        divider(id = R.string.domain_rules_target, key = "divider|domain_rules_target")
         group(size = 2) {
             item(key = R.string.domain_rules_choose_app) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(
@@ -263,8 +261,7 @@ fun DomainRuleEditorRoute(
             }
         }
 
-        divider(id = R.string.domain_rules_source_app)
-
+        divider(id = R.string.domain_rules_source_app, key = "divider|domain_rules_source_app")
         group(size = 1) {
             item(key = R.string.domain_rules_source_app) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(

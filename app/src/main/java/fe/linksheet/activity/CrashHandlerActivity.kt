@@ -28,13 +28,17 @@ import fe.linksheet.composable.page.settings.debug.log.LogCard
 import fe.linksheet.composable.page.settings.debug.log.LogTextPageScaffold
 import fe.linksheet.composable.page.settings.debug.log.PrefixMessageCardContent
 import fe.linksheet.composable.ui.AppTheme
+import fe.linksheet.module.log.file.LogPersistService
+import fe.linksheet.module.log.file.entry.LogEntry
 import fe.linksheet.module.viewmodel.CrashHandlerViewerViewModel
+import fe.linksheet.util.LinkSheetLogSink
 import fe.std.javatime.extension.unixMillisUtc
 import fe.std.javatime.time.ISO8601DateTimeFormatter
 import fe.std.time.unixMillisOf
 import fe.composekit.mozilla.components.support.base.log.logger.Logger
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.component.KoinComponent
+import org.koin.core.component.get
 
 class CrashHandlerActivity : BaseComponentActivity(), KoinComponent {
     companion object {
@@ -44,7 +48,7 @@ class CrashHandlerActivity : BaseComponentActivity(), KoinComponent {
         fun start(context: Context, throwable: Throwable) {
             val stack = Log.getStackTraceString(throwable)
                 .lineSequence()
-                .take(12)
+                .take(25)
                 .joinToString("\n")
             val summary = "${throwable.javaClass.name}: ${throwable.message}\n$stack"
             val intent = Intent(context, CrashHandlerActivity::class.java)
@@ -66,12 +70,29 @@ class CrashHandlerActivity : BaseComponentActivity(), KoinComponent {
         val throwableString = intent.getStringExtra(EXTRA_CRASH_EXCEPTION) ?: return
         Log.e("CrashHandler", throwableString)
         logger.error(throwableString)
+        writeCrashEntry(throwableString)
         val timestamp = intent.getLongExtra(EXTRA_CRASH_TIMESTAMP, 0)
 
         setContent(edgeToEdge = true) {
             AppTheme {
                 CrashAppPageWrapper(timestamp = timestamp, throwableString = throwableString)
             }
+        }
+    }
+
+    /**
+     * Regular log entries are redacted when the log is shared, so the crash is
+     * written as a fatal entry: that one keeps the stack trace, which is what
+     * makes a crash report useful.
+     */
+    private fun writeCrashEntry(throwableString: String) {
+        if (LinkSheetLogSink.isLoggingDisabled) return
+
+        runCatching {
+            val logPersistService: LogPersistService = get()
+            logPersistService.write(LogEntry.FatalEntry(message = throwableString))
+        }.onFailure {
+            Log.e("CrashHandler", "Failed to write the crash log entry", it)
         }
     }
 }
@@ -116,8 +137,7 @@ fun CrashAppPage(timestamp: Long, throwableString: String, openDialog: () -> Uni
             )
         }
     ) {
-        divider(id = R.string.crash_viewer__subtitle_app_crashed)
-
+        divider(id = R.string.crash_viewer__subtitle_app_crashed, key = "divider|crash_viewer__subtitle_app_crashed")
         item {
             LogCard(
                 border = BorderStroke(0.dp, Color.Transparent),

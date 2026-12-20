@@ -94,8 +94,7 @@ private fun FollowRedirectsSettingsRouteInternal(
             )
         }
 
-        divider(id = CommonR.string.generic__text_mode)
-
+        divider(id = CommonR.string.generic__text_mode, key = "divider|generic__text_mode")
         item(key = -CommonR.string.generic__text_mode, contentType = ContentType.SingleGroupItem) {
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val followRedirectsMode by modePref.collectAsStateWithLifecycle()
@@ -128,8 +127,7 @@ private fun FollowRedirectsSettingsRouteInternal(
             }
         }
 
-        divider(id = CommonR.string.options)
-
+        divider(id = CommonR.string.options, key = "divider|options")
         group(base = 7, LinkSheetAppConfig.isPro()) {
             item(key = R.string.follow_redirects_local_cache) { padding, shape ->
                 PreferenceSwitchListItem(

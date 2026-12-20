@@ -93,8 +93,7 @@ internal fun LibRedirectSettingsRouteInternal(
             )
         }
 
-        divider(id = R.string.services)
-
+        divider(id = R.string.services, key = "divider|services")
         listHelper(
             noItems = R.string.no_libredirect_services,
             notFound = null,

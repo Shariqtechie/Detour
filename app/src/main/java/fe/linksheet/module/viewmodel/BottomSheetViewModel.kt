@@ -117,6 +117,7 @@ class BottomSheetViewModel(
     val showOpenExternallyLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showOpenExternallyLabel)
     val showProfileLabel = preferenceRepository.asViewModelState(AppPreferences.bottomSheet.actionBar.showProfileLabel)
     val interceptAccidentalTaps = experimentRepository.asViewModelState(Experiments.interceptAccidentalTaps)
+    val parseTextUrlsToHttps = experimentRepository.asFunction(Experiments.parseTextUrlsToHttps)
     val downloaderEnabled = preferenceRepository.asViewModelState(AppPreferences.downloader.enable)
     val preferredDownloadManager = preferenceRepository.asViewModelState(AppPreferences.downloader.preferredManager)
     val downloaderMode = preferenceRepository.asViewModelState(AppPreferences.downloader.mode)
@@ -125,6 +126,14 @@ class BottomSheetViewModel(
     val followRedirectsEnabled = preferenceRepository.asViewModelState(AppPreferences.followRedirects.enable)
     val useClearUrls = preferenceRepository.asViewModelState(AppPreferences.useClearUrls)
     val showUndoButton = preferenceRepository.asViewModelState(AppPreferences.showUndoButton)
+    val undoClearUrls = preferenceRepository.asViewModelState(AppPreferences.undo.undoClearUrls)
+    val undoInstagramShareLinkCleaner =
+        preferenceRepository.asViewModelState(AppPreferences.undo.undoInstagramShareLinkCleaner)
+    val undoFastForward = preferenceRepository.asViewModelState(AppPreferences.undo.undoFastForward)
+    val undoFollowRedirects = preferenceRepository.asViewModelState(AppPreferences.undo.undoFollowRedirects)
+    val undoAmp2Html = preferenceRepository.asViewModelState(AppPreferences.undo.undoAmp2Html)
+    val undoResolveEmbeds = preferenceRepository.asViewModelState(AppPreferences.undo.undoResolveEmbeds)
+    val undoLibRedirect = preferenceRepository.asViewModelState(AppPreferences.undo.undoLibRedirect)
     val followRedirectsMode = preferenceRepository.asViewModelState(AppPreferences.followRedirects.mode)
     val noBottomSheetStateSave = experimentRepository.asViewModelState(Experiments.noBottomSheetStateSave)
     val appListSelectedIdx = mutableIntStateOf(-1)
@@ -604,8 +613,8 @@ class BottomSheetViewModel(
  * State of the undo chip under the url in the sheet. Never persisted: it only lives while the sheet
  * is open.
  *
- * [cleaned] means ClearURLs changed the url the sheet was opened with, [edited] means the url was
- * changed in the sheet, and [showUndo] tells the url bar to show the chip.
+ * [cleaned] means an automatic URL-changing feature changed the url the sheet was opened with,
+ * [edited] means the url was changed in the sheet, and [showUndo] tells the url bar to show the chip.
  */
 data class UrlTools(
     val cleaned: Boolean = false,

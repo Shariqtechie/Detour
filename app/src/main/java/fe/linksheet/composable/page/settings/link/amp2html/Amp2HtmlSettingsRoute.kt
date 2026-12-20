@@ -43,8 +43,7 @@ fun Amp2HtmlSettingsRoute(
             )
         }
 
-        divider(id = CommonR.string.options)
-
+        divider(id = CommonR.string.options, key = "divider|options")
         group(base = 5, LinkSheetAppConfig.isPro()) {
             item(key = R.string.amp2html_local_cache) { padding, shape ->
                 PreferenceSwitchListItem(

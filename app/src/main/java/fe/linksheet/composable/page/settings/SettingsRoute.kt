@@ -73,10 +73,10 @@ internal object SettingsRouteData {
         textContent(R.string.domain_rules_explainer)
     )
 
-    fun section1(newShizuku: Boolean, scenario: Boolean): List<RouteNavItemNew> {
+    fun section1(newShizuku: Boolean, newDomainRules: Boolean, scenario: Boolean): List<RouteNavItemNew> {
         return listOfNotNull(
             vlhNavItem,
-            domainRulesNavItem,
+            if (newDomainRules) domainRulesNavItem else null,
             if (newShizuku) ShizukuRoute.NavItem else null,
             if (scenario) ScenarioOverviewRoute.NavItem else null
         )
@@ -197,9 +197,10 @@ fun SettingsRoute(
 ) {
     val devMode by viewModel.devModeEnabled.collectAsStateWithLifecycle()
     val newShizuku by viewModel.newShizuku.collectAsStateWithLifecycle()
+    val newDomainRules by viewModel.newDomainRules.collectAsStateWithLifecycle()
     val scenario by viewModel.scenario.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
-    val vlh = remember(newShizuku, scenario) {
-        SettingsRouteData.section1(newShizuku, scenario)
+    val vlh = remember(newShizuku, newDomainRules, scenario) {
+        SettingsRouteData.section1(newShizuku, newDomainRules, scenario)
     }
 
     val languageDialog = rememberLanguageDialog()
@@ -213,14 +214,12 @@ fun SettingsRoute(
             RouteNavigateListItemNew(data = data, padding = padding, shape = shape, navigate = navigateNew)
         }
 
-        divider(id = R.string.customization)
-
+        divider(id = R.string.customization, key = "divider|customization")
         group(array = SettingsRouteData.customization) { data, padding, shape ->
             RouteNavigateListItem(data = data, padding = padding, shape = shape, navigate = navigate)
         }
 
-        divider(id = R.string.misc_settings)
-
+        divider(id = R.string.misc_settings, key = "divider|misc_settings")
         group(size = SettingsRouteData.miscellaneous.size + 2) {
             items(array = SettingsRouteData.miscellaneous) { data, padding, shape ->
                 RouteNavigateListItem(data = data, padding = padding, shape = shape, navigate = navigate)
@@ -250,8 +249,7 @@ fun SettingsRoute(
             }
         }
 
-        divider(id = R.string.advanced)
-
+        divider(id = R.string.advanced, key = "divider|advanced")
         group(size = SettingsRouteData.advanced.size + if (devMode) 1 else 0) {
             items(array = SettingsRouteData.advanced) { data, padding, shape ->
                 RouteNavigateListItemNew(
@@ -274,8 +272,7 @@ fun SettingsRoute(
             }
         }
 
-        divider(id = R.string.about)
-
+        divider(id = R.string.about, key = "divider|about")
         group(array = SettingsRouteData.about) { data, padding, shape ->
             RouteNavigateListItem(data = data, padding = padding, shape = shape, navigate = navigate)
         }

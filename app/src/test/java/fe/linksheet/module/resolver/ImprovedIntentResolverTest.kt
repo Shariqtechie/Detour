@@ -2,9 +2,11 @@ package fe.linksheet.module.resolver
 
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.linksheet.feature.downloader.core.DownloaderMode
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import fe.linksheet.testlib.core.BaseUnitTest
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import fe.std.test.Table2Builder
 import fe.std.test.TestFunction
 import fe.std.test.tableTest
@@ -22,6 +24,87 @@ internal class ImprovedIntentResolverTest : BaseUnitTest {
         val isReferrerBrowser: Boolean,
         val hasManualFlag: Boolean
     )
+
+    @Test
+    fun `unresolved share token suppresses automatic network stages`() {
+        listOf(
+            "https://www.instagram.com/share/SecretShareToken",
+            "https://www.instagram.com./share/SecretShareToken",
+            "https://www.instagram.com%2e/share/SecretShareToken",
+        ).forEach { url ->
+            val sensitive = InstagramShareTokenPolicy.containsToken(url)
+
+            assertThat(sensitive).isEqualTo(true)
+            assertThat(
+                ImprovedIntentResolver.shouldFollowRedirects(
+                    enabled = true,
+                    mode = FollowRedirectsMode.Auto,
+                    skipBrowser = false,
+                    isReferrerBrowser = false,
+                    hasManualFlag = false,
+                    sensitiveShareToken = sensitive,
+                )
+            ).isEqualTo(false)
+            assertThat(
+                ImprovedIntentResolver.shouldRunDownloader(
+                    enabled = true,
+                    mode = DownloaderMode.Auto,
+                    isRegularPreferredApp = false,
+                    hasManualFlag = false,
+                    sensitiveShareToken = sensitive,
+                )
+            ).isEqualTo(false)
+            assertThat(
+                ImprovedIntentResolver.shouldRunPreviewUrl(
+                    enabled = true,
+                    previewUrlSkipBrowser = false,
+                    isReferrerBrowser = false,
+                    isRegularPreferredApp = false,
+                    sensitiveShareToken = sensitive,
+                )
+            ).isEqualTo(false)
+        }
+    }
+
+    @Test
+    fun `canonical Instagram URL remains eligible for automatic network stages`() {
+        listOf(
+            "https://www.instagram.com/p/DhC0eW9ASqH/",
+            "https://www.instagram.com/reel/DhC0eW9ASqH/",
+        ).forEach { url ->
+            val sensitive = InstagramShareTokenPolicy.containsToken(url)
+
+            assertThat(sensitive).isEqualTo(false)
+            assertThat(
+                ImprovedIntentResolver.shouldFollowRedirects(
+                    enabled = true,
+                    mode = FollowRedirectsMode.Auto,
+                    skipBrowser = false,
+                    isReferrerBrowser = false,
+                    hasManualFlag = false,
+                    sensitiveShareToken = sensitive,
+                )
+            ).isEqualTo(true)
+            assertThat(
+                ImprovedIntentResolver.shouldRunDownloader(
+                    enabled = true,
+                    mode = DownloaderMode.Auto,
+                    isRegularPreferredApp = false,
+                    hasManualFlag = false,
+                    sensitiveShareToken = sensitive,
+                )
+            ).isEqualTo(true)
+            assertThat(
+                ImprovedIntentResolver.shouldRunPreviewUrl(
+                    enabled = true,
+                    previewUrlSkipBrowser = false,
+                    isReferrerBrowser = false,
+                    isRegularPreferredApp = false,
+                    sensitiveShareToken = sensitive,
+                )
+            ).isEqualTo(true)
+        }
+    }
 
     @Test
     fun `test shouldFollowRedirects`() = dataTest(

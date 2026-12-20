@@ -62,8 +62,7 @@ private fun PrivateBrowsingSettingsRouteInternal(
             )
         }
 
-        divider(id = R.string.settings_private_browsing__divider_configuration)
-
+        divider(id = R.string.settings_private_browsing__divider_configuration, key = "divider|settings_private_browsing__divider_configuration")
         item(
             key = R.string.settings_private_browsing__title_allowed_browsers,
             contentType = ContentType.SingleGroupItem

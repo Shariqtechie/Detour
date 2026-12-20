@@ -355,6 +355,7 @@ internal class KoinModuleCheckTest : BaseUnitTest {
             AppPreferenceRepository::class
         ),
         definition<LinksSettingsViewModel>(AppPreferenceRepository::class),
+        definition<UndoSettingsViewModel>(AppPreferenceRepository::class),
         definition<ClipboardProxyViewModel>(ExperimentRepository::class),
         definition<WhitelistedBrowsersViewModel>(
             PreferredBrowserViewModel.BrowserType::class,

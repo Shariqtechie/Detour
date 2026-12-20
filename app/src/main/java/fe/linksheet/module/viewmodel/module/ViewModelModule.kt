@@ -48,6 +48,7 @@ import fe.linksheet.module.viewmodel.SettingsViewModel
 import fe.linksheet.module.viewmodel.SingleBrowserViewModel
 import fe.linksheet.module.viewmodel.SqlViewModel
 import fe.linksheet.module.viewmodel.ThemeSettingsViewModel
+import fe.linksheet.module.viewmodel.UndoSettingsViewModel
 import fe.linksheet.module.viewmodel.VerifiedLinkHandlerViewModel
 import fe.linksheet.module.viewmodel.VerifiedLinkHandlersViewModel
 import fe.linksheet.module.viewmodel.WhitelistedBrowsersViewModel
@@ -117,6 +118,7 @@ val ViewModelModule = module {
     viewModelOf(::BottomSheetSettingsViewModel)
     viewModelOf(::BottomSheetActionBarSettingsViewModel)
     viewModelOf(::LinksSettingsViewModel)
+    viewModelOf(::UndoSettingsViewModel)
     single { SelfIntentUseCase(selfPackage = get<SystemInfoService>().getApplicationId()) }
     viewModelOf(::BottomSheetViewModel)
     viewModelOf(::BrowserSettingsViewModel)
