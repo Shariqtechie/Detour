@@ -1,6 +1,7 @@
 package fe.linksheet.feature.engine
 
 import android.content.Context
+import app.linksheet.feature.app.core.AppInfoCreator
 import app.linksheet.feature.app.core.PackageIntentHandler
 import app.linksheet.feature.app.core.PackageLauncherService
 import app.linksheet.feature.browser.core.PrivateBrowsingService
@@ -44,6 +45,7 @@ fun DefaultLinkEngineIntentResolver(
     preferredAppRepository: PreferredAppRepository,
     packageIntentHandler: PackageIntentHandler,
     packageLauncherService: PackageLauncherService,
+    appInfoCreator: AppInfoCreator,
     appSorter: AppSorter,
     downloader: Downloader,
     browserHandler: ImprovedBrowserHandler,
@@ -143,6 +145,7 @@ fun DefaultLinkEngineIntentResolver(
         preferredAppRepository = preferredAppRepository,
         packageIntentHandler = packageIntentHandler,
         packageLauncherService = packageLauncherService,
+        appInfoCreator = appInfoCreator,
         appSorter = appSorter,
         browserHandler = browserHandler,
         inAppBrowserHandler = inAppBrowserHandler,

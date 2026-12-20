@@ -26,12 +26,12 @@ sealed interface IntentResolveResult {
         val uri: Uri?,
         val referrer: Uri?,
         val unfurlResult: UnfurlResult?,
-        referringPackageName: String?,
+        val referringPackageName: String?,
         val resolved: List<ActivityAppInfo>,
         val filteredItem: ActivityAppInfo?,
         // TODO: Make it more obvious that this refers to "always" / "auto-launch"
         val isRegularPreferredApp: Boolean,
-        hasSingleMatchingOption: Boolean = false,
+        val hasSingleMatchingOption: Boolean = false,
         val resolveModuleStatus: ResolveModuleStatus,
         val libRedirectResult: LibRedirectResult? = null,
         val downloadable: DownloadCheckResult? = DownloadCheckResult.NonDownloadable,
@@ -44,6 +44,35 @@ sealed interface IntentResolveResult {
 
         val hasAutoLaunchApp = (isRegularPreferredApp || hasSingleMatchingOption)
                 && (referringPackageName == null || app?.packageName != referringPackageName)
+
+        /**
+         * A copy of this result with the answers of the download check and the preview.
+         *
+         * The metadata update only carries the answers which took time: everything else stays as it
+         * is. The app the sheet opens - the app of an "always" choice or the fallback browser of the
+         * bypass - is carried over on purpose, so a late answer can never turn the sheet back into
+         * the ordinary app list or cancel the auto launch.
+         */
+        fun withMetadata(
+            downloadable: DownloadCheckResult?,
+            unfurlResult: UnfurlResult?,
+            isDownloadCheckRunning: Boolean,
+        ): Default = Default(
+            intent = intent,
+            uri = uri,
+            referrer = referrer,
+            unfurlResult = unfurlResult,
+            referringPackageName = referringPackageName,
+            resolved = resolved,
+            filteredItem = filteredItem,
+            isRegularPreferredApp = isRegularPreferredApp,
+            hasSingleMatchingOption = hasSingleMatchingOption,
+            resolveModuleStatus = resolveModuleStatus,
+            libRedirectResult = libRedirectResult,
+            downloadable = downloadable,
+            customTab = customTab,
+            isDownloadCheckRunning = isDownloadCheckRunning,
+        )
     }
 
     data class IntentParseFailed(val exception: UriException) : IntentResolveResult

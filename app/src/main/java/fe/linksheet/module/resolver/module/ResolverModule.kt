@@ -13,6 +13,7 @@ import fe.linksheet.BuildConfig
 import fe.linksheet.feature.engine.RealLinkEngine
 import fe.linksheet.module.preference.app.AppPreferences
 import fe.linksheet.module.resolver.domainrule.DomainRule
+import fe.linksheet.module.resolver.domainrule.RuleTarget
 import fe.linksheet.module.preference.experiment.ExperimentRepository
 import fe.linksheet.module.preference.experiment.Experiments
 import fe.linksheet.module.repository.whitelisted.WhitelistedInAppBrowsersRepository
@@ -59,6 +60,7 @@ val ResolverModule = module {
             preferredAppRepository = get(),
             packageIntentHandler = get(),
             packageLauncherService = get(),
+            appInfoCreator = get(),
             appSorter = get(),
             downloader = get(),
             browserHandler = get(),
@@ -115,6 +117,9 @@ data class IntentResolverSettings(
 
 data class PreferredAppSettings(
     val domainRules: () -> List<DomainRule>,
+    val ruleTargets: () -> List<RuleTarget>,
+    val fallbackBrowser: () -> String?,
+    val bypassSheetForUnruled: () -> Boolean,
 )
 
 data class BottomSheetSettings(
@@ -181,6 +186,8 @@ fun createSettings(
     normalBrowsersRepository: WhitelistedNormalBrowsersRepository,
     inAppBrowsersRepository: WhitelistedInAppBrowsersRepository,
 ): IntentResolverSettings {
+    val fallbackBrowserPreference = prefRepo.asFunction(AppPreferences.browserMode.routingFallbackBrowser)
+
     return IntentResolverSettings(
         useClearUrls = prefRepo.asFunction(AppPreferences.useClearUrls),
         useFastForwardRules = prefRepo.asFunction(AppPreferences.useFastForwardRules),
@@ -241,6 +248,9 @@ fun createSettings(
         ),
         preferredAppSettings = PreferredAppSettings(
             domainRules = prefRepo.asFunction(AppPreferences.domainRules.rules),
+            ruleTargets = prefRepo.asFunction(AppPreferences.domainRules.targets),
+            fallbackBrowser = { fallbackBrowserPreference()?.takeIf { it.isNotBlank() } },
+            bypassSheetForUnruled = prefRepo.asFunction(AppPreferences.browserMode.bypassSheetForUnruled),
         ),
         parseTextUrlsToHttps = experimentRepository.asFunction(Experiments.parseTextUrlsToHttps),
         clearUrlsSkipUnchanged = experimentRepository.asFunction(Experiments.clearUrlsSkipUnchanged),

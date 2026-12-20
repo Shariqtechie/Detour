@@ -4,9 +4,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ResolveInfo
 import android.net.Uri
+import app.linksheet.feature.app.core.AppInfoCreator
 import app.linksheet.feature.app.core.PackageIntentHandler
 import app.linksheet.feature.app.core.PackageLauncherService
 import app.linksheet.feature.browser.core.PrivateBrowsingService
+import app.linksheet.feature.downloader.core.isDownloadable
 import app.linksheet.feature.engine.core.*
 import app.linksheet.feature.engine.core.context.DefaultEngineRunContext
 import app.linksheet.feature.engine.core.context.IgnoreLibRedirectExtra
@@ -29,13 +31,18 @@ import fe.linksheet.module.repository.AppSelectionHistoryRepository
 import fe.linksheet.module.repository.PreferredAppRepository
 import fe.linksheet.module.resolver.*
 import fe.linksheet.module.resolver.ImprovedIntentResolver.Companion.IntentKeyResolveRedirects
+import fe.linksheet.module.resolver.domainrule.RuleFallback
+import fe.linksheet.module.resolver.domainrule.RuleFallback.DownloadState
 import fe.linksheet.module.resolver.module.IntentResolverSettings
 import fe.linksheet.module.resolver.util.AppSorter
 import fe.linksheet.module.resolver.util.CustomTabHandler
 import fe.linksheet.module.resolver.util.CustomTabInfo2
+import fe.linksheet.module.resolver.util.DomainRuleResult
 import fe.linksheet.module.resolver.util.IntentSanitizer
 import fe.linksheet.module.resolver.util.domainRulePreferredApp
 import fe.linksheet.module.resolver.util.filterHiddenApps
+import fe.linksheet.module.resolver.util.knownSourcePackage
+import fe.linksheet.module.resolver.util.reInjectRuleTarget
 import fe.linksheet.util.intent.parser.IntentParser
 import fe.linksheet.util.intent.parser.UriException
 import fe.linksheet.util.intent.parser.UriParseException
@@ -58,6 +65,7 @@ class LinkEngineIntentResolver(
     private val preferredAppRepository: PreferredAppRepository,
     private val packageIntentHandler: PackageIntentHandler,
     private val packageLauncherService: PackageLauncherService,
+    private val appInfoCreator: AppInfoCreator,
     private val appSorter: AppSorter,
     private val browserHandler: ImprovedBrowserHandler,
     private val inAppBrowserHandler: InAppBrowserHandler,
@@ -73,6 +81,9 @@ class LinkEngineIntentResolver(
     private val libRedirectSettings = settings.libRedirectSettings
     private val amp2HtmlSettings = settings.amp2HtmlSettings
     private val followRedirectsSettings = settings.followRedirectsSettings
+
+    /** The package of Detour itself, which is never the source app of a link. */
+    private val selfPackage = context.packageName
 
     private val _events = MutableStateFlow(value = ResolveEvent.Idle)
     override val events = _events.asStateFlow()
@@ -226,12 +237,28 @@ class LinkEngineIntentResolver(
         )
 
         emitEvent(ResolveEvent.SortingApps)
-        val preferredApp = app ?: appList.domainRulePreferredApp(
-            host = resultUri.host,
-            rules = settings.preferredAppSettings.domainRules(),
+        // An exact "Always" choice is stronger than any rule, so the rules are not consulted at all.
+        val ruleResult = if (app == null) {
+            domainRulePreferredApp(
+                scheme = resultUri.scheme,
+                host = resultUri.host,
+                sourcePackage = knownSourcePackage(referringPackage?.packageName, selfPackage),
+                candidates = resolveList,
+                rules = settings.preferredAppSettings.domainRules(),
+                targets = settings.preferredAppSettings.ruleTargets(),
+                fallbackBrowser = settings.preferredAppSettings.fallbackBrowser(),
+            )
+        } else {
+            DomainRuleResult.notConsulted()
+        }
+        logger.debug("Domain rule matched: ${ruleResult.hasMatchedRule}")
+        val preferredApp = app ?: ruleResult.preferredApp
+        val appListWithRule = appList.reInjectRuleTarget(
+            resolveInfo = ruleResult.resolveInfo,
+            browserCandidates = browsers,
         )
         val (sortedApps, filtered) = appSorter.sort(
-            appList = appList,
+            appList = appListWithRule,
             lastChosen = preferredApp,
             historyMap = lastUsedApps,
             returnLastChosen = !settings.bottomSheetSettings.dontShowFilteredItem()
@@ -263,6 +290,30 @@ class LinkEngineIntentResolver(
 
         val sealedContext = context.seal()
         val downloadResult = sealedContext[ContextResultId.Download]
+
+        // The bypass of the sheet is decided once, right here. The engine has no metadata update
+        // afterwards, so the decision can never change while the sheet is visible.
+        val fallbackPackage = settings.preferredAppSettings.fallbackBrowser()
+        val viablePackages = resolveList.mapNotNull { it.activityInfo?.packageName }.toSet()
+        val bypassTarget = if (RuleFallback.shouldBypassSheet(
+                enabled = settings.preferredAppSettings.bypassSheetForUnruled(),
+                fallbackPackage = fallbackPackage,
+                scheme = resultUri.scheme,
+                sourcePackage = knownSourcePackage(referringPackage?.packageName, selfPackage),
+                hasAlways = app != null,
+                hasMatchedRule = ruleResult.hasMatchedRule,
+                downloadState = when {
+                    downloadResult == null -> DownloadState.FinishedNotDownloadable
+                    downloadResult.toFetchResult().isDownloadable() -> DownloadState.FinishedDownloadable
+                    else -> DownloadState.FinishedNotDownloadable
+                },
+                viablePackages = viablePackages,
+            )
+        ) {
+            resolveList.firstOrNull { it.activityInfo?.packageName == fallbackPackage }
+                ?.let { appInfoCreator.toActivityAppInfo(it, null) }
+        } else null
+
         return@scope IntentResolveResult.Default(
             intent = newIntent,
             uri = resultUri,
@@ -270,8 +321,8 @@ class LinkEngineIntentResolver(
             unfurlResult = sealedContext[ContextResultId.Preview]?.toUnfurlResult(),
             referringPackageName = referringPackage?.packageName,
             resolved = sorted,
-            filteredItem = filtered,
-            isRegularPreferredApp = isRegularPreferredApp,
+            filteredItem = bypassTarget ?: filtered,
+            isRegularPreferredApp = bypassTarget != null || isRegularPreferredApp,
             hasSingleMatchingOption = appList.isSingleOption || appList.noBrowsersOnlySingleApp,
             resolveModuleStatus = ResolveModuleStatus(),
             libRedirectResult = sealedContext[ContextResultId.LibRedirect]?.wrapped,
