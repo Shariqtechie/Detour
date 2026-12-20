@@ -73,10 +73,10 @@ internal object SettingsRouteData {
         textContent(R.string.domain_rules_explainer)
     )
 
-    fun section1(newShizuku: Boolean, scenario: Boolean): List<RouteNavItemNew> {
+    fun section1(newShizuku: Boolean, newDomainRules: Boolean, scenario: Boolean): List<RouteNavItemNew> {
         return listOfNotNull(
             vlhNavItem,
-            domainRulesNavItem,
+            if (newDomainRules) domainRulesNavItem else null,
             if (newShizuku) ShizukuRoute.NavItem else null,
             if (scenario) ScenarioOverviewRoute.NavItem else null
         )
@@ -197,9 +197,10 @@ fun SettingsRoute(
 ) {
     val devMode by viewModel.devModeEnabled.collectAsStateWithLifecycle()
     val newShizuku by viewModel.newShizuku.collectAsStateWithLifecycle()
+    val newDomainRules by viewModel.newDomainRules.collectAsStateWithLifecycle()
     val scenario by viewModel.scenario.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
-    val vlh = remember(newShizuku, scenario) {
-        SettingsRouteData.section1(newShizuku, scenario)
+    val vlh = remember(newShizuku, newDomainRules, scenario) {
+        SettingsRouteData.section1(newShizuku, newDomainRules, scenario)
     }
 
     val languageDialog = rememberLanguageDialog()

@@ -33,6 +33,7 @@ object Experiments : PreferenceDefinition(
     val newVlh = boolean(key = "experiment_new_vlh", default = false)
     val mergeWithPreferred = boolean(key = "experiment_vlh_merge_with_preferred", default = false)
     val newShizuku = boolean(key = "experiment_new_shizuku")
+    val newDomainRules = boolean(key = "experiment_new_domain_rules")
     val scenario = boolean(key = "experiment_scenario")
     val libRedirectCustomInstances = boolean(key = "libredirect_custom_instances")
     val parseTextUrlsToHttps = boolean(key = "experiment_intent_parse_urls_https_default", default = true)
@@ -66,6 +67,11 @@ object Experiments : PreferenceDefinition(
             name = "shizuku",
             displayName = "Shizuku",
             experiment("Enable Shizuku", newShizuku)
+        ),
+        group(
+            name = "domain_rules",
+            displayName = "Domain rules",
+            experiment("Enable new domain rules", newDomainRules)
         ),
         group(
             name = "other",
