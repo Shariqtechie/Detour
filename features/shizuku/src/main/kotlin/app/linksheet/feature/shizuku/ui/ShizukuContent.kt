@@ -29,8 +29,7 @@ internal fun SaneLazyListScope.content(
         )
     }
 
-    divider(id = R.string.settings_shizuku__divider_settings)
-
+    divider(id = R.string.settings_shizuku__divider_settings, key = "divider|settings_shizuku__divider_settings")
     item(key = R.string.settings_shizuku__title_auto_disable_link_handling, contentType = ContentType.SingleGroupItem) {
         val autoDisableLinkHandling by autoDisableLinkHandlingPref.collectAsStateWithLifecycle()
         SwitchListItem(

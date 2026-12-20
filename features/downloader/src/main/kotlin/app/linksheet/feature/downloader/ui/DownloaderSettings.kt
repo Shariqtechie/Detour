@@ -116,8 +116,7 @@ internal fun DownloaderSettings(
             )
         }
 
-        divider(id = CommonR.string.generic__text_mode)
-
+        divider(id = CommonR.string.generic__text_mode, key = "divider|generic__text_mode")
         item(key = -CommonR.string.generic__text_mode, contentType = ContentType.SingleGroupItem) {
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val downloaderMode by viewModel.mode.collectAsStateWithLifecycle()
@@ -150,8 +149,7 @@ internal fun DownloaderSettings(
             }
         }
 
-        divider(id = CommonR.string.options)
-
+        divider(id = CommonR.string.options, key = "divider|options")
         group(size = 6) {
             item(key = R.string.downloader_preferred_manager) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(

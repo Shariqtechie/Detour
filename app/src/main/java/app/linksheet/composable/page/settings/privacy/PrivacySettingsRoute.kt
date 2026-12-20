@@ -71,7 +71,7 @@ fun PrivacySettingsRoute(
         }
 
         if (StaticBuildInfo.IsDebug || enableAnalytics) {
-            divider(key = R.string.telemetry_configure_title, id = R.string.telemetry_configure_title)
+            divider(key = "divider|telemetry_configure_title", id = R.string.telemetry_configure_title)
 
             group(2) {
                 item(key = R.string.telemetry_configure_type) { padding, shape ->

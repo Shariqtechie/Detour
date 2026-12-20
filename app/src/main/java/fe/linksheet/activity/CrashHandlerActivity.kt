@@ -137,8 +137,7 @@ fun CrashAppPage(timestamp: Long, throwableString: String, openDialog: () -> Uni
             )
         }
     ) {
-        divider(id = R.string.crash_viewer__subtitle_app_crashed)
-
+        divider(id = R.string.crash_viewer__subtitle_app_crashed, key = "divider|crash_viewer__subtitle_app_crashed")
         item {
             LogCard(
                 border = BorderStroke(0.dp, Color.Transparent),

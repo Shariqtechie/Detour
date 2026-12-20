@@ -55,7 +55,7 @@ fun RuleOverviewRoute(
             )
         }
 
-        divider(id = R.string.settings_app_config_rules__text_custom_rules)
+        divider(id = R.string.settings_app_config_rules__text_custom_rules, key = "divider|settings_app_config_rules__text_custom_rules")
     }
 }
 

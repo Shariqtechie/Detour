@@ -32,7 +32,7 @@ fun ThemeSettingsRoute(onBackPressed: () -> Unit, viewModel: ThemeSettingsViewMo
                 )
             }
 
-            divider(id =  R.string.theme_mode)
+            divider(id = R.string.theme_mode, key = "divider|theme_mode")
         }
 
         group(size = 4) {

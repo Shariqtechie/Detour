@@ -39,8 +39,7 @@ internal fun ClearURLsSettings(
             }
         }
 
-        divider(id = CommonR.string.options)
-
+        divider(id = CommonR.string.options, key = "divider|options")
         group(size = 1) {
             item(key = R.string.instagram_share_link_cleaner_title) { padding, shape ->
                 PreferenceSwitchListItem(

@@ -128,8 +128,7 @@ private fun LibRedirectServiceSettingsRouteInternal(
             )
         }
 
-        divider(id = R.string.frontend)
-
+        divider(id = R.string.frontend, key = "divider|frontend")
         item(key = "dropdown", contentType = ContentType.SingleGroupItem) {
             FrontendDropdown(
                 enabled = enabled,
@@ -139,8 +138,7 @@ private fun LibRedirectServiceSettingsRouteInternal(
             )
         }
 
-        divider(id = R.string.instance)
-
+        divider(id = R.string.instance, key = "divider|instance")
         group(size = instances.size + userInstances.size + 1) {
             item(key = R.string.random_instance) { padding, shape ->
                 InstanceListItem(

@@ -142,8 +142,7 @@ fun DomainRulesSettingsRoute(
             }
         }
 
-        divider(id = R.string.domain_rules_targets_title)
-
+        divider(id = R.string.domain_rules_targets_title, key = "divider|domain_rules_targets_title")
         group(size = targets.size + 1) {
             item(key = R.string.domain_rules_targets_add) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(
@@ -180,8 +179,7 @@ fun DomainRulesSettingsRoute(
             }
         }
 
-        divider(id = R.string.domain_rules_rules_title)
-
+        divider(id = R.string.domain_rules_rules_title, key = "divider|domain_rules_rules_title")
         group(size = rules.size + 1) {
             item(key = R.string.domain_rules_add) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(

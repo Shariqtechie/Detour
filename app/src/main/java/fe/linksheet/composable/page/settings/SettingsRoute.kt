@@ -213,14 +213,12 @@ fun SettingsRoute(
             RouteNavigateListItemNew(data = data, padding = padding, shape = shape, navigate = navigateNew)
         }
 
-        divider(id = R.string.customization)
-
+        divider(id = R.string.customization, key = "divider|customization")
         group(array = SettingsRouteData.customization) { data, padding, shape ->
             RouteNavigateListItem(data = data, padding = padding, shape = shape, navigate = navigate)
         }
 
-        divider(id = R.string.misc_settings)
-
+        divider(id = R.string.misc_settings, key = "divider|misc_settings")
         group(size = SettingsRouteData.miscellaneous.size + 2) {
             items(array = SettingsRouteData.miscellaneous) { data, padding, shape ->
                 RouteNavigateListItem(data = data, padding = padding, shape = shape, navigate = navigate)
@@ -250,8 +248,7 @@ fun SettingsRoute(
             }
         }
 
-        divider(id = R.string.advanced)
-
+        divider(id = R.string.advanced, key = "divider|advanced")
         group(size = SettingsRouteData.advanced.size + if (devMode) 1 else 0) {
             items(array = SettingsRouteData.advanced) { data, padding, shape ->
                 RouteNavigateListItemNew(
@@ -274,8 +271,7 @@ fun SettingsRoute(
             }
         }
 
-        divider(id = R.string.about)
-
+        divider(id = R.string.about, key = "divider|about")
         group(array = SettingsRouteData.about) { data, padding, shape ->
             RouteNavigateListItem(data = data, padding = padding, shape = shape, navigate = navigate)
         }

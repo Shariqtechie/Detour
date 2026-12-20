@@ -103,8 +103,7 @@ fun PrivacyIncognitoSettingsRouteInternal(
             )
         }
 
-        divider(id = CommonR.string.options)
-
+        divider(id = CommonR.string.options, key = "divider|options")
         group(size = 2) {
             item(key = R.string.settings_privacy_incognito__title_disable_logs) { padding, shape ->
                 PreferenceSwitchListItem(

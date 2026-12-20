@@ -125,8 +125,7 @@ private fun ProfileSwitchingSettingsRouteInternal(
                 )
             }
 
-            divider(id = R.string.settings_profile_switcher__divider_options)
-
+            divider(id = R.string.settings_profile_switcher__divider_options, key = "divider|settings_profile_switcher__divider_options")
             item(key = R.string.settings_profile_switcher__title_send_target, contentType = ContentType.SingleGroupItem) {
                 PreferenceSwitchListItem(
                     statePreference = sendTargetPref,
@@ -137,8 +136,7 @@ private fun ProfileSwitchingSettingsRouteInternal(
         }
 
         if (userProfileInfo != null) {
-            divider(id = R.string.settings_profile_switcher__divider_current_profile)
-
+            divider(id = R.string.settings_profile_switcher__divider_current_profile, key = "divider|settings_profile_switcher__divider_current_profile")
             item(key = userProfileInfo.userHandle, contentType = ContentType.SingleGroupItem) {
                 DefaultTwoLineIconClickableShapeListItem(
                     headlineContent = textContent(id = when {
@@ -152,8 +150,7 @@ private fun ProfileSwitchingSettingsRouteInternal(
             }
 
             if (userProfileInfo.otherHandles.isNotEmpty()) {
-                divider(id = R.string.settings_profile_switcher__divider_other_profiles)
-
+                divider(id = R.string.settings_profile_switcher__divider_other_profiles, key = "divider|settings_profile_switcher__divider_other_profiles")
                 group(
                     list = userProfileInfo.otherHandles,
                     key = { (handle, _) -> handle }

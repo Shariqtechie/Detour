@@ -149,8 +149,7 @@ fun AboutSettingsRoute(
 
     SaneScaffoldSettingsPage(headline = stringResource(id = R.string.about), onBackPressed = onBackPressed) {
 
-        divider(id = R.string.links)
-
+        divider(id = R.string.links, key = "divider|links")
         group(size = 2) {
             item(key = R.string.credits) { padding, shape ->
                 DefaultTwoLineIconClickableShapeListItem(
@@ -176,8 +175,7 @@ fun AboutSettingsRoute(
         }
 
         if (viewModel.updaterActive) {
-            divider(id = R.string.settings_about__divider_updates)
-
+            divider(id = R.string.settings_about__divider_updates, key = "divider|settings_about__divider_updates")
             group(base = 3, autoCheck) {
                 item(key = R.string.update_check_now) { padding, shape ->
                     DefaultTwoLineIconClickableShapeListItem(
@@ -245,8 +243,7 @@ fun AboutSettingsRoute(
             }
         }
 
-        divider(id = R.string.build_info)
-
+        divider(id = R.string.build_info, key = "divider|build_info")
         item(key = R.string.app_name, contentType = ContentType.SingleGroupItem) {
             DefaultTwoLineIconClickableShapeListItem(
                 headlineContent = textContent(R.string.version),
@@ -284,8 +281,7 @@ fun AboutSettingsRoute(
             )
         }
 
-        divider(id = R.string.settings_about__divider_external_versions)
-
+        divider(id = R.string.settings_about__divider_external_versions, key = "divider|settings_about__divider_external_versions")
         group(array = AboutSettingsRouteData.externalVersions) { data, padding, shape ->
             ExternalVersionListItem(
                 shape = shape,

@@ -36,8 +36,7 @@ fun BottomSheetActionBarSettingsRoute(
                 supportingContent = textContent(R.string.settings_bottom_sheet_action_bar__subtitle_enable_action_bar),
             )
         }
-        divider(id = R.string.settings_bottom_sheet_action_bar__divider_actions)
-
+        divider(id = R.string.settings_bottom_sheet_action_bar__divider_actions, key = "divider|settings_bottom_sheet_action_bar__divider_actions")
         group(size = 2) {
             item(key = R.string.enable_ignore_libredirect_button) { padding, shape ->
                 PreferenceSwitchListItem(
@@ -62,8 +61,7 @@ fun BottomSheetActionBarSettingsRoute(
             }
         }
 
-        divider(id = R.string.settings_bottom_sheet_action_bar__divider_labels)
-
+        divider(id = R.string.settings_bottom_sheet_action_bar__divider_labels, key = "divider|settings_bottom_sheet_action_bar__divider_labels")
         group(size = 8) {
             item(key = R.string.settings_bottom_sheet_action_bar__label_copy) { padding, shape ->
                 PreferenceSwitchListItem(
@@ -147,8 +145,7 @@ fun BottomSheetActionBarSettingsRoute(
             }
         }
 
-        divider(id = CommonR.string.options)
-
+        divider(id = CommonR.string.options, key = "divider|options")
         group(size = 3) {
             item(key = R.string.settings_links_preview__title_preview) { padding, shape ->
                 PreferenceDividedSwitchListItem(

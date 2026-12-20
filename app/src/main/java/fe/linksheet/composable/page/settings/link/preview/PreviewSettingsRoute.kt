@@ -36,8 +36,7 @@ fun PreviewSettingsRoute(
             )
         }
 
-        divider(id = CommonR.string.options)
-
+        divider(id = CommonR.string.options, key = "divider|options")
         group(size = 1) {
             item(key = R.string.settings_links_preview__title_preview_skip_browser) { padding, shape ->
                 PreferenceSwitchListItem(

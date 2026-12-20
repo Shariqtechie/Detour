@@ -168,8 +168,7 @@ fun BottomSheetSettingsRoute(
         }
 
 
-        divider(id = R.string.base_config)
-
+        divider(id = R.string.base_config, key = "divider|base_config")
         group(base = 6, AndroidVersion.isAtLeastApi30R()) {
             item(key = R.string.usage_stats_sorting) { padding, shape ->
                 val updateStatsSorting by viewModel.usageStatsSorting.collectAsStateWithLifecycle()
@@ -258,8 +257,7 @@ fun BottomSheetSettingsRoute(
 //            }
         }
 
-        divider(id = R.string.tap_customization)
-
+        divider(id = R.string.tap_customization, key = "divider|tap_customization")
         group(size = 4) {
             items(map = tapTypePreferences) { type, pref, padding, shape ->
 //                val preference = tapTypePreferences[type]!!
