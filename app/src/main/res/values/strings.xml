@@ -326,7 +326,7 @@
     <string name="experiments_explainer">Try features currently in development</string>
     <string name="reset">Reset</string>
     <string name="experiments_explainer_2">Active development</string>
-    <string name="experiments_explainer_3">Experiments are under active development and may not work correctly, or at all. Please do not report bugs on Github. If you want to provide feedback, do so on Discord.</string>
+    <string name="experiments_explainer_3">Experiments are under active development and may not work correctly, or at all. Please report any bugs on GitHub and provide feedback.</string>
     <string name="theme_enable_material_you">Dynamic color</string>
     <string name="theme_enable_amoled">Pure black</string>
     <string name="theme_mode">Theme mode</string>
