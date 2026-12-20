@@ -1,6 +1,7 @@
 package app.linksheet.feature.engine.core.resolver
 
 import fe.linksheet.extension.ktor.urlString
+import fe.linksheet.util.TtlLruCache
 import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeoutConfig
@@ -10,6 +11,7 @@ import io.ktor.http.HttpHeaders
 import kotlinx.coroutines.CancellationException
 import java.net.URI
 import java.net.URISyntaxException
+import java.security.MessageDigest
 
 private val InstagramCanonicalPath = Regex("^/(p|reel)/([A-Za-z0-9_-]+)/?$")
 
@@ -46,7 +48,17 @@ class InstagramShareLinkResolver(
     companion object {
         /** Keeps a slow Instagram redirect from holding up the sheet for the full redirect timeout. */
         const val MAX_REQUEST_TIMEOUT_MILLIS = 5_000L
+
+        /** How long a resolved share link is reused without another request. */
+        private const val CACHE_TTL_MILLIS = 12 * 60 * 60 * 1000L
+        private const val CACHE_MAX_SIZE = 64
     }
+
+    // Keyed by a hash of the input URL so the share token is never kept in the cache.
+    private val cache = TtlLruCache<String, String>(
+        maxSize = CACHE_MAX_SIZE,
+        ttlMillis = CACHE_TTL_MILLIS,
+    )
     /**
      * Resolves an Instagram share link to a canonical post or reel URL.
      *
@@ -56,9 +68,12 @@ class InstagramShareLinkResolver(
     suspend fun resolve(url: String): String {
         if (!isInstagramShareLink(url)) return url
 
+        val cacheKey = cacheKey(url)
+        cache.get(cacheKey)?.let { return it }
+
         val timeoutMillis = requestTimeoutMillis().takeIf { it > 0 }
             ?: HttpTimeoutConfig.INFINITE_TIMEOUT_MS
-        return try {
+        val resolved = try {
             client.head(url) {
                 configureHeaders()
                 timeout {
@@ -83,6 +98,16 @@ class InstagramShareLinkResolver(
         } catch (_: Exception) {
             url
         }
+
+        if (resolved != url) {
+            cache.put(cacheKey, resolved)
+        }
+        return resolved
+    }
+
+    private fun cacheKey(url: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
+        return digest.joinToString("") { "%02x".format(it) }
     }
 }
 
