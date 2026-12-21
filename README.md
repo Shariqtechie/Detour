@@ -19,6 +19,7 @@
 <img alt="Built with Kotlin" src="https://img.shields.io/badge/built%20with-Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white"/>
 <img alt="Jetpack Compose" src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white"/>
 <img alt="Material You" src="https://img.shields.io/badge/design-Material%20You-20C6E3?style=flat-square&logo=materialdesign&logoColor=white"/>
+<a href="https://detourapp.pages.dev/"><img alt="Website" src="https://img.shields.io/badge/website-detourapp.pages.dev-20C6E3?style=flat-square&logo=googlechrome&logoColor=white"/></a>
 </p>
 
 <p>
@@ -324,21 +325,8 @@ PRs are welcome. Read [CONTRIBUTING.md](./CONTRIBUTING.md) first, then fork, bra
 
 Detour is an independent fork and is not affiliated with LinkSheet or its maintainers.
 
-<img src="https://user-images.githubusercontent.com/73097560/115834477-dbab4500-a447-11eb-908a-139a6edaec5c.gif" width="100%" alt=""/>
-
-## Star History
 
 <div align="center">
-<a href="https://www.star-history.com/#Shariqtechie/Detour&type=date&legend=top-left">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Shariqtechie/Detour&type=date&theme=dark&legend=top-left" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Shariqtechie/Detour&type=date&theme=light&legend=top-left" />
-    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=Shariqtechie/Detour&type=date&theme=dark&legend=top-left" />
-  </picture>
-</a>
-
-<br/><br/>
-
 <a href="#top">⬆️ Back to top</a>
 
 <!-- Animated Bottom Wave Footer -->
