@@ -203,17 +203,19 @@ internal class LogFileService(
      * the app runs and once more when it stops, so the log is on disk even
      * when the app dies without a chance to clean up.
      */
-    private suspend fun flush() = flushMutex.withLock {
-        if (persistenceDisabledNow) return
+    private suspend fun flush() {
+        flushMutex.withLock {
+            if (persistenceDisabledNow) return
 
-        val immutable = synchronized(logEntries) {
-            logEntries.toList()
-        }
-        if (immutable.isEmpty()) return
+            val immutable = synchronized(logEntries) {
+                logEntries.toList()
+            }
+            if (immutable.isEmpty()) return
 
-        withContext(Dispatchers.IO) {
-            val file = sessionFile ?: LogFile.new(logDir).file.also { sessionFile = it }
-            file.toJson(immutable)
+            withContext(Dispatchers.IO) {
+                val file = sessionFile ?: LogFile.new(logDir).file.also { sessionFile = it }
+                file.toJson(immutable)
+            }
         }
     }
 }
