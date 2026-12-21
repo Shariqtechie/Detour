@@ -161,7 +161,7 @@ private fun ShizukuSettingsRouteInternal(
 //            else -> runningItem(openManager = openManager)
 //        }
 
-        divider(id = R.string.settings_shizuku__divider_settings)
+        divider(id = R.string.settings_shizuku__divider_settings, key = "divider|settings_shizuku__divider_settings")
 
         if (AndroidVersion.isAtLeastApi31S()) {
             item(
