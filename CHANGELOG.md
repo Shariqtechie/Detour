@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Bottom sheet: an app that has an activity label, such as the current tab name, now shows it as "App (Label)" in the list and grid. (From upstream LinkSheet)
+- Debug builds: new certificate dumper tool in the debug menu. (From upstream LinkSheet; developer tool, not a user feature)
+
+### Improved
+- Updated dependencies and build tools from upstream: Kotlin 2.5.0, Android Gradle Plugin 9.5.2, Compose BOM 2026.12.01, composekit 0.0.122, Coil 3.7.0, Ktor 3.6.3 and others. (From upstream LinkSheet; no direct user change)
+- Code cleanup from upstream: helper classes moved to shared modules and made public. (From upstream LinkSheet; no direct user change)
+- Small settings layout cleanup: the privacy settings page now uses the shared spacer and divider items. (From upstream LinkSheet)
+
+### Fixed
+- Build fixes from upstream: a Parcelize compiler issue and a Kotlin 2.5 compile error in log file handling. (From upstream LinkSheet; no direct user change)
+
 ## [0.2.5] - 2026-12-20
 
 ### Added
