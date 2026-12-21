@@ -22,6 +22,7 @@
 -dontwarn javax.annotation.Nullable
 -dontwarn javax.annotation.ParametersAreNonnullByDefault
 -dontwarn javax.annotation.WillClose
+-dontwarn java.time.zone.ZoneRulesProvider
 
 #-keep class fe.linksheet.**
 #-dontwarn fe.gson.util.JsonIOUtil
