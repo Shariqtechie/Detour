@@ -10,6 +10,7 @@ import fe.linksheet.module.log.file.LogFileService
 import fe.linksheet.module.log.file.LogPersistService
 import fe.linksheet.module.log.file.entry.LogEntry
 import fe.linksheet.module.preference.app.AppPreferences
+import fe.linksheet.util.privacy.InstagramShareTokenPolicy
 import kotlinx.coroutines.flow.combine
 import org.koin.dsl.module
 
@@ -47,6 +48,7 @@ class FileLogSink(private val service: LogPersistService) : LogSink {
             priority.name,
             prefix = tag ?: "<none>",
             message = message,
+            redactedMessage = InstagramShareTokenPolicy.redactText(message),
         )
 
         service.write(entry)

@@ -118,26 +118,32 @@ class ShizukuManagementService(
 
     @RequiresApi(Build.VERSION_CODES.S)
     suspend fun reset(resultHandler: (StdResult<Int>) -> Unit) {
-        if (!isShizukuRunning() || !checkPermission()) {
-            logger.error("Cannot reset app links: Shizuku is not running or permission is missing")
+        val running = isShizukuRunning()
+        val permission = checkPermission()
+        logger.info("Reset app links requested: running=$running, permission=$permission")
+        if (!running || !permission) {
+            logger.error("Cannot reset app links: running=$running, permission=$permission")
             resultHandler(+ShizukuShellCommandException.NotRunning())
             return
         }
 
         val resetResult = packageManager.resetAppLinks(AppLinkTarget.All)
         if (resetResult.isFailure()) {
-            logger.error("Failed to reset app links", resetResult.exception)
+            logger.error("Failed to reset app links: ${resetResult.exception}", resetResult.exception)
             resultHandler(resetResult)
             return
         }
+        logger.info("Reset app links command succeeded")
+        resultHandler(resetResult)
 
         delay(5000.milliseconds)
 
         val verifyResult = packageManager.verifyAppLinks(AppLinkTarget.All)
         if (verifyResult.isFailure()) {
-            logger.error("Failed to verify app links", verifyResult.exception)
+            logger.error("Failed to verify app links: ${verifyResult.exception}", verifyResult.exception)
+        } else {
+            logger.info("Verify app links command succeeded")
         }
-        resultHandler(verifyResult)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
