@@ -15,6 +15,7 @@ import app.linksheet.feature.shizuku.core.AutoDisableHandler
 import app.linksheet.feature.shizuku.core.AppLinkTarget
 import app.linksheet.feature.shizuku.core.CommandProcessor
 import app.linksheet.feature.shizuku.core.ShizukuPackageManager
+import app.linksheet.feature.shizuku.core.ShizukuShellCommandException
 import app.linksheet.feature.shizuku.preference.ShizukuManager
 import app.linksheet.feature.shizuku.usecase.ShizukuManagerIdentity
 import app.linksheet.feature.shizuku.usecase.ShizukuManagerIdentityUseCase
@@ -30,6 +31,8 @@ import fe.linksheet.util.IntentFilters
 import fe.std.coroutines.RefreshableStateFlow
 import fe.std.coroutines.asStateFlow
 import fe.std.result.StdResult
+import fe.std.result.isFailure
+import fe.std.result.unaryPlus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -115,13 +118,25 @@ class ShizukuManagementService(
 
     @RequiresApi(Build.VERSION_CODES.S)
     suspend fun reset(resultHandler: (StdResult<Int>) -> Unit) {
-//        commandProcessor?.reset(resultHandler)
+        if (!isShizukuRunning() || !checkPermission()) {
+            logger.error("Cannot reset app links: Shizuku is not running or permission is missing")
+            resultHandler(+ShizukuShellCommandException.NotRunning())
+            return
+        }
+
         val resetResult = packageManager.resetAppLinks(AppLinkTarget.All)
-        resultHandler(resetResult)
+        if (resetResult.isFailure()) {
+            logger.error("Failed to reset app links", resetResult.exception)
+            resultHandler(resetResult)
+            return
+        }
 
         delay(5000.milliseconds)
 
         val verifyResult = packageManager.verifyAppLinks(AppLinkTarget.All)
+        if (verifyResult.isFailure()) {
+            logger.error("Failed to verify app links", verifyResult.exception)
+        }
         resultHandler(verifyResult)
     }
 
@@ -182,36 +197,34 @@ class ShizukuManagementService(
     }
 
     private fun handleFeatureEnabled(client: ShizukuClient?, enable: Boolean): ShizukuClient? {
-        logger.debug("Setting $shizukuProviderComponent state to $enable")
-        if (enable) {
-            setComponentEnabledSetting(
-                shizukuProviderComponent,
-                ComponentEnabledStateFlags.COMPONENT_ENABLED_STATE_ENABLED,
-                ComponentEnabledFlags.DONT_KILL_APP
-            )
-            if (client != null) return client
-
-            val client = ShizukuClient(
-                config,
-                wrappedShizuku,
-                _userServiceFlow,
-                requestStatusRefresh = { statusRefreshRequests.tryEmit(Unit) },
-                isBindingAllowed = ::isBindingAllowed
-            )
-            Shizuku.addBinderReceivedListenerSticky(client)
-            Shizuku.addBinderDeadListener(client)
-            Shizuku.addRequestPermissionResultListener(client)
-            return client
+        if (!enable) {
+            client?.let(::closeClient)
+            _userServiceFlow.tryEmit(null)
+            return null
         }
 
-        client?.let(::closeClient)
-        _userServiceFlow.tryEmit(null)
+        // Keep the provider enabled. Shizuku sends its binder to this provider when the app process
+        // starts and again when Shizuku starts. If the provider is disabled at that moment, the
+        // binder is lost until the app process starts again or Shizuku restarts.
+        logger.debug("Enabling $shizukuProviderComponent")
         setComponentEnabledSetting(
             shizukuProviderComponent,
-            ComponentEnabledStateFlags.COMPONENT_ENABLED_STATE_DISABLED,
+            ComponentEnabledStateFlags.COMPONENT_ENABLED_STATE_ENABLED,
             ComponentEnabledFlags.DONT_KILL_APP
         )
-        return null
+        if (client != null) return client
+
+        val client = ShizukuClient(
+            config,
+            wrappedShizuku,
+            _userServiceFlow,
+            requestStatusRefresh = { statusRefreshRequests.tryEmit(Unit) },
+            isBindingAllowed = ::isBindingAllowed
+        )
+        Shizuku.addBinderReceivedListenerSticky(client)
+        Shizuku.addBinderDeadListener(client)
+        Shizuku.addRequestPermissionResultListener(client)
+        return client
     }
 
     private fun closeClient(client: ShizukuClient) {

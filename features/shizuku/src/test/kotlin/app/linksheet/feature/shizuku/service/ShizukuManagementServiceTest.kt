@@ -90,13 +90,15 @@ internal class ShizukuManagementServiceTestSuiteImpl : RobolectricTestSuiteConte
             assertThat(fixture.componentStates).isEqualTo(emptyList())
 
             fixture.emit(manager, ShizukuManagerIdentity.CertMismatch)
-            assertThat(fixture.componentStates.last()).isEqualTo(ComponentEnabledStateFlags.COMPONENT_ENABLED_STATE_DISABLED)
+            assertThat(fixture.componentStates).isEqualTo(emptyList())
 
             fixture.emit(manager, ShizukuManagerIdentity.Verified(manager.packageName))
             assertThat(fixture.componentStates.last()).isEqualTo(ComponentEnabledStateFlags.COMPONENT_ENABLED_STATE_ENABLED)
 
             fixture.emit(manager, ShizukuManagerIdentity.CertMismatch)
-            assertThat(fixture.componentStates.last()).isEqualTo(ComponentEnabledStateFlags.COMPONENT_ENABLED_STATE_DISABLED)
+            assertThat(fixture.componentStates).isEqualTo(
+                listOf(ComponentEnabledStateFlags.COMPONENT_ENABLED_STATE_ENABLED)
+            )
         }
 
         test("selected manager package replacement reruns verification") { fixture ->
@@ -109,7 +111,9 @@ internal class ShizukuManagementServiceTestSuiteImpl : RobolectricTestSuiteConte
             fixture.idleMainLooper()
 
             assertThat(fixture.service.statusFlow.value).isEqualTo(ShizukuStatus(true, false, false, false))
-            assertThat(fixture.componentStates.last()).isEqualTo(ComponentEnabledStateFlags.COMPONENT_ENABLED_STATE_DISABLED)
+            assertThat(fixture.componentStates).isEqualTo(
+                listOf(ComponentEnabledStateFlags.COMPONENT_ENABLED_STATE_ENABLED)
+            )
         }
 
         test("unrelated package changes do not rerun verification") { fixture ->

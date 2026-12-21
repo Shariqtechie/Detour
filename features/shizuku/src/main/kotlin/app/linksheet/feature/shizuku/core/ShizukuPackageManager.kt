@@ -78,6 +78,8 @@ sealed interface AppLinkTarget {
 }
 
 sealed class ShizukuShellCommandException(message: String, cause: Throwable? = null) : Exception(message, cause) {
+    class NotRunning : ShizukuShellCommandException("Shizuku is not running or permission is missing")
+
     class Timeout(val command: String) : ShizukuShellCommandException(
         "Package manager shell command timed out: $command"
     )

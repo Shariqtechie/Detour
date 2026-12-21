@@ -52,6 +52,7 @@ import fe.composekit.preference.BooleanVmPref
 import fe.composekit.preference.FakePreferences
 import fe.composekit.preference.collectAsStateWithLifecycle
 import fe.composekit.route.Route
+import fe.std.result.isSuccess
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import app.linksheet.compose.R as CommonR
@@ -79,13 +80,15 @@ fun ShizukuSettingsRoute(
         selectManager = { navigate(ShizukuManagerRoute) },
         requestPermission = viewModel.statusUseCase::requestPermission,
         resetAppLinks = {
-            viewModel.enqueueResetAppLinks {
-                coroutineScope.launch {
-                    Toast.makeText(
-                        context,
-                        R.string.settings_shizuku__toast_reset_app_link_verification,
-                        Toast.LENGTH_SHORT
-                    ).show()
+            viewModel.enqueueResetAppLinks { result ->
+                if (result.isSuccess()) {
+                    coroutineScope.launch {
+                        Toast.makeText(
+                            context,
+                            R.string.settings_shizuku__toast_reset_app_link_verification,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 }
             }
         },

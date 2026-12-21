@@ -3,7 +3,9 @@ package app.linksheet.feature.shizuku.service
 import android.content.ComponentName
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import androidx.annotation.MainThread
 import app.linksheet.feature.shizuku.IShizukuUserService
 import fe.composekit.mozilla.components.support.base.log.logger.Logger
@@ -24,9 +26,18 @@ class ShizukuClient(
 
     companion object {
         internal const val REQUEST_CODE = 10000
+        private const val MAX_BIND_RETRIES = 5
+        private const val BIND_RETRY_DELAY_MS = 1500L
     }
 
     private val logger = Logger("ShizukuClient")
+    private val handler = Handler(Looper.getMainLooper())
+    private var bindRetryCount = 0
+    private val bindRetryRunnable = Runnable {
+        if (closed) return@Runnable
+        if (!isBindingAllowed() || !isShizukuRunning()) return@Runnable
+        processEvent(ClientEvent.BinderReceived)
+    }
     private var bindingState = ClientState.Idle
     private val closed: Boolean
         get() = bindingState == ClientState.Closed
@@ -53,6 +64,8 @@ class ShizukuClient(
     }
 
     fun close() {
+        handler.removeCallbacks(bindRetryRunnable)
+        bindRetryCount = 0
         processEvent(ClientEvent.Close)
     }
 
@@ -82,8 +95,22 @@ class ShizukuClient(
             Effect.Bind -> {
                 val result = wrappedShizuku.bindUserService(serviceArgs, this)
                 if (result.isFailure()) {
-                    logger.error("Failed to bind Shizuku user service", result.exception)
+                    val exception = result.exception
                     processEvent(ClientEvent.BindFailed)
+                    if (!closed && bindRetryCount < MAX_BIND_RETRIES) {
+                        bindRetryCount++
+                        logger.warn(
+                            "Failed to bind Shizuku user service, retrying ($bindRetryCount/$MAX_BIND_RETRIES)",
+                            exception
+                        )
+                        handler.removeCallbacks(bindRetryRunnable)
+                        handler.postDelayed(bindRetryRunnable, BIND_RETRY_DELAY_MS)
+                    } else {
+                        logger.error("Failed to bind Shizuku user service", exception)
+                    }
+                } else {
+                    bindRetryCount = 0
+                    handler.removeCallbacks(bindRetryRunnable)
                 }
             }
 
