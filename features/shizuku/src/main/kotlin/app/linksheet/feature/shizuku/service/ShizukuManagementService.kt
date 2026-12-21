@@ -12,9 +12,7 @@ import app.linksheet.api.eventbus.BroadcastEventBus
 import app.linksheet.api.eventbus.IntentEventHandler
 import app.linksheet.feature.shizuku.IShizukuUserService
 import app.linksheet.feature.shizuku.core.AutoDisableHandler
-import app.linksheet.feature.shizuku.core.AppLinkTarget
 import app.linksheet.feature.shizuku.core.CommandProcessor
-import app.linksheet.feature.shizuku.core.ShizukuPackageManager
 import app.linksheet.feature.shizuku.core.ShizukuShellCommandException
 import app.linksheet.feature.shizuku.preference.ShizukuManager
 import app.linksheet.feature.shizuku.usecase.ShizukuManagerIdentity
@@ -31,13 +29,17 @@ import fe.linksheet.util.IntentFilters
 import fe.std.coroutines.RefreshableStateFlow
 import fe.std.coroutines.asStateFlow
 import fe.std.result.StdResult
+import fe.std.result.getOrNull
 import fe.std.result.isFailure
+import fe.std.result.tryCatch
 import fe.std.result.unaryPlus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import rikka.shizuku.Shizuku
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 @MainThread
 class ShizukuManagementService(
@@ -46,7 +48,6 @@ class ShizukuManagementService(
     private val wrappedShizuku: WrappedShizuku,
     private val managerFlow: Flow<ShizukuManager>,
     private val identityUseCase: ShizukuManagerIdentityUseCase,
-    private val packageManager: ShizukuPackageManager,
     private val eventBus: BroadcastEventBus,
     private val autoDisableLinkHandlers: StateFlow<Boolean>,
     private val getLaunchIntent: (String) -> Intent?,
@@ -127,22 +128,48 @@ class ShizukuManagementService(
             return
         }
 
-        val resetResult = packageManager.resetAppLinks(AppLinkTarget.All)
-        if (resetResult.isFailure()) {
-            logger.error("Failed to reset app links: ${resetResult.exception}", resetResult.exception)
-            resultHandler(resetResult)
+        val resetCommand = "[reset-app-links, all]"
+        val userService = userServiceFlow.value ?: withTimeoutOrNull(10.seconds) {
+            userServiceFlow.filterNotNull().first()
+        }
+        if (userService == null) {
+            logger.error("Cannot reset app links: Shizuku user service is not connected")
+            resultHandler(+ShizukuShellCommandException.UserServiceUnavailable())
             return
         }
-        logger.info("Reset app links command succeeded")
+
+        val resetResult = tryCatch { userService.reset("all") }
+        if (resetResult.isFailure()) {
+            val exception = resetResult.exception
+            logger.error("Failed to reset app links: $exception", exception)
+            resultHandler(+ShizukuShellCommandException.Execution(resetCommand, exception))
+            return
+        }
+
+        val resetCode = resetResult.getOrNull()
+        if (resetCode != 0) {
+            logger.error("Failed to reset app links: exit code $resetCode")
+            resultHandler(+ShizukuShellCommandException.CommandFailed(resetCommand, resetCode ?: -1))
+            return
+        }
+
+        logger.info("Reset app links command succeeded: code=$resetCode")
         resultHandler(resetResult)
 
         delay(5000.milliseconds)
 
-        val verifyResult = packageManager.verifyAppLinks(AppLinkTarget.All)
+        val verifyResult = tryCatch { userService.verify(null) }
         if (verifyResult.isFailure()) {
-            logger.error("Failed to verify app links: ${verifyResult.exception}", verifyResult.exception)
+            val exception = verifyResult.exception
+            logger.error("Failed to verify app links: $exception", exception)
+            return
+        }
+
+        val verifyCode = verifyResult.getOrNull()
+        if (verifyCode == 0) {
+            logger.info("Verify app links command succeeded: code=$verifyCode")
         } else {
-            logger.info("Verify app links command succeeded")
+            logger.error("Failed to verify app links: exit code $verifyCode")
         }
     }
 

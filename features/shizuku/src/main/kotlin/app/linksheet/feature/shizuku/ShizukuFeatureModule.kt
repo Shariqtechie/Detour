@@ -9,8 +9,6 @@ import app.linksheet.api.DiQualifier
 import app.linksheet.api.SystemInfoService
 import app.linksheet.api.preference.AppPreferenceRepository
 import app.linksheet.api.preference.RemoteConfigRepository
-import app.linksheet.feature.shizuku.core.RealShellCommandExecutor
-import app.linksheet.feature.shizuku.core.ShizukuPackageManager
 import app.linksheet.feature.shizuku.preference.ShizukuPreferences
 import app.linksheet.feature.shizuku.service.RealWrappedShizuku
 import app.linksheet.feature.shizuku.service.ShizukuManagementService
@@ -40,7 +38,6 @@ val ShizukuFeatureModule = module {
             enabledFlow = repo.asFlow(preferences.enable),
             managerFlow = repo.asFlow(preferences.manager),
             identityUseCase = identityUseCase,
-            packageManager = ShizukuPackageManager(RealShellCommandExecutor),
             eventBus = scope.get(),
             autoDisableLinkHandlers = repo.asFlow(preferences.autoDisableLinkHandling),
             getLaunchIntent = pm::getLaunchIntentForPackage,

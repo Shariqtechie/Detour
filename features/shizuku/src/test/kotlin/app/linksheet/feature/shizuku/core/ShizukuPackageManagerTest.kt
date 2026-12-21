@@ -30,7 +30,7 @@ internal class ShizukuPackageManagerTestSuiteImpl : RobolectricTestSuiteContent(
         val result = packageManager.verifyAppLinks(AppLinkTarget.Package("com.example.app"))
 
         assertSuccess(result).isEqualTo(7)
-        assertThat(executor.arguments.asList()).isEqualTo(listOf("verify-app-links", "com.example.app"))
+        assertThat(executor.arguments.asList()).isEqualTo(listOf("verify-app-links", "--re-verify", "com.example.app"))
     }
 
     test("verify app links omits a missing package") {
@@ -39,7 +39,7 @@ internal class ShizukuPackageManagerTestSuiteImpl : RobolectricTestSuiteContent(
 
         packageManager.verifyAppLinks(AppLinkTarget.All)
 
-        assertThat(executor.arguments.asList()).isEqualTo(listOf("verify-app-links"))
+        assertThat(executor.arguments.asList()).isEqualTo(listOf("verify-app-links", "--re-verify"))
     }
 
     test("reset app links sends the package and returns the shell result") {

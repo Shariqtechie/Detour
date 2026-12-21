@@ -46,7 +46,6 @@ import app.linksheet.feature.remoteconfig.core.RemoteConfigClient
 import app.linksheet.feature.remoteconfig.preference.RemoteConfigPreferences
 import app.linksheet.feature.remoteconfig.service.RemoteConfigService
 import app.linksheet.feature.shizuku.preference.ShizukuPreferences
-import app.linksheet.feature.shizuku.core.ShizukuPackageManager
 import app.linksheet.feature.shizuku.service.ShizukuManagementService
 import app.linksheet.feature.shizuku.service.UserServiceConfig
 import app.linksheet.feature.shizuku.service.WrappedShizuku
@@ -335,7 +334,6 @@ internal class KoinModuleCheckTest : BaseUnitTest {
             WrappedShizuku::class,
             Flow::class,
             ShizukuManagerIdentityUseCase::class,
-            ShizukuPackageManager::class,
             BroadcastEventBus::class,
             Function3::class
         ),

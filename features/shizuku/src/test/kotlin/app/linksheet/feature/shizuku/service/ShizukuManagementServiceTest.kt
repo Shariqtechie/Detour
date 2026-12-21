@@ -10,7 +10,6 @@ import androidx.lifecycle.LifecycleRegistry
 import app.linksheet.api.eventbus.BroadcastEventBus
 import app.linksheet.api.eventbus.IntentEventHandler
 import app.linksheet.feature.shizuku.*
-import app.linksheet.feature.shizuku.core.ShizukuPackageManager
 import app.linksheet.feature.shizuku.preference.ShizukuManager
 import app.linksheet.feature.shizuku.usecase.ShizukuManagerIdentity
 import app.linksheet.feature.shizuku.usecase.ShizukuManagerIdentityUseCase
@@ -159,7 +158,6 @@ internal class ShizukuManagementServiceTestSuiteImpl : RobolectricTestSuiteConte
                 identityUseCase = ShizukuManagerIdentityUseCase(
                     getSignatureInfo = { PackageSignatureInfo.History(arrayOf(createSignature("A"))) }
                 ),
-                packageManager = ShizukuPackageManager(shellCommandExecutor = { _, _, _ -> }),
                 eventBus = object : BroadcastEventBus {
                     override fun register(handler: IntentEventHandler) = Unit
                     override fun unregister(handler: IntentEventHandler) = Unit
@@ -234,7 +232,6 @@ private class ManagementServiceFixture {
                 }
             }
         ),
-        packageManager = ShizukuPackageManager(shellCommandExecutor = { _, _, _ -> }),
         eventBus = eventBus,
         autoDisableLinkHandlers = autoDisableLinkHandlers,
         getLaunchIntent = { packageName -> Intent("test.launch").setPackage(packageName) },

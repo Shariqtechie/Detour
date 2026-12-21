@@ -23,8 +23,8 @@ class ShizukuPackageManager(
     suspend fun verifyAppLinks(target: AppLinkTarget): StdResult<Int> {
         val cmd = "verify-app-links"
         val args = when (target) {
-            AppLinkTarget.All -> arrayOf(cmd)
-            is AppLinkTarget.Package -> arrayOf(cmd, target.packageName)
+            AppLinkTarget.All -> arrayOf(cmd, "--re-verify")
+            is AppLinkTarget.Package -> arrayOf(cmd, "--re-verify", target.packageName)
         }
         return runPackageCommand(args)
     }
@@ -79,6 +79,12 @@ sealed interface AppLinkTarget {
 
 sealed class ShizukuShellCommandException(message: String, cause: Throwable? = null) : Exception(message, cause) {
     class NotRunning : ShizukuShellCommandException("Shizuku is not running or permission is missing")
+
+    class UserServiceUnavailable : ShizukuShellCommandException("Shizuku user service is not connected")
+
+    class CommandFailed(val command: String, val exitCode: Int) : ShizukuShellCommandException(
+        "Package manager shell command failed with exit code $exitCode: $command"
+    )
 
     class Timeout(val command: String) : ShizukuShellCommandException(
         "Package manager shell command timed out: $command"
