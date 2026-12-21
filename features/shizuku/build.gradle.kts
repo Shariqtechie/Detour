@@ -11,6 +11,7 @@ plugins {
     kotlin("plugin.serialization")
     id("com.android.library")
     id("com.gitlab.grrfe.android-build-plugin")
+    id("dev.rikka.tools.refine")
     id("de.infix.testBalloon")
 }
 
