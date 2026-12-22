@@ -39,11 +39,13 @@
 
 ## Why Detour?
 
+**An independent fork of LinkSheet with extra features — Android's smart link chooser & domain router.**
+
 Since Android 12, the system decides which app opens your links. Detour hands that power back to **you**.
 
 Tap any link and a clean bottom sheet lets you choose where it opens: browser, native app, private tab, download manager, whatever you want. Set rules once and forget about it.
 
-Detour is a **maintained, bug-fixed fork of [LinkSheet](https://github.com/LinkSheet/LinkSheet)** (by 1fexd) with new features on top. It installs **side-by-side** with LinkSheet under its own app ID (`io.github.shariqtechie.detour`), so you can try it with zero risk.
+Detour is an **independent fork of [LinkSheet](https://github.com/LinkSheet/LinkSheet)** (by 1fexd) with extra features on top. It installs **side-by-side** with LinkSheet under its own app ID (`io.github.shariqtechie.detour`), so you can try it with zero risk.
 
 | Highlight | Details |
 |---|---|
@@ -323,7 +325,7 @@ PRs are welcome. Read [CONTRIBUTING.md](./CONTRIBUTING.md) first, then fork, bra
 - Detour code is licensed under the **LinkSheet Public License (LPL)**, see [LICENSE](./LICENSE). The LPL is based on the Mozilla Public License 2.0.
 - All `strings.xml` resource files, including their `<plurals>` entries, are licensed under **GPL-3.0**, see [LICENSE_STRINGS](./LICENSE_STRINGS).
 
-Detour is an independent fork and is not affiliated with LinkSheet or its maintainers.
+It is an **independent fork of [LinkSheet](https://github.com/LinkSheet/LinkSheet) by 1fexd** and is not affiliated with it.
 
 
 <div align="center">
