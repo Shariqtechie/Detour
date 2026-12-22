@@ -45,6 +45,7 @@ const val themeSettingsRoute = "theme_settings_route"
 
 //const val debugSettingsRoute = "debug_settings_route"
 const val logViewerSettingsRoute = "log_viewer_settings_route"
+const val shizukuLogViewerSettingsRoute = "shizuku_log_viewer_settings_route"
 const val loadDumpedPreferences = "log_dumped_reference_settings_route"
 
 
@@ -121,6 +122,10 @@ data object DebugRoute : Route
 @Keep
 @Serializable
 data class LogTextViewerRoute(val id: String?, val name: String) : Route
+
+@Keep
+@Serializable
+data class ShizukuLogTextViewerRoute(val id: String?, val name: String) : Route
 
 @Keep
 @Serializable

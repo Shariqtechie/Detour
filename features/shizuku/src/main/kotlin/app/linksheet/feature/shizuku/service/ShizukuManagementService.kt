@@ -11,9 +11,13 @@ import androidx.lifecycle.lifecycleScope
 import app.linksheet.api.eventbus.BroadcastEventBus
 import app.linksheet.api.eventbus.IntentEventHandler
 import app.linksheet.feature.shizuku.IShizukuUserService
+import app.linksheet.feature.shizuku.ShizukuCommandResult
 import app.linksheet.feature.shizuku.core.AutoDisableHandler
 import app.linksheet.feature.shizuku.core.CommandProcessor
+import app.linksheet.feature.shizuku.core.ShizukuAppLinkWriter
 import app.linksheet.feature.shizuku.core.ShizukuShellCommandException
+import app.linksheet.feature.shizuku.log.NoOpShizukuLogger
+import app.linksheet.feature.shizuku.log.ShizukuLogger
 import app.linksheet.feature.shizuku.preference.ShizukuManager
 import app.linksheet.feature.shizuku.usecase.ShizukuManagerIdentity
 import app.linksheet.feature.shizuku.usecase.ShizukuManagerIdentityUseCase
@@ -31,6 +35,7 @@ import fe.std.coroutines.asStateFlow
 import fe.std.result.StdResult
 import fe.std.result.getOrNull
 import fe.std.result.isFailure
+import fe.std.result.success
 import fe.std.result.tryCatch
 import fe.std.result.unaryPlus
 import kotlinx.coroutines.delay
@@ -52,6 +57,8 @@ class ShizukuManagementService(
     private val autoDisableLinkHandlers: StateFlow<Boolean>,
     private val getLaunchIntent: (String) -> Intent?,
     private val setComponentEnabledSetting: (ComponentName, ComponentEnabledStateFlags, ComponentEnabledFlags) -> Unit,
+    private val shizukuLogger: ShizukuLogger = NoOpShizukuLogger,
+    private val appLinkWriterProvider: () -> ShizukuAppLinkWriter? = { null },
 ) : LifecycleAwareService, IntentEventHandler {
     companion object {
         private const val MANAGER_ACTIVITY_CLASS = "moe.shizuku.manager.MainActivity"
@@ -104,73 +111,137 @@ class ShizukuManagementService(
             statusRefreshRequests.collect { _statusFlow.refresh() }
         }
 
+        shizukuLogger.logEnvironment()
+
         if (AndroidVersion.isAtLeastApi31S()) {
             AutoDisableHandler(
                 eventBus,
                 allowedFlow,
                 autoDisableLinkHandlers,
                 owner.lifecycleScope,
-                ::isBindingAllowed
+                ::isBindingAllowed,
+                ownPackageName = config.packageName,
+                setLinkHandlingAllowed = { packageName, allowed ->
+                    appLinkWriterProvider()?.setAllowed(packageName, allowed)
+                    Unit
+                }
             ).init()
             commandProcessor = CommandProcessor(allowedFlow, userServiceFlow, owner.lifecycleScope)
             commandProcessor?.init()
         }
     }
 
+    fun refreshStatus() {
+        statusRefreshRequests.tryEmit(Unit)
+    }
+
+    suspend fun awaitUserService(timeoutMs: Long = 10_000L): IShizukuUserService? {
+        return userServiceFlow.value ?: withTimeoutOrNull(timeoutMs) {
+            userServiceFlow.filterNotNull().first()
+        }
+    }
+
+    private suspend fun runUserServiceCommand(
+        userService: IShizukuUserService,
+        args: Array<String>,
+        legacy: (IShizukuUserService) -> Int,
+    ): StdResult<Int> {
+        val start = System.currentTimeMillis()
+        val structured = try {
+            userService.runPackageCommand(args)
+        } catch (throwable: Throwable) {
+            shizukuLogger.logCommandFailure(
+                args,
+                throwable,
+                System.currentTimeMillis() - start,
+                "runPackageCommand threw; trying legacy user service method"
+            )
+            null
+        }
+
+        if (structured != null) {
+            shizukuLogger.logCommand(args, structured, System.currentTimeMillis() - start)
+            return if (structured.exitCode == 0) {
+                structured.exitCode.success
+            } else {
+                +ShizukuShellCommandException.CommandFailed(args.contentToString(), structured.exitCode)
+            }
+        }
+
+        val legacyStart = System.currentTimeMillis()
+        val legacyResult = tryCatch { legacy(userService) }
+        val elapsed = System.currentTimeMillis() - legacyStart
+        if (legacyResult.isFailure()) {
+            val exception = legacyResult.exception
+            shizukuLogger.logCommandFailure(args, exception, elapsed, "legacy user service method")
+            return +ShizukuShellCommandException.Execution(args.contentToString(), exception)
+        }
+        val code = legacyResult.getOrNull() ?: -1
+        shizukuLogger.logCommand(
+            args,
+            ShizukuCommandResult(code, "", ""),
+            elapsed,
+            "legacy user service method"
+        )
+        return if (code == 0) code.success else +ShizukuShellCommandException.CommandFailed(args.contentToString(), code)
+    }
+
     @RequiresApi(Build.VERSION_CODES.S)
     suspend fun reset(resultHandler: (StdResult<Int>) -> Unit) {
+        resultHandler(resetAppLinks())
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    suspend fun resetAppLinks(): StdResult<Int> {
+        val totalStart = System.currentTimeMillis()
         val running = isShizukuRunning()
         val permission = checkPermission()
         logger.info("Reset app links requested: running=$running, permission=$permission")
+        shizukuLogger.info("Reset", "Reset app links requested", "running=$running, permission=$permission")
         if (!running || !permission) {
             logger.error("Cannot reset app links: running=$running, permission=$permission")
-            resultHandler(+ShizukuShellCommandException.NotRunning())
-            return
+            shizukuLogger.warn("Reset", "Reset skipped: Shizuku is not running or permission is missing")
+            return +ShizukuShellCommandException.NotRunning()
         }
 
-        val resetCommand = "[reset-app-links, all]"
-        val userService = userServiceFlow.value ?: withTimeoutOrNull(10.seconds) {
-            userServiceFlow.filterNotNull().first()
-        }
+        val userService = awaitUserService()
         if (userService == null) {
             logger.error("Cannot reset app links: Shizuku user service is not connected")
-            resultHandler(+ShizukuShellCommandException.UserServiceUnavailable())
-            return
+            shizukuLogger.error("Reset", "Shizuku user service is not connected")
+            return +ShizukuShellCommandException.UserServiceUnavailable()
         }
 
-        val resetResult = tryCatch { userService.reset("all") }
+        val resetArgs = arrayOf("cmd", "package", "reset-app-links", "all")
+        val resetResult = runUserServiceCommand(userService, resetArgs) { it.reset("all") }
         if (resetResult.isFailure()) {
             val exception = resetResult.exception
             logger.error("Failed to reset app links: $exception", exception)
-            resultHandler(+ShizukuShellCommandException.Execution(resetCommand, exception))
-            return
+            shizukuLogger.error("Reset", "Reset app links failed", exception)
+            return resetResult
         }
 
         val resetCode = resetResult.getOrNull()
-        if (resetCode != 0) {
-            logger.error("Failed to reset app links: exit code $resetCode")
-            resultHandler(+ShizukuShellCommandException.CommandFailed(resetCommand, resetCode ?: -1))
-            return
-        }
-
         logger.info("Reset app links command succeeded: code=$resetCode")
-        resultHandler(resetResult)
+        shizukuLogger.info("Reset", "Reset app links command succeeded", "exitCode=$resetCode")
 
         delay(5000.milliseconds)
 
-        val verifyResult = tryCatch { userService.verify(null) }
+        val verifyArgs = arrayOf("cmd", "package", "verify-app-links", "--re-verify")
+        val verifyResult = runUserServiceCommand(userService, verifyArgs) { it.verify(null) }
         if (verifyResult.isFailure()) {
             val exception = verifyResult.exception
             logger.error("Failed to verify app links: $exception", exception)
-            return
+            shizukuLogger.error("Reset", "Verify app links failed", exception)
+        } else {
+            logger.info("Verify app links command succeeded: code=${verifyResult.getOrNull()}")
         }
 
-        val verifyCode = verifyResult.getOrNull()
-        if (verifyCode == 0) {
-            logger.info("Verify app links command succeeded: code=$verifyCode")
-        } else {
-            logger.error("Failed to verify app links: exit code $verifyCode")
-        }
+        shizukuLogger.info(
+            "Reset",
+            "Reset app links finished",
+            "verifyOk=${verifyResult.isFailure().not()}, elapsedMs=${System.currentTimeMillis() - totalStart}"
+        )
+        return resetResult
     }
 
     override fun onReceive(context: Context, intent: Intent) {

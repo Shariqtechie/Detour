@@ -728,4 +728,18 @@
     <string name="update_notification_installing_text">Installing Detour %s...</string>
     <string name="update_notification_error_title">Update failed</string>
     <string name="update_notification_error_text">Detour %s could not be downloaded or verified.</string>
+    <string name="shizuku_logs">Shizuku logs</string>
+    <string name="shizuku_logs_explainer">View Shizuku commands and link-handling logs</string>
+    <string name="shizuku_logs_no_entries">No Shizuku logs in this session yet.</string>
+    <string name="shizuku_logs_no_sessions">No Shizuku logs found.</string>
+    <string name="shizuku_logs_delete_all">Delete all Shizuku logs</string>
+    <string name="shizuku_logs_delete_all_title">Delete all Shizuku logs?</string>
+    <string name="shizuku_logs_delete_all_text">Do you want to delete all saved Shizuku log sessions? This can not be undone!</string>
+    <string name="shizuku_logs_share_dialog_title">Share session</string>
+    <string name="shizuku_logs_share_dialog_text">Copy the session text to the clipboard and open the share sheet.</string>
+    <string name="shizuku_logs_share">Copy and share</string>
+    <plurals name="shizuku_logs_entries">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
 </resources>

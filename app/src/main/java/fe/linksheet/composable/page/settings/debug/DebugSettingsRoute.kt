@@ -9,6 +9,7 @@ import androidx.compose.material.icons.rounded.JoinLeft
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.linksheet.compose.page.SaneScaffoldSettingsPage
@@ -22,6 +23,7 @@ import fe.linksheet.R
 import fe.linksheet.extension.android.showToast
 import fe.linksheet.module.viewmodel.DevSettingsViewModel
 import fe.linksheet.navigation.logViewerSettingsRoute
+import fe.linksheet.navigation.shizukuLogViewerSettingsRoute
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
@@ -35,13 +37,14 @@ fun DebugSettingsRoute(
     val activity = LocalActivity.current
     val coroutineScope = rememberCoroutineScope()
     val feedback = LocalHapticFeedbackInteraction.current
+    val shizukuLogsEnabled by viewModel.shizukuLogsEnabled.collectAsStateWithLifecycle(initialValue = false)
 
     SaneScaffoldSettingsPage(
         headline = stringResource(id = R.string.debug),
         onBackPressed = onBackPressed
     ) {
         group(
-            base = 3,
+            base = 3 + if (shizukuLogsEnabled) 1 else 0,
             viewModel.miuiCompatRequired,
         ) {
             item(key = R.string.logs) { padding, shape ->
@@ -53,6 +56,19 @@ fun DebugSettingsRoute(
                     padding = padding,
                     onClick = { navigate(logViewerSettingsRoute) }
                 )
+            }
+
+            if (shizukuLogsEnabled) {
+                item(key = R.string.shizuku_logs) { padding, shape ->
+                    DefaultTwoLineIconClickableShapeListItem(
+                        headlineContent = textContent(R.string.shizuku_logs),
+                        supportingContent = textContent(R.string.shizuku_logs_explainer),
+                        icon = Icons.AutoMirrored.Outlined.List.iconPainter,
+                        shape = shape,
+                        padding = padding,
+                        onClick = { navigate(shizukuLogViewerSettingsRoute) }
+                    )
+                }
             }
 
             if (viewModel.miuiCompatRequired) {

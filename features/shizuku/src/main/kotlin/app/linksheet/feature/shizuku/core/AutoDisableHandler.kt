@@ -9,6 +9,7 @@ import fe.composekit.mozilla.components.support.base.log.logger.Logger
 import fe.linksheet.util.IntentFilters
 import fe.std.result.tryCatch
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -22,6 +23,8 @@ class AutoDisableHandler(
     private val autoDisableLinkHandlers: StateFlow<Boolean>,
     private val scope: CoroutineScope,
     private val isAllowed: () -> Boolean,
+    private val ownPackageName: String? = null,
+    private val setLinkHandlingAllowed: suspend (String, Boolean) -> Unit = { _, _ -> },
 ) : IntentEventHandler {
     private val logger = Logger("AutoDisableHandler")
 
@@ -46,16 +49,15 @@ class AutoDisableHandler(
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_PACKAGE_ADDED) return
         val packageName = intent.data?.schemeSpecificPart ?: return
+        if (ownPackageName != null && packageName == ownPackageName) return
 
         if (!isAllowed()) return
         if (!AndroidVersion.isAtLeastApi31S()) return
         logger.debug("Disabling link handling for $packageName")
-        // TODO: Handle dead binder etc.
-        tryCatch {
-            ShizukuDomainVerification.setDomainVerificationLinkHandlingAllowed(
-                packageName,
-                false
-            )
+        scope.launch(Dispatchers.IO) {
+            tryCatch {
+                setLinkHandlingAllowed(packageName, false)
+            }
         }
     }
 }

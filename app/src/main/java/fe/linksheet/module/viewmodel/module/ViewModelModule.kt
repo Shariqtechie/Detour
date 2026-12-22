@@ -36,6 +36,8 @@ import fe.linksheet.module.viewmodel.LinksSettingsViewModel
 import fe.linksheet.module.viewmodel.LoadDumpedPreferencesViewModel
 import fe.linksheet.module.viewmodel.LogSettingsViewModel
 import fe.linksheet.module.viewmodel.LogTextSettingsViewModel
+import fe.linksheet.module.viewmodel.ShizukuLogSettingsViewModel
+import fe.linksheet.module.viewmodel.ShizukuLogTextSettingsViewModel
 import fe.linksheet.module.viewmodel.MainViewModel
 import fe.linksheet.module.viewmodel.NotificationSettingsViewModel
 import fe.linksheet.module.viewmodel.OnboardingViewModel
@@ -129,6 +131,13 @@ val ViewModelModule = module {
     viewModelOf(::LanguageSettingsViewModel)
     viewModelOf(::FollowRedirectsSettingsViewModel)
     viewModelOf(::LogSettingsViewModel)
+    viewModelOf(::ShizukuLogSettingsViewModel)
+    viewModel { parameters ->
+        ShizukuLogTextSettingsViewModel(
+            sessionId = parameters[0],
+            store = get()
+        )
+    }
     viewModel { parameters ->
         LogTextSettingsViewModel(
             context = get(),
@@ -175,6 +184,8 @@ val ViewModelModule = module {
             gson = get(qualifier(GsonQualifier.Pretty)),
             systemInfoService = get(),
             logPersistService = get(),
+            shizukuLogStore = get(),
+            experimentRepository = get(),
             ioDispatcher = Dispatchers.IO
         )
     }

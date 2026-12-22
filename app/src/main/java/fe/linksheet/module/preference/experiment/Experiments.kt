@@ -33,6 +33,7 @@ object Experiments : PreferenceDefinition(
     val newVlh = boolean(key = "experiment_new_vlh", default = false)
     val mergeWithPreferred = boolean(key = "experiment_vlh_merge_with_preferred", default = false)
     val newShizuku = boolean(key = "experiment_new_shizuku")
+    val shizukuLogsScreen = boolean(key = "experiment_shizuku_logs_screen", default = false)
     val newDomainRules = boolean(key = "experiment_new_domain_rules")
     val scenario = boolean(key = "experiment_scenario")
     val libRedirectCustomInstances = boolean(key = "libredirect_custom_instances")
@@ -66,7 +67,8 @@ object Experiments : PreferenceDefinition(
         group(
             name = "shizuku",
             displayName = "Shizuku",
-            experiment("Enable Shizuku", newShizuku)
+            experiment("Enable Shizuku", newShizuku),
+            experiment("Enable Shizuku logs screen", shizukuLogsScreen)
         ),
         group(
             name = "domain_rules",

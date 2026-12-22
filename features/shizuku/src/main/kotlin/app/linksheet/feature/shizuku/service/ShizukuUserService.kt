@@ -5,8 +5,10 @@ import android.os.UserHandle
 import android.util.Log
 import androidx.annotation.Keep
 import app.linksheet.feature.shizuku.IShizukuUserService
+import app.linksheet.feature.shizuku.ShizukuCommandResult
 import fe.std.process.android.AndroidStartConfig
 import fe.std.process.launchProcess
+import kotlin.concurrent.thread
 import kotlin.system.exitProcess
 
 class ShizukuUserService : IShizukuUserService.Stub {
@@ -47,6 +49,40 @@ class ShizukuUserService : IShizukuUserService.Stub {
         }
         Log.d("ShizukuUserService", "reset: code=$code")
         return code
+    }
+
+    override fun runPackageCommand(args: Array<String>): ShizukuCommandResult {
+        val start = System.currentTimeMillis()
+        return try {
+            val process = ProcessBuilder(*args).start()
+            var stdout = ""
+            var stderr = ""
+            val stdoutThread = thread(name = "shizuku-stdout") {
+                stdout = runCatching { process.inputStream.bufferedReader().use { it.readText() } }.getOrDefault("")
+            }
+            val stderrThread = thread(name = "shizuku-stderr") {
+                stderr = runCatching { process.errorStream.bufferedReader().use { it.readText() } }.getOrDefault("")
+            }
+            val exitCode = process.waitFor()
+            stdoutThread.join(5000)
+            stderrThread.join(5000)
+            Log.d(
+                "ShizukuUserService",
+                "runPackageCommand: args=${args.contentToString()}, exit=$exitCode, elapsedMs=${System.currentTimeMillis() - start}"
+            )
+            ShizukuCommandResult(
+                exitCode = exitCode,
+                stdout = stdout.take(4096),
+                stderr = stderr.take(4096),
+            )
+        } catch (throwable: Throwable) {
+            Log.e("ShizukuUserService", "runPackageCommand failed: ${args.contentToString()}", throwable)
+            ShizukuCommandResult(
+                exitCode = -1,
+                stdout = "",
+                stderr = "${throwable.javaClass.name}: ${throwable.message}",
+            )
+        }
     }
 
     private fun getUserId(): String {

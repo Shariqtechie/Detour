@@ -42,10 +42,14 @@ object ShizukuDomainVerification {
     }
 
     fun setDomainVerificationLinkHandlingAllowed(packageName: String, allowed: Boolean) {
+        setDomainVerificationLinkHandlingAllowed(packageName, allowed, UserHandleHidden.myUserId())
+    }
+
+    fun setDomainVerificationLinkHandlingAllowed(packageName: String, allowed: Boolean, userId: Int) {
         getDomainVerificationManager().setDomainVerificationLinkHandlingAllowed(
             packageName,
             allowed,
-            UserHandleHidden.myUserId()
+            userId
         )
     }
 

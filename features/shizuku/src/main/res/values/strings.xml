@@ -29,6 +29,39 @@
     <string name="shizuku_integration">Shizuku integration</string>
     <string name="settings_shizuku__title_manager">Shizuku manager</string>
     <string name="settings_shizuku__title_reset_app_link_verification">App link verification</string>
-    <string name="settings_shizuku__text_reset_app_link_verification">Reset the app-link verification status of all apps, then re-verify them. You will not receive a confirmation.</string>
+    <string name="settings_shizuku__text_reset_app_link_verification">Reset the app-link verification status of all apps, then re-verify them.</string>
     <string name="settings_shizuku__toast_reset_app_link_verification">Re-verification requested</string>
+    <string name="settings_shizuku__title_app_link_handling">App link handling</string>
+    <string name="settings_shizuku__text_app_link_handling">Auto-disable new apps and choose which apps can open links</string>
+    <string name="settings_shizuku__text_app_link_handling_info">These are the same switches as Android Settings &gt; Apps &gt; [app] &gt; Open supported links. Detour\'s Verified link handlers and domain rules still choose how Detour opens links.</string>
+    <string name="settings_shizuku__divider_apps">Apps</string>
+    <string name="settings_shizuku__text_turn_on_shizuku">Turn on Shizuku to change these settings</string>
+    <string name="settings_shizuku__text_no_apps">No apps can open supported links</string>
+    <string name="settings_shizuku__text_could_not_load_apps">Could not load apps</string>
+    <string name="settings_shizuku__text_could_not_change_setting">Could not change this setting</string>
+    <string name="settings_shizuku__text_could_not_reset_app_links">Could not reset app links</string>
+    <string name="settings_shizuku__text_app_disabled">App disabled</string>
+    <string name="settings_shizuku__text_suspended">Suspended</string>
+    <string name="settings_shizuku__text_updating">Updating…</string>
+    <string name="settings_shizuku__text_android_did_not_allow">Android did not allow this change</string>
+    <string name="settings_shizuku__text_app_removed">App was removed</string>
+    <string name="settings_shizuku__text_shizuku_not_ready">Shizuku is not ready</string>
+    <string name="settings_shizuku__text_shizuku_disconnected">Shizuku disconnected. Reconnect and try again.</string>
+    <string name="settings_shizuku__text_timed_out">Timed out. Try again.</string>
+    <string name="settings_shizuku__text_did_not_change">Android did not change this setting</string>
+    <string name="settings_shizuku__text_android_rejected">Android rejected the command</string>
+    <string name="settings_shizuku__dialog_reset_title">Reset link verification?</string>
+    <string name="settings_shizuku__dialog_reset_text">This clears Android\'s link verification records for all apps. The "Open supported links" switches and saved link choices go back to their defaults. Android then verifies the links again, which can take a few minutes. Your apps and their data are not deleted.</string>
+    <string name="settings_shizuku__dialog_reset_extra">Detour\'s own domain rules and Verified link handlers are not changed.</string>
+    <string name="settings_shizuku__dialog_reset_confirm">Reset all</string>
+    <string name="settings_shizuku__empty_invalid">Shizuku could not answer the request</string>
+    <string name="settings_shizuku__button_retry">Try again</string>
+    <plurals name="settings_shizuku__text_hosts">
+        <item quantity="one">%d supported link</item>
+        <item quantity="other">%d supported links</item>
+    </plurals>
+    <plurals name="settings_shizuku__text_log_entries">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
 </resources>
