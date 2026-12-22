@@ -30,6 +30,8 @@ import fe.android.compose.text.OptionalTextContent
 import fe.android.compose.text.StringResourceContent.Companion.textContent
 import fe.android.compose.text.TextContent
 import fe.composekit.component.CommonDefaults
+import fe.composekit.component.ContentType
+import fe.composekit.component.list.column.group.horizontalDividerItem
 import fe.composekit.component.list.column.shape.ClickableShapeListItem
 import fe.composekit.component.list.item.default.DefaultTwoLineIconClickableShapeListItem
 import fe.composekit.component.shape.CustomShapeDefaults
@@ -144,7 +146,9 @@ fun ShizukuLogSettingsRoute(
         }
 
         if (files.isNotEmpty()) {
-            item(key = "delete_all_shizuku_logs") {
+            horizontalDividerItem()
+
+            item(key = "delete_all_shizuku_logs", contentType = ContentType.SingleGroupItem) {
                 DefaultTwoLineIconClickableShapeListItem(
                     headlineContent = textContent(R.string.shizuku_logs_delete_all),
                     icon = Icons.Rounded.DeleteForever.iconPainter,

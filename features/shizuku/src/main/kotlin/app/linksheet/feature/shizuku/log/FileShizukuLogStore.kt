@@ -77,7 +77,7 @@ class FileShizukuLogStore(
 
         synchronized(lock) {
             runCatching {
-                val sessionId = activeSessionId ?: System.currentTimeMillis().toString().also {
+                val sessionId = activeSessionId ?: currentSessionStartTime.toString().also {
                     activeSessionId = it
                 }
                 val file = File(logDir, "$sessionId.$FILE_EXT")
@@ -109,7 +109,7 @@ class FileShizukuLogStore(
         return synchronized(lock) {
             val active = activeSessionId
             listSessionFiles()
-                .filter { it.name != active }
+                .filter { it.nameWithoutExtension != active }
                 .mapNotNull { file ->
                     val startTime = file.nameWithoutExtension.toLongOrNull() ?: return@mapNotNull null
                     val count = runCatching {
