@@ -2,6 +2,7 @@ package app.linksheet.feature.shizuku.ui
 
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,8 +10,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -42,7 +45,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.linksheet.compose.InfoText
 import app.linksheet.compose.extension.listHelper
 import app.linksheet.compose.list.item.PreferenceSwitchListItem
 import app.linksheet.compose.page.SaneScaffoldSettingsPage
@@ -121,15 +123,11 @@ fun AppLinkHandlingRoute(
         headline = stringResource(id = R.string.settings_shizuku__title_app_link_handling),
         onBackPressed = onBackPressed
     ) {
-        item(key = "app_link_handling_info", contentType = ContentType.SingleGroupItem) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                InfoText(textContent = textContent(R.string.settings_shizuku__text_app_link_handling_info))
-            }
-        }
-
         if (!ready) {
             item(key = "app_link_handling_banner", contentType = ContentType.SingleGroupItem) {
-                Box(modifier = Modifier.padding(top = SaneLazyColumnDefaults.DividerHeight)) {
+                Box(
+                    modifier = Modifier.padding(vertical = SaneLazyColumnDefaults.DividerHeight)
+                ) {
                     ReadinessBanner(
                         enabled = enabled,
                         status = status,
@@ -155,6 +153,27 @@ fun AppLinkHandlingRoute(
         }
 
         divider(id = R.string.settings_shizuku__divider_apps, key = "divider|app_link_handling_apps")
+
+        item(key = "app_link_handling_info", contentType = ContentType.SingleGroupItem) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = stringResource(R.string.settings_shizuku__text_app_link_handling_info),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
 
         if (loadFailed && rows == null) {
             item(key = "app_link_handling_load_error") {
@@ -252,7 +271,7 @@ private fun AppLinkRowItem(
     shape: Shape,
     onToggle: (Boolean) -> Unit,
 ) {
-    val rowEnabled = controlsEnabled && row.appEnabled && !pending
+    val rowEnabled = controlsEnabled && !pending
     SwitchListItem(
         enabled = rowEnabled.toEnabledContentSet(),
         shape = shape,

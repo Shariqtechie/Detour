@@ -51,18 +51,30 @@ val DefaultLogModule = module {
         val logDir = LogFileService.getLogDir(applicationContext)
         val incognitoEnabledFlow = appPreferenceRepository.asFlow(AppPreferences.privacy.incognito.enable)
         val disableLogPersistenceFlow = appPreferenceRepository.asFlow(AppPreferences.privacy.disableLogPersistence)
+        // Use explicit initial values so the first emission never depends on
+        // a collector being started first.
+        val initialDisableLogs = runCatching {
+            appPreferenceRepository.get(AppPreferences.privacy.incognito.enable) &&
+                appPreferenceRepository.get(AppPreferences.privacy.incognito.disableLogs)
+        }.getOrDefault(false)
+        val initialPersistenceDisabled = runCatching {
+            appPreferenceRepository.get(AppPreferences.privacy.disableLogPersistence) ||
+                (appPreferenceRepository.get(AppPreferences.privacy.incognito.enable) &&
+                    appPreferenceRepository.get(AppPreferences.privacy.incognito.disableLogsPersistence))
+        }.getOrDefault(true)
+        val flowScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         LogFileService(
             logDir = logDir,
             disableLogs = incognitoEnabledFlow.combine(appPreferenceRepository.asFlow(AppPreferences.privacy.incognito.disableLogs)) { enabled, disableLogs ->
                 enabled && disableLogs
-            },
+            }.stateIn(flowScope, SharingStarted.Eagerly, initialDisableLogs),
             persistenceDisabled = combine(
                 disableLogPersistenceFlow,
                 incognitoEnabledFlow,
                 appPreferenceRepository.asFlow(AppPreferences.privacy.incognito.disableLogsPersistence)
             ) { disableLogPersistence, incognitoEnabled, incognitoDisableLogPersistence ->
                 disableLogPersistence || (incognitoEnabled && incognitoDisableLogPersistence)
-            },
+            }.stateIn(flowScope, SharingStarted.Eagerly, initialPersistenceDisabled),
             startupTime = scope.get<LinkSheetApp>().startupTime
         )
     }

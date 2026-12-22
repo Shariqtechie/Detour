@@ -129,7 +129,6 @@ class AppLinkHandlingViewModel(
     fun toggle(row: AppLinkHandlingRow, allowed: Boolean) {
         val packageName = row.appInfo.packageName
         if (resetRunning.value) return
-        if (!row.appEnabled) return
         if (packageName in _pending.value) return
         if (!isReadyNow()) {
             _messages.tryEmit(context.getString(R.string.settings_shizuku__text_shizuku_not_ready))

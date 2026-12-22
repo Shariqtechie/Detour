@@ -47,7 +47,7 @@ class DevSettingsViewModel(
     }
 
     suspend fun deleteAllLogs() = withContext(ioDispatcher) {
-        val regular = logPersistService.getLogSessions().count { logPersistService.delete(it.id) }
+        val regular = logPersistService.deleteAll()
         val shizuku = shizukuLogStore.deleteAll()
         regular + shizuku
     }

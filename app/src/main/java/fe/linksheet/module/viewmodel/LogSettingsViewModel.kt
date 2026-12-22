@@ -21,4 +21,9 @@ class LogSettingsViewModel(
             files.emit(logPersistService.getLogSessions())
         }
     }
+
+    fun deleteAllAsync() = launchIO {
+        logPersistService.deleteAll()
+        files.emit(logPersistService.getLogSessions())
+    }
 }
