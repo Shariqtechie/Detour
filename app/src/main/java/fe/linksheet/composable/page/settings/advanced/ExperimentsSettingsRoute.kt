@@ -67,7 +67,7 @@ fun ExperimentsSettingsRoute(
             divider(key = group.name, text = group.displayName)
 
             if (group.name == "shizuku") {
-                group(if (enableShizuku) 2 else 1) {
+                group(2) {
                     item(key = Experiments.newShizuku.key) { padding, shape ->
                         PreferenceSwitchListItem(
                             shape = shape,
