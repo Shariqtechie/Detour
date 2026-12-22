@@ -17,7 +17,13 @@ class ShizukuUserService : IShizukuUserService.Stub {
     constructor(@Suppress("UNUSED_PARAMETER") context: Context) : super()
 
     override fun verify(packageName: String?): Int {
-        val args = listOfNotNull("cmd", "package", "verify-app-links", packageName)
+        val args = buildList {
+            add("cmd")
+            add("package")
+            add("verify-app-links")
+            add("--re-verify")
+            packageName?.let(::add)
+        }
         Log.d("ShizukuUserService", "verify: args=$args")
         val code = launchProcess(
             args = args.toTypedArray(),
