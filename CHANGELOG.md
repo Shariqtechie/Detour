@@ -9,15 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Bottom sheet: an app that has an activity label, such as the current tab name, now shows it as "App (Label)" in the list and grid. (From upstream LinkSheet)
-- Debug builds: new certificate dumper tool in the debug menu. (From upstream LinkSheet; developer tool, not a user feature)
+- Shizuku (experimental, behind "Enable Shizuku" in Settings > Advanced > Experiments): new "App link handling" screen. It lists the apps that can open supported links, with one switch per app. These switches do the same as Android Settings > Apps > [app] > Open supported links. The screen also has a "Reset link verification" action with a confirmation dialog.
+- Shizuku logs (experimental, behind "Enable Shizuku logs screen" in Settings > Advanced > Experiments): a new screen shows the Shizuku logs for each session, with a viewer and a delete action.
 
 ### Improved
-- Updated dependencies and build tools from upstream: Kotlin 2.5.0, Android Gradle Plugin 9.5.2, Compose BOM 2026.12.01, composekit 0.0.122, Coil 3.7.0, Ktor 3.6.3 and others. (From upstream LinkSheet; no direct user change)
-- Code cleanup from upstream: helper classes moved to shared modules and made public. (From upstream LinkSheet; no direct user change)
 - Small settings layout cleanup: the privacy settings page now uses the shared spacer and divider items. (From upstream LinkSheet)
-
-### Fixed
-- Build fixes from upstream: a Parcelize compiler issue and a Kotlin 2.5 compile error in log file handling. (From upstream LinkSheet; no direct user change)
+- The log sessions screen now shows the session info as the title and the number of entries below it. A new "Delete all logs" action deletes all saved sessions after a confirmation dialog.
 
 ## [0.2.5] - 2026-12-20
 
