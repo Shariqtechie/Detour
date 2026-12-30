@@ -40,8 +40,8 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.app.ActivityCompat
 import app.linksheet.compose.page.SaneScaffoldSettingsPage
-import fe.android.compose.dialog.helper.confirm.ConfirmActionDialog
-import fe.android.compose.dialog.helper.confirm.rememberConfirmActionDialog
+import fe.android.compose.dialog.helper.result.ResultDialog
+import fe.android.compose.dialog.helper.result.rememberResultDialogState
 import fe.android.compose.feedback.FeedbackType
 import fe.android.compose.feedback.LocalHapticFeedbackInteraction
 import fe.android.compose.icon.iconPainter
@@ -115,7 +115,7 @@ fun AboutSettingsRoute(
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val state = rememberConfirmActionDialog<String>()
+    val state = rememberResultDialogState<Unit>()
 
     val autoCheck by viewModel.updateAutoCheck.collectAsStateWithLifecycle()
     val betaChannel by viewModel.updateBetaChannel.collectAsStateWithLifecycle()
@@ -139,12 +139,12 @@ fun AboutSettingsRoute(
         }
     }
 
-    ConfirmActionDialog(
+    ResultDialog(
         state = state,
-        onConfirm = { input -> },
-        onDismiss = { input -> }
-    ) { input ->
-        VersionDialog(dismiss = state::dismiss, confirm = state::confirm)
+        onClose = { input -> },
+        onDismiss = { }
+    ) {
+        VersionDialog(dismiss = state::dismiss)
     }
 
     SaneScaffoldSettingsPage(headline = stringResource(id = R.string.about), onBackPressed = onBackPressed) {

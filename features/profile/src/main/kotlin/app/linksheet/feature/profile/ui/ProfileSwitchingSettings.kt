@@ -153,8 +153,8 @@ private fun ProfileSwitchingSettingsRouteInternal(
                 divider(id = R.string.settings_profile_switcher__divider_other_profiles, key = "divider|settings_profile_switcher__divider_other_profiles")
                 group(
                     list = userProfileInfo.otherHandles,
-                    key = { (handle, _) -> handle }
-                ) { (_, crossProfile), padding, shape ->
+                    key = { [handle, _] -> handle }
+                ) { [_, crossProfile], padding, shape ->
                     OtherProfiles(
                         shape = shape,
                         padding = padding,

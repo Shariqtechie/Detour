@@ -41,7 +41,6 @@ import fe.linksheet.util.LinkSheet
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinActivityViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainRoute(
     navController: NavHostController,
@@ -59,9 +58,8 @@ fun MainRoute(
         initialValue = false
     )
 
-    val defaultBrowser by viewModel.defaultBrowser.collectAsStateWithLifecycle(
-        minActiveState = Lifecycle.State.RESUMED,
-        initialValue = true
+    val defaultBrowser by viewModel.defaultBrowser.collectRefreshableAsStateWithLifecycle(
+        minActiveState = Lifecycle.State.RESUMED
     )
 
     val activity = LocalActivity.current
