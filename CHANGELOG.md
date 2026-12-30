@@ -10,14 +10,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Bottom sheet: an app that has an activity label, such as the current tab name, now shows it as "App (Label)" in the list and grid. (From upstream LinkSheet)
 - Debug builds: new certificate dumper tool in the debug menu. (From upstream LinkSheet; developer tool, not a user feature)
+- New experiment: extract a URL from clipboard content instead of requiring the clipboard content to be a URL. Off by default. (From upstream LinkSheet)
+- The new verified link handlers page and Shizuku integration are now on by default.
 
 ### Improved
 - Updated dependencies and build tools from upstream: Kotlin 2.5.0, Android Gradle Plugin 9.5.2, Compose BOM 2026.12.01, composekit 0.0.122, Coil 3.7.0, Ktor 3.6.3 and others. (From upstream LinkSheet; no direct user change)
 - Code cleanup from upstream: helper classes moved to shared modules and made public. (From upstream LinkSheet; no direct user change)
 - Small settings layout cleanup: the privacy settings page now uses the shared spacer and divider items. (From upstream LinkSheet)
+- Download detection now recognizes links where the file name is in a query parameter, such as `download?file=a.zip`.
+- Shizuku integration UI is more consistent. (From upstream LinkSheet)
+- Default browser state is kept when returning to the home page. (From upstream LinkSheet)
+- Red buttons now use matching text color. (From upstream LinkSheet)
+- The large app bar no longer flashes grey while collapsing. (From upstream LinkSheet)
+- LibRedirect now shows "Invalid URL!" for invalid instance URLs. (From upstream LinkSheet)
+- Translations updated from upstream LinkSheet.
 
 ### Fixed
 - Build fixes from upstream: a Parcelize compiler issue and a Kotlin 2.5 compile error in log file handling. (From upstream LinkSheet; no direct user change)
+- Bottom sheet now closes after opening an app, and the refusal toast no longer repeats. (From upstream LinkSheet)
+- App link verification is disabled when Shizuku integration is turned off. (From upstream LinkSheet)
+- Downloader now respects the configured request timeout. (From upstream LinkSheet)
+- Shizuku status now opens setup or install guidance instead of showing as enabled.
 
 ## [0.2.5] - 2026-12-20
 

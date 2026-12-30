@@ -114,7 +114,7 @@ class ImprovedIntentResolver(
 
     private fun emitEvent(event: ResolveEvent) {
         _events.tryEmit(event)
-        logger.debug(event.toString())
+        logger.debug { event.toString() }
     }
 
     private fun emitEventIf(predicate: Boolean, event: ResolveEvent) {
@@ -124,7 +124,7 @@ class ImprovedIntentResolver(
 
     private fun emitInteraction(interaction: ResolverInteraction) {
         _interactions.tryEmit(interaction)
-        logger.debug("Emitted interaction $interaction")
+        logger.debug { "Emitted interaction $interaction" }
     }
 
     private fun clearInteraction() = emitInteraction(ResolverInteraction.Clear)
@@ -150,7 +150,7 @@ class ImprovedIntentResolver(
         initState(ResolveEvent.Initialized, ResolverInteraction.Initialized)
         val canAccessInternet = networkStateService.isNetworkConnected
 
-        logger.debug("Referrer=${options.referrer}")
+        logger.debug { "Referrer=${options.referrer}" }
         val referringPackage = AndroidPackageUri.get(Scheme.AppScheme, options.referrer)
         val isReferrerBrowser =
             privateBrowsingService.isKnownBrowser(referringPackage?.packageName) != null
@@ -386,7 +386,7 @@ class ImprovedIntentResolver(
             resolveInfo = ruleResult.resolveInfo,
             browserCandidates = browsers,
         )
-        val (sortedApps, filtered) = appSorter.sort(
+        val [sortedApps, filtered] = appSorter.sort(
             appListWithRule,
             preferredApp,
             lastUsedApps,
@@ -567,7 +567,7 @@ class ImprovedIntentResolver(
         val deferred = async { block() }
 
         val cancelable = ResolverInteraction.Cancelable(event) {
-            logger.debug("Cancelling $deferred")
+            logger.debug { "Cancelling $deferred" }
             deferred.cancel()
         }
 
@@ -593,7 +593,7 @@ class ImprovedIntentResolver(
         val lastUsedApps = repository.getLastUsedForHostGroupedByPackage(uri)
             ?: return@withContext emptyMap()
 
-        val (result, delete) = packageLauncherService.hasLauncher(lastUsedApps.keys)
+        val [result, delete] = packageLauncherService.hasLauncher(lastUsedApps.keys)
         if (delete.isNotEmpty()) repository.delete(delete)
 
         lastUsedApps.filter { it.key in result }.toMap()
@@ -658,7 +658,7 @@ class ImprovedIntentResolver(
             if (result.isDownloadable()) return@withContext result
         }
 
-        downloader.checkIsDownloadable(url)
+        downloader.checkIsDownloadable(url, requestTimeout)
     }
 
     private suspend fun tryRunLibRedirect(
@@ -866,14 +866,14 @@ class ImprovedIntentResolver(
         followRedirectsAllowLocalNetwork: Boolean,
         followRedirectsAggressive: Boolean
     ): Uri? = withContext(dispatcher) {
-        logger.debug("Executing runRedirectResolver on ${Thread.currentThread().name}")
+        logger.debug { "Executing runRedirectResolver on ${Thread.currentThread().name}" }
         currentCoroutineContext().ensureActive()
         resolveModuleStatus.resolveIfEnabled(
             enabled = followRedirects,
             resolveModule = ResolveModule.Redirect,
             uri = uri
         ) { uriToResolve ->
-            logger.debug("Inside redirect func, on ${Thread.currentThread().name}")
+            logger.debug { "Inside redirect func, on ${Thread.currentThread().name}" }
 
             val resolvePredicate: ResolvePredicate = { uri ->
                 (!followRedirectsExternalService && !followOnlyKnownTrackers) || FastForward.isTracker(
@@ -908,7 +908,7 @@ class ImprovedIntentResolver(
         amp2HtmlAllowDarknets: Boolean,
         amp2HtmlAllowLocalNetwork: Boolean
     ): Uri? = withContext(dispatcher) {
-        logger.debug("Executing runAmp2HtmlResolver on ${Thread.currentThread().name}")
+        logger.debug { "Executing runAmp2HtmlResolver on ${Thread.currentThread().name}" }
 
         currentCoroutineContext().ensureActive()
         resolveModuleStatus.resolveIfEnabled(
@@ -916,7 +916,7 @@ class ImprovedIntentResolver(
             resolveModule = ResolveModule.Amp2Html,
             uri = uri
         ) { uriToResolve ->
-            logger.debug("Inside amp2html func, on ${Thread.currentThread().name}")
+            logger.debug { "Inside amp2html func, on ${Thread.currentThread().name}" }
 
             resolver.resolve(
                 uriToResolve,

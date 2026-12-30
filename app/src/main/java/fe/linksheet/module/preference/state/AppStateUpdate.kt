@@ -85,6 +85,13 @@ object NewDefaults20261214 : AppStateUpdate {
     }
 }
 
+object NewDefaults20261221 : AppStateUpdate {
+    override fun execute(experimentsRepository: ExperimentRepository) {
+        experimentsRepository.put(Experiments.newVlh, true)
+        experimentsRepository.put(Experiments.newShizuku, true)
+    }
+}
+
 private fun migrate(
     experimentsRepository: ExperimentRepository,
     preferenceRepository: AppPreferenceRepository,

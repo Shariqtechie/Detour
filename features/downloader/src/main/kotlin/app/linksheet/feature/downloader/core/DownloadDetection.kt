@@ -33,17 +33,23 @@ private val pageContentTypes = setOf(
     "text/javascript", "application/x-javascript", "image/svg+xml"
 )
 
+private fun String.lastExtension(): String? =
+    substringAfterLast('.', "").trim().takeIf { it.isNotEmpty() && it.length <= 10 }
+
 /** Extension of the last path segment. Null when the segment has no extension. */
-internal fun StdUrl.fileExtension(): String? {
-    val lastSegment = pathSegments.lastOrNull() ?: return null
-    return lastSegment.substringAfterLast('.', "").takeIf { it.isNotEmpty() && it.length <= 10 }
-}
+internal fun StdUrl.fileExtension(): String? = pathSegments.lastOrNull()?.lastExtension()
 
 /**
  * Instant, offline decision: does the URL path end in a well known file extension?
+ * When the path has no extension, a query parameter value such as `file=a.zip` also counts.
  */
 internal fun isDownloadUrlPath(url: StdUrl): Boolean {
-    return url.fileExtension()?.lowercase() in downloadExtensions
+    val extension = url.fileExtension()?.lowercase()
+    if (extension != null) return extension in downloadExtensions
+
+    return url.queryParams.any { (_, value) ->
+        value?.lastExtension()?.lowercase() in downloadExtensions
+    }
 }
 
 /**

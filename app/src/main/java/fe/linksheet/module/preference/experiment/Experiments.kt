@@ -30,13 +30,14 @@ object Experiments : PreferenceDefinition(
     val enableAnalytics = boolean(key = "experiment_enable_analytics", default = false)
     val noBottomSheetStateSave = boolean(key = "experiment_no_bottom_sheet_state_save")
     val linkEngine = boolean(key = "experiment_link_engine")
-    val newVlh = boolean(key = "experiment_new_vlh", default = false)
+    val newVlh = boolean(key = "experiment_new_vlh", default = true)
     val mergeWithPreferred = boolean(key = "experiment_vlh_merge_with_preferred", default = false)
-    val newShizuku = boolean(key = "experiment_new_shizuku")
+    val newShizuku = boolean(key = "experiment_new_shizuku", default = true)
     val newDomainRules = boolean(key = "experiment_new_domain_rules")
     val scenario = boolean(key = "experiment_scenario")
     val libRedirectCustomInstances = boolean(key = "libredirect_custom_instances")
     val parseTextUrlsToHttps = boolean(key = "experiment_intent_parse_urls_https_default", default = true)
+    val extractUrlFromClipboard = boolean(key = "experiment_extract_url_from_clipboard", default = false)
     val clearUrlsSkipUnchanged = boolean(key = "experiment_clear_urls_skip_unchanged", default = true)
 
     val experiments = listOf(
@@ -79,6 +80,10 @@ object Experiments : PreferenceDefinition(
             experiment(
                 "Parse URLs in text to https by default instead of http",
                 parseTextUrlsToHttps
+            ),
+            experiment(
+                "Extract URL from clipboard content instead of requiring clipboard content to be an URL",
+                extractUrlFromClipboard
             )
         ),
         group(
@@ -100,7 +105,7 @@ object Experiments : PreferenceDefinition(
     fun getActive(repository: ExperimentRepository): List<String> {
         val active = mutableListOf<String>()
 
-        for ((key, pref) in all) {
+        for ([key, pref] in all) {
             if (pref is Preference.Boolean && repository.get(pref)) active.add(key)
         }
 

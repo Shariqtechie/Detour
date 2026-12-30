@@ -89,9 +89,9 @@ class LinkEngine(
     ): R? {
         for (rule in filteredRules) {
             val ruleName = rule::class.simpleName ?: "Rule"
-            logger.debug("Checking rule $ruleName with input ${input.safeLogDescription()}")
+            logger.debug { "Checking rule $ruleName with input ${input.safeLogDescription()}" }
             val result = rule.checkRule(input)
-            logger.debug("Rule result is ${result?.safeLogDescription() ?: "null"}")
+            logger.debug { "Rule result is ${result?.safeLogDescription() ?: "null"}" }
             if (result == null) continue
             return result
         }
@@ -103,7 +103,7 @@ class LinkEngine(
     val events = _events.asStateFlow()
 
     private fun emitEvent(event: StepRuleInput) {
-        logger.debug("Emitting event ${event.safeLogDescription()}")
+        logger.debug { "Emitting event ${event.safeLogDescription()}" }
         _events.tryEmit(event)
     }
 
@@ -137,7 +137,7 @@ class LinkEngine(
             if (beforeStepResult is SkipStep) continue
 
             emitEvent(stepStart)
-            val (hasNewUrl, resultUrl) = runStep(context, step, mutUrl)
+            val [hasNewUrl, resultUrl] = runStep(context, step, mutUrl)
 
             val stepEnd = StepEnd(depth, step, url, hasNewUrl, resultUrl)
             val afterStepResult =
@@ -182,7 +182,7 @@ class LinkEngine(
 
         suspend fun <T : FetchResult> CoroutineScope.runFetcher(fetcher: LinkFetcher<T>) {
             if (!fetcher.enabled()) return
-            logger.debug("Fetching $fetcher")
+            logger.debug { "Fetching $fetcher" }
             if (!context.confirm(fetcher.id)) return
 
             val deferred = async { fetcher.fetch(resultUrl) }

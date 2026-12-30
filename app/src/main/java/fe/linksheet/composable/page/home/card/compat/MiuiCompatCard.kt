@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import app.linksheet.compose.preview.PreviewTheme
 import app.linksheet.feature.wiki.navigation.MarkdownViewerRoute
 import fe.android.compose.icon.iconPainter
 import fe.android.compose.text.StringResourceContent.Companion.textContent
@@ -17,7 +18,6 @@ import fe.composekit.component.ContentType
 import fe.composekit.component.card.AlertCard
 import fe.composekit.route.Route
 import fe.linksheet.R
-import fe.linksheet.composable.ui.PreviewTheme
 import fe.linksheet.util.LinkSheet
 
 fun LazyListScope.MiuiCompatCardWrapper(navigate: (Route) -> Unit, onClick: () -> Unit) {
@@ -42,7 +42,10 @@ fun MiuiCompatCard(navigate: (Route) -> Unit, onClick: () -> Unit) {
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Button(
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                ),
                 onClick = onClick
             ) {
                 Text(text = stringResource(id = R.string.settings_main_miui_compat__button_linksheet_auto_start_allow))

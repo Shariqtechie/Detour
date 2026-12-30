@@ -19,7 +19,6 @@ package app.linksheet.m3sheet.androidx.compose.material3_1_5_0_rc01
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.Orientation
@@ -283,10 +282,7 @@ internal fun BottomSheetImpl(
                 .draggableAnchors(state.anchoredDraggableState, Orientation.Vertical) { sheetSize,
                                                                                         constraints ->
 
-                    M3Log.d(
-                        "BottomSheet",
-                        "draggableAnchors: sheetSize=$sheetSize,constraints=$constraints"
-                    )
+                    M3Log.d { "draggableAnchors: sheetSize=$sheetSize,constraints=$constraints" }
 
                     val fullHeight = constraints.maxHeight.toFloat()
                     val sheetHeight = sheetSize.height.toFloat()
@@ -301,7 +297,7 @@ internal fun BottomSheetImpl(
                             Expanded at max(0f, fullHeight - sheetHeight)
                         }
                     }
-                    M3Log.d("BottomSheet", "draggableAnchors: newAnchors=$newAnchors")
+                    M3Log.d { "draggableAnchors: newAnchors=$newAnchors" }
 
                     val newTarget =
                         when (state.targetValue) {
@@ -322,7 +318,7 @@ internal fun BottomSheetImpl(
                             }
                         }
 
-                    M3Log.d("BottomSheet", "draggableAnchors: newTarget=$newTarget")
+                    M3Log.d { "draggableAnchors: newTarget=$newTarget" }
                     return@draggableAnchors newAnchors to newTarget
                 }
                 .anchoredDraggable(

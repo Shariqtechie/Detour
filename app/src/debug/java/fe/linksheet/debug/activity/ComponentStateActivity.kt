@@ -18,7 +18,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import fe.linksheet.activity.BaseComponentActivity
 import fe.linksheet.composable.ui.AppTheme
-import fe.linksheet.composable.util.DashedBorderBox
+import app.linksheet.compose.util.DashedBorderBox
 import fe.std.coroutines.RefreshableStateFlow
 import fe.composekit.lifecycle.collectRefreshableAsStateWithLifecycle
 import kotlinx.coroutines.launch
@@ -79,7 +79,7 @@ private fun ComponentStateScreen(context: Context) {
         Button(onClick = { scope.launch { stateFlow.refresh() }}) {
             Text(text = "Refresh")
         }
-        for ((flag, key) in settingFlags) {
+        for ([flag, key] in settingFlags) {
             Button(onClick = {
                 context.packageManager.setComponentEnabledSetting(
                     searchComponent,

@@ -106,7 +106,7 @@ open class IntentParser internal constructor(
     internal fun parseText(text: String, parseTextUrlsToHttps: Boolean): IResult<Uri> {
         var url = WebURLFinder(text).bestWebURL() ?: return +NoUriFoundRecoverableException(text)
 
-        if (!url.contains(":")) {
+        if (!url.contains("://")) {
             // This URL does not have a scheme, default to http://
             url = if (parseTextUrlsToHttps) {
                 "https://$url"

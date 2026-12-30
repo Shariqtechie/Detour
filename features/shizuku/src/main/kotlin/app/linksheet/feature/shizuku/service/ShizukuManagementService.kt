@@ -11,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import app.linksheet.api.eventbus.BroadcastEventBus
 import app.linksheet.api.eventbus.IntentEventHandler
 import app.linksheet.feature.shizuku.IShizukuUserService
+import app.linksheet.feature.shizuku.core.AppLinkTarget
 import app.linksheet.feature.shizuku.core.AutoDisableHandler
 import app.linksheet.feature.shizuku.core.CommandProcessor
 import app.linksheet.feature.shizuku.core.ShizukuShellCommandException
@@ -201,20 +202,21 @@ class ShizukuManagementService(
 
     private fun computeShizukuStatus(): ShizukuStatus {
         val managerIdentity = managerIdentity ?: return ShizukuStatus.Unknown
-        if (managerIdentity is ShizukuManagerIdentity.NotSelected || managerIdentity is ShizukuManagerIdentity.NotInstalled) {
-            return ShizukuStatus(installed = false, validSignature = false, running = false, permission = false)
+        if (managerIdentity is ShizukuManagerIdentity.NotSelected) {
+            return ShizukuStatus.NoManagerSelected
+        }
+        if (managerIdentity is ShizukuManagerIdentity.NotInstalled) {
+            return ShizukuStatus.SelectedManagerNotInstalled
         }
         if (managerIdentity is ShizukuManagerIdentity.CertMismatch) {
-            return ShizukuStatus(installed = true, validSignature = false, running = false, permission = false)
+            return ShizukuStatus.SelectedHasIncorrectSignature
         }
 
         val running = isShizukuRunning()
-        return ShizukuStatus(
-            installed = true,
-            validSignature = true,
-            running = running,
-            permission = if (running) checkPermission() else false
-        )
+        if(!running) {
+            return ShizukuStatus.RuntimeStatus(running = false, permission = null)
+        }
+        return ShizukuStatus.RuntimeStatus(running = true, permission = checkPermission())
     }
 
     fun requestPermission() {
@@ -239,7 +241,7 @@ class ShizukuManagementService(
         // Keep the provider enabled. Shizuku sends its binder to this provider when the app process
         // starts and again when Shizuku starts. If the provider is disabled at that moment, the
         // binder is lost until the app process starts again or Shizuku restarts.
-        logger.debug("Enabling $shizukuProviderComponent")
+        logger.debug { "Enabling $shizukuProviderComponent" }
         setComponentEnabledSetting(
             shizukuProviderComponent,
             ComponentEnabledStateFlags.COMPONENT_ENABLED_STATE_ENABLED,

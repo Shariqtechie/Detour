@@ -1,6 +1,7 @@
 package fe.linksheet.koin
 
 import android.app.Application
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
@@ -110,9 +111,11 @@ import fe.linksheet.module.versiontracker.VersionTracker
 import fe.linksheet.module.viewmodel.*
 import fe.linksheet.module.viewmodel.util.LogViewCommon
 import fe.linksheet.testlib.core.BaseUnitTest
+import fe.linksheet.usecase.ClipboardUseCase
 import io.ktor.client.*
 import io.ktor.client.engine.*
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
@@ -123,9 +126,8 @@ import org.koin.core.annotation.KoinExperimentalAPI
 import org.robolectric.annotation.Config
 import kotlin.time.Clock
 import kotlin.time.Duration
-import kotlin.time.ExperimentalTime
 
-@OptIn(KoinExperimentalAPI::class, ExperimentalTime::class)
+@OptIn(KoinExperimentalAPI::class)
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [Build.VERSION_CODES.BAKLAVA])
 internal class KoinModuleCheckTest : BaseUnitTest {
@@ -400,7 +402,8 @@ internal class KoinModuleCheckTest : BaseUnitTest {
         definition<ExportImportUseCase>(PreferenceRepository::class, Json::class, Toml::class),
         definition<RemoteConfigClient>(HttpClient::class),
         definition<RemoteConfigService>(WorkManager::class, StateFlow::class),
-        definition<GithubClient>(HttpClient::class)
+        definition<GithubClient>(HttpClient::class),
+        definition<ClipboardUseCase>(ClipboardManager::class, CoroutineScope::class)
     )
 
     @Test
