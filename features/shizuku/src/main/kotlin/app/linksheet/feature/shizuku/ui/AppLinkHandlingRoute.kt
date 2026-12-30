@@ -107,7 +107,7 @@ fun AppLinkHandlingRoute(
 
     var showResetDialog by remember { mutableStateOf(false) }
     val ready = AndroidVersion.isAtLeastApi31S() && enabled && status.allOk
-    val appListState = remember(rows) { listState(rows) }
+    val appListState = remember(rows?.size) { listState(rows) }
 
     if (showResetDialog) {
         ResetAppLinksConfirmationDialog(
@@ -201,7 +201,6 @@ fun AppLinkHandlingRoute(
             ) { row, padding, shape ->
                 AppLinkRowItem(
                     row = row,
-                    pending = row.appInfo.packageName in pending,
                     controlsEnabled = ready && !resetRunning,
                     padding = padding,
                     shape = shape,
@@ -265,15 +264,13 @@ fun AppLinkHandlingRoute(
 @Composable
 private fun AppLinkRowItem(
     row: AppLinkHandlingRow,
-    pending: Boolean,
     controlsEnabled: Boolean,
     padding: PaddingValues,
     shape: Shape,
     onToggle: (Boolean) -> Unit,
 ) {
-    val rowEnabled = controlsEnabled && !pending
     SwitchListItem(
-        enabled = rowEnabled.toEnabledContentSet(),
+        enabled = controlsEnabled.toEnabledContentSet(),
         shape = shape,
         padding = padding,
         position = ContentPosition.Trailing,
@@ -300,14 +297,8 @@ private fun AppLinkRowItem(
                         row.appInfo.hostSum
                     )
                 )
-                if (!row.appEnabled) {
-                    Text(text = stringResource(R.string.settings_shizuku__text_app_disabled))
-                }
                 if (row.suspended) {
                     Text(text = stringResource(R.string.settings_shizuku__text_suspended))
-                }
-                if (pending) {
-                    Text(text = stringResource(R.string.settings_shizuku__text_updating))
                 }
             }
         },

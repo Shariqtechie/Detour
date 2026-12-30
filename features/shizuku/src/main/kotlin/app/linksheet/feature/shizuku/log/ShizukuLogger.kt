@@ -3,6 +3,7 @@ package app.linksheet.feature.shizuku.log
 import android.os.Build
 import app.linksheet.feature.shizuku.ShizukuCommandResult
 import rikka.shizuku.Shizuku
+import java.util.concurrent.atomic.AtomicReference
 
 interface ShizukuLogger {
     fun info(category: String, message: String, detail: String? = null)
@@ -25,6 +26,8 @@ object NoOpShizukuLogger : ShizukuLogger {
 class DefaultShizukuLogger(
     private val store: ShizukuLogStore,
 ) : ShizukuLogger {
+    private val pendingEnvironment = AtomicReference<ShizukuLogEntry?>(null)
+
     override fun info(category: String, message: String, detail: String?) {
         write(ShizukuLogEntry.LEVEL_INFO, category, message, detail)
     }
@@ -39,11 +42,16 @@ class DefaultShizukuLogger(
     }
 
     override fun logEnvironment() {
+        // Hold the snapshot until a real entry follows, so a lifecycle-only init writes nothing.
         val shizukuVersion = runCatching { Shizuku.getVersion() }.getOrElse { -1 }
-        info(
-            category = "Lifecycle",
-            message = "Shizuku environment snapshot",
-            detail = "androidSdk=${Build.VERSION.SDK_INT}, shizukuVersion=$shizukuVersion, device=${Build.MANUFACTURER} ${Build.MODEL}"
+        pendingEnvironment.set(
+            ShizukuLogEntry(
+                time = System.currentTimeMillis(),
+                level = ShizukuLogEntry.LEVEL_INFO,
+                category = "Lifecycle",
+                message = "Shizuku environment snapshot",
+                detail = "androidSdk=${Build.VERSION.SDK_INT}, shizukuVersion=$shizukuVersion, device=${Build.MANUFACTURER} ${Build.MODEL}",
+            )
         )
     }
 
@@ -72,6 +80,7 @@ class DefaultShizukuLogger(
     }
 
     private fun write(level: String, category: String, message: String, detail: String?) {
+        pendingEnvironment.getAndSet(null)?.let(store::append)
         store.append(
             ShizukuLogEntry(
                 time = System.currentTimeMillis(),

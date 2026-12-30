@@ -32,7 +32,6 @@ import kotlinx.coroutines.withContext
 data class AppLinkHandlingRow(
     val appInfo: DomainVerificationAppInfo,
     val allowed: Boolean,
-    val appEnabled: Boolean,
     val suspended: Boolean,
 )
 
@@ -121,7 +120,6 @@ class AppLinkHandlingViewModel(
         return AppLinkHandlingRow(
             appInfo = info,
             allowed = info.linkHandling == LinkHandling.Allowed,
-            appEnabled = applicationInfo?.enabled ?: true,
             suspended = suspended,
         )
     }
@@ -136,6 +134,11 @@ class AppLinkHandlingViewModel(
             return
         }
         _pending.update { it + packageName }
+        _rows.update { list ->
+            list?.map { row ->
+                if (row.appInfo.packageName == packageName) row.copy(allowed = allowed) else row
+            }
+        }
         writeQueue.trySend(ToggleRequest(packageName, allowed))
     }
 

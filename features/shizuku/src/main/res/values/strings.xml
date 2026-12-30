@@ -40,7 +40,6 @@
     <string name="settings_shizuku__text_could_not_load_apps">Could not load apps</string>
     <string name="settings_shizuku__text_could_not_change_setting">Could not change this setting</string>
     <string name="settings_shizuku__text_could_not_reset_app_links">Could not reset app links</string>
-    <string name="settings_shizuku__text_app_disabled">App disabled</string>
     <string name="settings_shizuku__text_suspended">Suspended</string>
     <string name="settings_shizuku__text_updating">Updating…</string>
     <string name="settings_shizuku__text_android_did_not_allow">Android did not allow this change</string>
