@@ -1,6 +1,8 @@
 package app.linksheet.feature.app.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -47,6 +50,7 @@ fun <T : IAppInfo> AppListPage(
     itemsTransform: (List<T>) -> List<T> = { it },
     noItems: Int? = null,
     notFound: Int? = null,
+    hideContentWhileLoading: Boolean = false,
     listItem: @Composable LazyItemScope.(T, PaddingValues, Shape) -> Unit
 ) {
     val appListState by appListModel.appsFiltered.collectAsStateWithLifecycle()
@@ -57,6 +61,8 @@ fun <T : IAppInfo> AppListPage(
         listState(list = items, filter = searchFilter)
     }
     val isRefreshing = appListState?.isLoading ?: true
+    val hideContent = hideContentWhileLoading && items == null
+    val showContent = !hideContent
 
     SaneSettingsScaffold(
         topBar = {
@@ -76,42 +82,55 @@ fun <T : IAppInfo> AppListPage(
             onRefresh = appListModel::refresh,
             state = refreshState,
             indicator = {
-                @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-                PullToRefreshDefaults.LoadingIndicator(
-                    state = refreshState,
-                    isRefreshing = isRefreshing,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
+                if (!hideContent) {
+                    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+                    PullToRefreshDefaults.LoadingIndicator(
+                        state = refreshState,
+                        isRefreshing = isRefreshing,
+                        modifier = Modifier.align(Alignment.TopCenter),
+                    )
+                }
             }
         ) {
-            SaneLazyColumnLayout(
-                state = lazyListState,
-                padding = CommonDefaults.EmptyPadding
-            ) {
-                header?.invoke(this)
-                item(key = "0") {
-                    // Works around odd re-order scroll behavior: https://issuetracker.google.com/issues/234223556
+            if (hideContent) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
                 }
-                appList(
-                    listState = listState,
-                    list = items,
-                    listKey = IAppInfo::uniqueKey,
-                    noItems = noItems,
-                    notFound = notFound,
-                    content = listItem
-                )
-                footer?.invoke(this)
             }
 
-            InternalLazyColumnScrollbar(
-                modifier = Modifier.padding(paddingValues = WindowInsets.navigationBars.asPaddingValues()),
-                state = lazyListState,
-                settings = ScrollbarSettings.Default.copy(
+            if (showContent) {
+                SaneLazyColumnLayout(
+                    state = lazyListState,
+                    padding = CommonDefaults.EmptyPadding
+                ) {
+                    header?.invoke(this)
+                    item(key = "0") {
+                        // Works around odd re-order scroll behavior: https://issuetracker.google.com/issues/234223556
+                    }
+                    appList(
+                        listState = listState,
+                        list = items,
+                        listKey = IAppInfo::uniqueKey,
+                        noItems = noItems,
+                        notFound = notFound,
+                        content = listItem
+                    )
+                    footer?.invoke(this)
+                }
+
+                InternalLazyColumnScrollbar(
+                    modifier = Modifier.padding(paddingValues = WindowInsets.navigationBars.asPaddingValues()),
+                    state = lazyListState,
+                    settings = ScrollbarSettings.Default.copy(
 //                        alwaysShowScrollbar = true,
-                    thumbSelectedColor = MaterialTheme.colorScheme.primary,
-                    thumbUnselectedColor = MaterialTheme.colorScheme.primary
+                        thumbSelectedColor = MaterialTheme.colorScheme.primary,
+                        thumbUnselectedColor = MaterialTheme.colorScheme.primary
+                    )
                 )
-            )
+            }
         }
     }
 }

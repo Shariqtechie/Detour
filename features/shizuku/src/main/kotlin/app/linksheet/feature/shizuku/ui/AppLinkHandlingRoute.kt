@@ -126,6 +126,7 @@ fun AppLinkHandlingRoute(
         onBackPressed = onBackPressed,
         noItems = if (loadFailed) null else R.string.settings_shizuku__text_no_apps,
         notFound = if (loadFailed) null else R.string.settings_shizuku__text_no_matching_apps,
+        hideContentWhileLoading = true,
         header = {
             item(key = "app_link_handling_actions", contentType = ContentType.SingleGroupItem) {
                 Row(
