@@ -9,11 +9,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
@@ -37,6 +34,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
@@ -142,7 +140,6 @@ fun AppConfigRoute(
         onBackPressed = onBackPressed,
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                modifier = Modifier.padding(paddingValues = WindowInsets.navigationBars.asPaddingValues()),
                 text = { Text(text = stringResource(id = R.string.settings_app_config__button_add_item)) },
                 icon = { Icon(imageVector = Icons.Outlined.Add, contentDescription = null) },
                 onClick = {
@@ -410,6 +407,7 @@ private fun SaneScaffoldSettingsPage2(
         },
         floatingActionButton = floatingActionButton,
         floatingActionButtonPosition = floatingActionButtonPosition,
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
         content = { padding ->
             SaneLazyColumnLayout(
                 state = state,

@@ -1,9 +1,6 @@
 package fe.linksheet.composable.page.settings.app
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -37,7 +34,6 @@ fun RuleOverviewRoute(
         onBackPressed = onBackPressed,
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                modifier = Modifier.padding(paddingValues = WindowInsets.navigationBars.asPaddingValues()),
                 text = { Text(text = stringResource(id = R.string.settings_app_config_rules__btn_new_rule)) },
                 icon = { Icon(imageVector = Icons.Outlined.Add, contentDescription = null) },
                 onClick = {

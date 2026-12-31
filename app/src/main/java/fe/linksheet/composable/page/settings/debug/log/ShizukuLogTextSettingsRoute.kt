@@ -4,9 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Share
@@ -94,7 +91,6 @@ fun ShizukuLogTextSettingsRoute(
         floatingActionButton = {
             if (listState == ListState.Items) {
                 FloatingActionButton(
-                    modifier = Modifier.padding(paddingValues = WindowInsets.navigationBars.asPaddingValues()),
                     onClick = { showShareDialog = true }
                 ) {
                     Icon(

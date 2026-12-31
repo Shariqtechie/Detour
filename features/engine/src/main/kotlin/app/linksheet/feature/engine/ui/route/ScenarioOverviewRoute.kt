@@ -151,7 +151,6 @@ private fun ScenarioOverviewRouteInternal(
         },
         floatingActionButton = {
             FloatingActionButton(
-                modifier = Modifier.padding(paddingValues = WindowInsets.navigationBars.asPaddingValues()),
                 onClick = { newScenarioDialog.open() }
             ) {
                 Icon(

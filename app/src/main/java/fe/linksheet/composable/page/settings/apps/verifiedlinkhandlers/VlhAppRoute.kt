@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
@@ -28,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
@@ -140,6 +138,7 @@ private fun VlhAppRouteInternal(
     }
 
     SaneSettingsScaffold(
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
         topBar = {
             SearchTopAppBar(
                 titleContent = text(title),
@@ -176,7 +175,6 @@ private fun VlhAppRouteInternal(
         floatingActionButton = {
             if (vlhStateHolder.hasChanges) {
                 ExtendedFloatingActionButton(
-                    modifier = Modifier.padding(paddingValues = WindowInsets.navigationBars.asPaddingValues()),
                     text = { Text(text = stringResource(id = CommonR.string.generic__button_text_save)) },
                     icon = {
                         Icon(
@@ -225,7 +223,6 @@ private fun VlhAppRouteInternal(
                     }
                 }
                 InternalLazyColumnScrollbar(
-                    modifier = Modifier.padding(paddingValues = WindowInsets.navigationBars.asPaddingValues()),
                     state = lazyListState,
                     settings = ScrollbarSettings.Default.copy(
 //                        alwaysShowScrollbar = true,

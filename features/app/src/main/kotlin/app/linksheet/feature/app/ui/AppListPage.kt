@@ -4,9 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -14,6 +11,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
@@ -65,6 +63,7 @@ fun <T : IAppInfo> AppListPage(
     val showContent = !hideContent
 
     SaneSettingsScaffold(
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
         topBar = {
             AppFilterSearchTopAppBar(
                 appListModel = appListModel,
@@ -122,7 +121,6 @@ fun <T : IAppInfo> AppListPage(
                 }
 
                 InternalLazyColumnScrollbar(
-                    modifier = Modifier.padding(paddingValues = WindowInsets.navigationBars.asPaddingValues()),
                     state = lazyListState,
                     settings = ScrollbarSettings.Default.copy(
 //                        alwaysShowScrollbar = true,

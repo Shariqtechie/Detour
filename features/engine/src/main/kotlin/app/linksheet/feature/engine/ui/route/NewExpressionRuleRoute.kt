@@ -1,10 +1,7 @@
 package app.linksheet.feature.engine.ui.route
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -81,7 +78,6 @@ private fun NewExpressionRuleInternal(
         onBackPressed = onBackPressed,
         floatingActionButton = {
             FloatingActionButton(
-                modifier = Modifier.padding(paddingValues = WindowInsets.navigationBars.asPaddingValues()),
                 onClick = {
 
                 }

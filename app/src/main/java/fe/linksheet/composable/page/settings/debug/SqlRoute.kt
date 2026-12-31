@@ -53,7 +53,6 @@ private fun SqlRouteInternal(
         onBackPressed = onBackPressed,
         floatingActionButton = {
             FloatingActionButton(
-                modifier = Modifier.padding(paddingValues = WindowInsets.navigationBars.asPaddingValues()),
                 onClick = { runSql(textState.text.toString()) }
             ) {
                 Icon(imageVector = Icons.AutoMirrored.Rounded.Send, contentDescription = null)

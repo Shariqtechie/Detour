@@ -109,7 +109,6 @@ private fun LibRedirectServiceSettingsRouteInternal(
         floatingActionButton = {
             if (customInstancesExperiment) {
                 FloatingActionButton(
-                    modifier = Modifier.padding(paddingValues = WindowInsets.navigationBars.asPaddingValues()),
                     onClick = {
                         libRedirectDialog.open()
                     }

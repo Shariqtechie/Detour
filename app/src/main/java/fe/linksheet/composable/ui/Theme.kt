@@ -30,6 +30,7 @@ import fe.android.span.helper.LocalLinkAnnotationStyle
 import fe.android.span.helper.LocalLinkTags
 import fe.composekit.preference.collectAsStateWithLifecycle
 import fe.linksheet.activity.BaseComponentActivity
+import fe.composekit.component.page.LocalSaneScaffoldSettingsPageOverride
 import fe.linksheet.module.viewmodel.RootViewModel
 import fe.linksheet.util.LinkSheetLinkTags
 import org.koin.compose.koinInject
@@ -111,6 +112,7 @@ fun AppTheme(
 
     val linkAssets by themeSettingsViewModel.linkAssets.collectAsStateWithLifecycle()
     CompositionLocalProvider(
+        LocalSaneScaffoldSettingsPageOverride provides FullInsetsSettingsScaffold,
         LocalHapticFeedbackInteraction provides hapticFeedbackInteraction,
         LocalLinkAnnotationStyle provides linkAnnotationStyle,
         LocalLinkTags provides LinkSheetLinkTags(urlIds = linkAssets),
