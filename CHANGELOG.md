@@ -11,10 +11,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bottom sheet: an app that has an activity label, such as the current tab name, now shows it as "App (Label)" in the list and grid. (From upstream LinkSheet)
 - Shizuku (experimental, behind "Enable Shizuku" in Settings > Advanced > Experiments): new "App link handling" screen. It lists the apps that can open supported links, with one switch per app. These switches do the same as Android Settings > Apps > [app] > Open supported links. The screen also has a "Reset link verification" action with a confirmation dialog.
 - Shizuku logs (experimental, behind "Enable Shizuku logs screen" in Settings > Advanced > Experiments): a new screen shows the Shizuku logs for each session, with a viewer and a delete action.
+- New experiment: extract a URL from clipboard content instead of requiring the clipboard content to be a URL. Off by default. (From upstream LinkSheet)
+- The new verified link handlers page and Shizuku integration are now on by default.
 
 ### Improved
 - Small settings layout cleanup: the privacy settings page now uses the shared spacer and divider items. (From upstream LinkSheet)
 - The log sessions screen now shows the session info as the title and the number of entries below it. A new "Delete all logs" action deletes all saved sessions after a confirmation dialog.
+- Download detection now recognizes links where the file name is in a query parameter, such as `download?file=a.zip`.
+- Shizuku integration UI is more consistent. (From upstream LinkSheet)
+- Default browser state is kept when returning to the home page. (From upstream LinkSheet)
+- Red buttons now use matching text color. (From upstream LinkSheet)
+- The large app bar no longer flashes grey while collapsing. (From upstream LinkSheet)
+- LibRedirect now shows "Invalid URL!" for invalid instance URLs. (From upstream LinkSheet)
+- Translations updated from upstream LinkSheet.
+
+### Fixed
+- Bottom sheet now closes after opening an app, and the refusal toast no longer repeats. (From upstream LinkSheet)
+- App link verification is disabled when Shizuku integration is turned off. (From upstream LinkSheet)
+- Downloader now respects the configured request timeout. (From upstream LinkSheet)
+- Shizuku status now opens setup or install guidance instead of showing as enabled.
 
 ## [0.2.5] - 2026-12-20
 

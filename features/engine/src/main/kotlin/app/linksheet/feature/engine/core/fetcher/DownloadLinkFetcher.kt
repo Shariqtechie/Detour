@@ -29,7 +29,7 @@ class DownloadLinkFetcher(
             }
         }
 
-        val result = downloader.checkIsDownloadable(url)
+        val result = downloader.checkIsDownloadable(url, requestTimeout())
         result.toFetchResult()
     }
 }

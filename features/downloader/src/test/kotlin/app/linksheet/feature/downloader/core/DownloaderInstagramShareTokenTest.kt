@@ -7,6 +7,7 @@ import fe.std.uri.toStdUrlOrThrow
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondOk
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -23,14 +24,14 @@ internal class DownloaderInstagramShareTokenTest {
 
         assertThat(downloader.checkIsDownloadable(shareUrl))
             .isEqualTo(DownloadCheckResult.NonDownloadable)
-        assertThat(downloader.isNonHtmlContentUri(shareUrl))
+        assertThat(downloader.isNonHtmlContentUri(shareUrl, 15))
             .isEqualTo(DownloadCheckResult.NonDownloadable)
         assertThat(downloader.cachedDownloadCheck(shareUrl)).isNull()
         assertThat(requestCount).isEqualTo(0)
     }
 
     @Test
-    fun `canonical Instagram URL remains eligible for a download check`() = runTest {
+    fun `canonical Instagram URL remains eligible for a download check`() = runBlocking {
         var requestCount = 0
         val client = HttpClient(MockEngine {
             requestCount++

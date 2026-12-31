@@ -23,8 +23,8 @@ import app.linksheet.compose.extension.listHelper
 import app.linksheet.compose.page.SaneScaffoldSettingsPage
 import app.linksheet.compose.util.listState
 import fe.android.compose.content.OptionalContent
-import fe.android.compose.dialog.helper.confirm.ConfirmActionDialog
-import fe.android.compose.dialog.helper.confirm.rememberConfirmActionDialog
+import fe.android.compose.dialog.helper.input.InputResultDialog
+import fe.android.compose.dialog.helper.input.rememberInputResultDialogState
 import fe.android.compose.feedback.FeedbackType
 import fe.android.compose.feedback.LocalHapticFeedbackInteraction
 import fe.android.compose.feedback.wrap
@@ -64,17 +64,19 @@ fun LogSettingsRoute(
         viewModel.logPersistService.startupTime.localizedString()
     }
 
-    val confirmDeleteDialog = rememberConfirmActionDialog<String>()
+    val confirmDeleteDialog = rememberInputResultDialogState<String, String>()
     var showDeleteAllDialog by remember { mutableStateOf(false) }
 
-    ConfirmActionDialog(
+    InputResultDialog(
         state = confirmDeleteDialog,
-        onConfirm = { sessionId -> viewModel.deleteFileAsync(sessionId) },
-        onDismiss = { _ -> }
-    ) {
+        onClose = { sessionId -> viewModel.deleteFileAsync(sessionId) },
+        onDismiss = { }
+    ) { sessionId ->
         DeleteLogDialog(
             dismiss = interaction.wrap(FeedbackType.Decline, confirmDeleteDialog::dismiss),
-            confirm = interaction.wrap(FeedbackType.Confirm, confirmDeleteDialog::confirm),
+            confirm = interaction.wrap(FeedbackType.Confirm) {
+                confirmDeleteDialog.close(sessionId)
+            },
         )
     }
 

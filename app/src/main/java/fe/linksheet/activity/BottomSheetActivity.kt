@@ -30,6 +30,7 @@ import app.linksheet.mozilla.components.support.utils.WebURLFinder
 import app.linksheet.mozilla.components.support.utils.toSafeIntent
 import fe.android.compose.extension.thenIf
 import fe.composekit.extension.setText
+import fe.composekit.intent.toDebugString
 import fe.composekit.mozilla.components.support.base.log.logger.Logger
 import fe.composekit.preference.collectAsStateWithLifecycle
 import fe.linksheet.R
@@ -100,21 +101,17 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
     private var editedUrl: String? = null
 
     private val launcher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        Log.d(BottomSheetActivity::class.simpleName, "Received result for $result")
-        // Apps may "refuse" to handle an intent and return back to LinkSheet instantly
-        // * Amazon does this for Prime links, which results in a new intent being passed to onNewIntent
-        // (and subsequently being written to latestNewIntent) and RESULT_CANCELED
-        // * Hermit also sends RESULT_CANCELED for some reason, but doesn't provide a new intent first, meaning we can
-        // still differentiate between a successful and a non-successful launch using the condition below
-        if (result.resultCode == RESULT_OK || viewModel.latestNewIntentFlow.value == null) {
-            finish()
-        } else {
-            showToast(
-                textId = R.string.bottom_sheet__event_app_refusal,
-                duration = Toast.LENGTH_LONG,
-                uiThread = true
-            )
-        }
+        logger.debug { "Received result code ${result.resultCode}; data=${result.data?.toDebugString()}" }
+        // Apps may "refuse" to handle an intent and return back to LinkSheet instantly, show a toast in that case
+        // TODO: Fix
+//        if (result.resultCode == RESULT_OK) {
+//            finish()
+//        } else {
+//            showToast(
+//                textId = R.string.bottom_sheet__event_app_refusal,
+//                duration = Toast.LENGTH_LONG,
+//            )
+//        }
     }
     private val launchHandler = LaunchHandler(launcher)
 
@@ -141,7 +138,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
         ComposeMaterial3Flags.isModalBottomSheetStateRestorationFixEnabled = false
 
         window.decorView.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
-            logger.debug("Activity window size: ${view.width}x${view.height}")
+            logger.debug { "Activity window size: ${view.width}x${view.height}" }
         }
 
         lifecycleScope.launch {
@@ -218,7 +215,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
         val sheetContentType = resolveResult::class
         LaunchedEffect(key1 = sheetContentType) {
             val expand = resolveResult != BottomSheetState.Pending
-            logger.debug("Resolve result: ${resolveResult.safeLogDescription()}, will expand=$expand")
+            logger.debug { "Resolve result: ${resolveResult.safeLogDescription()}, will expand=$expand" }
             if (expand) {
                 // Need to do this in a separate effect as otherwise the preview image seems to mess up the layout-ing
                 if (viewModel.expandFully.value) {
@@ -243,9 +240,10 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
         }
 
         LaunchedEffect(key1 = interaction) {
-            logger.debug("Interaction=$interaction, isClear=${interaction == ResolverInteraction.Clear}, " +
-                        "isInitialized=${interaction == ResolverInteraction.Initialized}"
-            )
+            logger.debug {
+                "Interaction=$interaction, isClear=${interaction == ResolverInteraction.Clear}, " +
+                    "isInitialized=${interaction == ResolverInteraction.Initialized}"
+            }
             if (resolveResult == BottomSheetState.Pending && interaction != ResolverInteraction.Initialized) {
                 // Request resize on interaction change to accommodate interaction UI
                 sheetState.expand()
@@ -253,14 +251,14 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
         }
 
         LaunchedEffect(key1 = event) {
-            logger.debug("Latest event: $event")
+            logger.debug { "Latest event: $event" }
         }
 
         val controller = remember {
             DefaultBottomSheetStateController(
                 editorLauncher = editorLauncher,
                 dispatch = { interaction ->
-                    logger.debug("Received interaction $interaction")
+                    logger.debug { "Received interaction $interaction" }
                     handleInteraction(
                         interaction = interaction,
                         resolveResult = resolveResult,
@@ -287,7 +285,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
                 .debugBorder(debug, 1.dp, Color.Red)
                 .thenIf(bottomSheetLog) { modifier ->
                     modifier.onPlaced {
-                        logger.debug("Bottom sheet placed; size=${it.size}, parent coords=${it.parentCoordinates?.size}")
+                        logger.debug { "Bottom sheet placed; size=${it.size}, parent coords=${it.parentCoordinates?.size}" }
                     }
                 },
             debug = debug,
@@ -307,7 +305,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
             sheetContent = { modifier ->
                 if (bottomSheetLog) {
                     SideEffect {
-                        logger.debug("Sheet content for result=${resolveResult.safeLogDescription()}, event=$event, interaction=$interaction")
+                        logger.debug { "Sheet content for result=${resolveResult.safeLogDescription()}, event=$event, interaction=$interaction" }
                     }
                 }
                 SheetContent(
@@ -569,7 +567,10 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
             }
             is LaunchIntent -> {
                 val result = launchHandler.start(intent.intent)
-                if (result !is LaunchFailure) return
+                if (result !is LaunchFailure) {
+                    finish()
+                    return
+                }
 
                 logLaunchFailure(logger, result)
                 val textId = when (result) {
@@ -603,19 +604,19 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
 
     override fun onStop() {
         super.onStop()
-        logger.debug("onStop")
+        logger.debug { "onStop" }
 
         finish()
     }
 
     override fun onResume() {
         super.onResume()
-        logger.debug("onResume")
+        logger.debug { "onResume" }
     }
 
     override fun onPause() {
         super.onPause()
-        logger.debug("onPause")
+        logger.debug { "onPause" }
     }
 
     fun setInitialIntent(intent: Intent) {
@@ -627,7 +628,7 @@ class BottomSheetActivity : BaseComponentActivity(), KoinComponent {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        logger.debug("onNewIntent: ${intent.safeLogDescription()}")
+        logger.debug { "onNewIntent: ${intent.safeLogDescription()}" }
 
         rememberOpenedIntent(intent)
         viewModel.tryEmitIntent(null, intent)

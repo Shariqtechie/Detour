@@ -12,6 +12,8 @@ import fe.std.result.isFailure
 import fe.std.result.tryCatch
 import fe.std.uri.StdUrl
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeoutConfig
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
 import io.ktor.client.request.head
 import io.ktor.client.request.headers
@@ -50,7 +52,7 @@ class Downloader(
         }
 
         val lastSegment = url.pathSegments.lastOrNull() ?: return DownloadCheckResult.MimeTypeDetectionFailed
-        val (fileNameOnly, extension) = getFileNameAndExtension(lastSegment)
+        val [fileNameOnly, extension] = getFileNameAndExtension(lastSegment)
         if (extension == null) return DownloadCheckResult.MimeTypeDetectionFailed
 
         val mimeType = KnownMimeTypes.getMimeTypeForExtensionOrNull(extension)
@@ -59,12 +61,18 @@ class Downloader(
         return Downloadable("$fileNameOnly.$extension", mimeType)
     }
 
-    suspend fun isNonHtmlContentUri(url: StdUrl): DownloadCheckResult {
+    suspend fun isNonHtmlContentUri(url: StdUrl, requestTimeout: Int): DownloadCheckResult {
         if (InstagramShareTokenPolicy.containsToken(url.toString())) {
             return DownloadCheckResult.NonDownloadable
         }
 
-        val result = tryCatch { client.get(urlString = url.toString()) }
+        val result = tryCatch {
+            client.get(urlString = url.toString()) {
+                timeout {
+                    requestTimeoutMillis = timeoutMillis(requestTimeout)
+                }
+            }
+        }
 
         if (result.isFailure()) return DownloadCheckResult.NonDownloadable
         val value = result.value
@@ -84,11 +92,11 @@ class Downloader(
 
     /**
      * Detects whether [url] serves a file. An instant URL path check runs first, then a HEAD request
-     * (falling back to a one byte ranged GET when HEAD is rejected) inside an overall budget of about
-     * two seconds. Never downloads the body. The answer is cached, so the same link is not checked
+     * (falling back to a one byte ranged GET when HEAD is rejected) inside the configured request timeout.
+     * Never downloads the body. The answer is cached, so the same link is not checked
      * against the server again.
      */
-    suspend fun checkIsDownloadable(url: StdUrl): DownloadCheckResult {
+    suspend fun checkIsDownloadable(url: StdUrl, requestTimeout: Int = 15): DownloadCheckResult {
         if (InstagramShareTokenPolicy.containsToken(url.toString())) {
             return DownloadCheckResult.NonDownloadable
         }
@@ -96,7 +104,7 @@ class Downloader(
         val key = url.toString()
         checkCache.get(key)?.let { return it }
 
-        val result = checkIsDownloadableUncached(url)
+        val result = checkIsDownloadableUncached(url, requestTimeout)
         if (result != null) checkCache.put(key, result)
 
         return result ?: DownloadCheckResult.NonDownloadable
@@ -107,14 +115,14 @@ class Downloader(
      * or answered with an error status. Such an answer is not cached, so the next check can try
      * again instead of remembering a wrong result.
      */
-    private suspend fun checkIsDownloadableUncached(url: StdUrl): DownloadCheckResult? {
+    private suspend fun checkIsDownloadableUncached(url: StdUrl, requestTimeout: Int): DownloadCheckResult? {
         if (isDownloadUrlPath(url)) {
             val fileName = url.pathSegments.lastOrNull() ?: "download"
             return Downloadable(fileName, downloadMimeTypeForFileName(fileName))
         }
 
-        return withTimeoutOrNull(NETWORK_BUDGET_MS) {
-            val response = headOrRangeGet(url) ?: return@withTimeoutOrNull null
+        return withTimeoutOrNull(timeoutMillis(requestTimeout)) {
+            val response = headOrRangeGet(url, requestTimeout) ?: return@withTimeoutOrNull null
             if (!response.status.isSuccess()) return@withTimeoutOrNull null
 
             val header = response.contentDisposition()
@@ -135,8 +143,14 @@ class Downloader(
      * HEAD first; servers which reject HEAD (405/501) are re-queried with a one byte range GET, reading
      * headers only. Returns null when neither request could be made.
      */
-    private suspend fun headOrRangeGet(url: StdUrl): HttpResponse? {
-        val head = tryCatch { client.head(urlString = url.toString()) }
+    private suspend fun headOrRangeGet(url: StdUrl, requestTimeout: Int): HttpResponse? {
+        val head = tryCatch {
+            client.head(urlString = url.toString()) {
+                timeout {
+                    requestTimeoutMillis = timeoutMillis(requestTimeout)
+                }
+            }
+        }
         if (head.isFailure()) return null
 
         val response = head.value
@@ -146,6 +160,9 @@ class Downloader(
 
         return tryCatch {
             client.get(urlString = url.toString()) {
+                timeout {
+                    requestTimeoutMillis = timeoutMillis(requestTimeout)
+                }
                 headers { append("Range", "bytes=0-0") }
             }
         }.getOrNull()
@@ -174,7 +191,7 @@ class Downloader(
         }
 
         val lastSegment = request.url.segments.lastOrNull() ?: return null
-        val (fileNameOnly, segmentExtension) = getFileNameAndExtension(lastSegment)
+        val [fileNameOnly, segmentExtension] = getFileNameAndExtension(lastSegment)
         if (segmentExtension != null) {
             if (contentTypeExtension != null && contentTypeExtension != segmentExtension) {
                 return Downloadable("$fileNameOnly.$contentTypeExtension", contentType)
@@ -190,8 +207,10 @@ class Downloader(
         return Downloadable(lastSegment, contentType)
     }
 
+    private fun timeoutMillis(requestTimeout: Int): Long =
+        (requestTimeout * 1000L).takeIf { it > 0L } ?: HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+
     private companion object {
-        private const val NETWORK_BUDGET_MS = 2_000L
         private const val CACHE_TTL_MS = 5 * 60 * 1000L
     }
 }

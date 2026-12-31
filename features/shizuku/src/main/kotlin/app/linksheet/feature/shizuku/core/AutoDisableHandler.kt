@@ -53,7 +53,7 @@ class AutoDisableHandler(
 
         if (!isAllowed()) return
         if (!AndroidVersion.isAtLeastApi31S()) return
-        logger.debug("Disabling link handling for $packageName")
+        logger.debug { "Disabling link handling for $packageName" }
         scope.launch(Dispatchers.IO) {
             tryCatch {
                 setLinkHandlingAllowed(packageName, false)

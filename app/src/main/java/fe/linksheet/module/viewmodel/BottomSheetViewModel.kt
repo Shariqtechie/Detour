@@ -34,7 +34,13 @@ import fe.composekit.mozilla.components.support.base.log.logger.Logger
 import fe.composekit.preference.asFunction
 import fe.linksheet.R
 import fe.linksheet.activity.BottomSheetActivity
-import fe.linksheet.activity.bottomsheet.*
+import fe.linksheet.activity.bottomsheet.AppClickInteraction
+import fe.linksheet.activity.bottomsheet.AppInteraction
+import fe.linksheet.activity.bottomsheet.ChoiceButtonInteraction
+import fe.linksheet.activity.bottomsheet.ClickModifier
+import fe.linksheet.activity.bottomsheet.ClickType
+import fe.linksheet.activity.bottomsheet.PreferredAppChoiceButtonInteraction
+import fe.linksheet.activity.bottomsheet.TapConfig
 import fe.linksheet.extension.android.tryStartActivity
 import fe.linksheet.module.database.entity.AppSelectionHistory
 import fe.linksheet.module.database.entity.PreferredApp
@@ -243,7 +249,7 @@ class BottomSheetViewModel(
     private suspend fun buildBottomSheetState(resolveResult: IntentResolveResult): BottomSheetState {
         return when(resolveResult) {
             is IntentResolveResult.Default -> {
-                val infoState= buildPrivateBrowsingInfoState(resolveResult)
+                val infoState = buildPrivateBrowsingInfoState(resolveResult)
                 val downloadable = resolveResult.downloadable as? DownloadCheckResult.Downloadable
                 val url = resolveResult.uri?.toString()
                 val downloadManagers = if (
@@ -279,7 +285,7 @@ class BottomSheetViewModel(
         get() = component?.let { it.packageName to it } ?: (`package` to null)
 
     private suspend fun persistSelectedIntent(intent: Intent, always: Boolean) {
-        val (packageName, component) = intent.pkgCmp
+        val [packageName, component] = intent.pkgCmp
 
         if (packageName == null && component == null) {
             logger.error("Passed intent does neither have a package, nor a component, can't persist")
@@ -294,7 +300,7 @@ class BottomSheetViewModel(
             always = always
         )
 
-        logger.debug("Inserting $app")
+        logger.debug { "Inserting $app" }
 
         runCatching {
             withContext(Dispatchers.IO) {
@@ -310,7 +316,7 @@ class BottomSheetViewModel(
             lastUsed = System.currentTimeMillis()
         )
 
-        logger.debug("Inserting $historyEntry")
+        logger.debug { "Inserting $historyEntry" }
 
         withContext(Dispatchers.IO) {
             appSelectionHistoryRepository.insert(historyEntry)
@@ -481,6 +487,7 @@ class BottomSheetViewModel(
         isExpanded: Boolean,
         requestExpand: () -> Unit,
         result: Intent,
+        referrer: Uri?,
         info: ActivityAppInfo,
         type: ClickType,
         modifier: ClickModifier,
@@ -490,7 +497,7 @@ class BottomSheetViewModel(
             return makeOpenAppIntent(
                 info = info,
                 intent = result,
-                referrer = activity.referrer,
+                referrer = referrer,
                 always = modifier is ClickModifier.Always,
                 privateBrowsingBrowser = (modifier as? ClickModifier.Private)?.browser,
                 persist = modifier !is ClickModifier.Private
@@ -501,7 +508,7 @@ class BottomSheetViewModel(
             return makeOpenAppIntent(
                 info = info,
                 intent = result,
-                referrer = activity.referrer,
+                referrer = referrer,
                 always = true,
                 privateBrowsingBrowser = (modifier as? ClickModifier.Private)?.browser,
                 persist = modifier !is ClickModifier.Private
@@ -540,6 +547,7 @@ class BottomSheetViewModel(
                 isExpanded = expanded,
                 requestExpand = requestExpand,
                 result = state.result.intent,
+                referrer = state.result.referrer,
                 info = info,
                 type = interaction.type,
                 modifier = interaction.modifier
@@ -551,7 +559,7 @@ class BottomSheetViewModel(
             return makeOpenAppIntent(
                 info = info,
                 intent = state.result.intent,
-                referrer = activity.referrer,
+                referrer = state.result.referrer,
                 always = modifier is ClickModifier.Always,
                 privateBrowsingBrowser = (modifier as? ClickModifier.Private)?.browser,
                 persist = modifier !is ClickModifier.Private

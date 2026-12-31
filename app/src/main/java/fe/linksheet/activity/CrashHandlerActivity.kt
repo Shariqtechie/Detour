@@ -5,14 +5,12 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -22,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import fe.composekit.mozilla.components.support.base.log.logger.Logger
 import fe.linksheet.R
 import fe.linksheet.composable.component.dialog.rememberExportLogDialog
 import fe.linksheet.composable.page.settings.debug.log.LogCard
@@ -35,7 +34,6 @@ import fe.linksheet.util.LinkSheetLogSink
 import fe.std.javatime.extension.unixMillisUtc
 import fe.std.javatime.time.ISO8601DateTimeFormatter
 import fe.std.time.unixMillisOf
-import fe.composekit.mozilla.components.support.base.log.logger.Logger
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
@@ -63,7 +61,6 @@ class CrashHandlerActivity : BaseComponentActivity(), KoinComponent {
 
     private val logger = Logger("CrashHandler")
 
-    @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 

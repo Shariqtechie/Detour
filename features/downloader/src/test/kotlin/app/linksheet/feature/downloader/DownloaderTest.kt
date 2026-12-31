@@ -66,7 +66,7 @@ internal class DownloaderTest : BaseUnitTest {
             DownloadCheckResult.MimeTypeDetectionFailed to "https://test.com/yeet",
             DownloadCheckResult.MimeTypeDetectionFailed to "https://test.com/yeet.",
             DownloadCheckResult.MimeTypeDetectionFailed to "https://test.com/.yeet",
-        ).forEach { (expected, inputUrl) ->
+        ).forEach { [expected, inputUrl] ->
             assertEquals(expected, downloader.checkIsNonHtmlFileEnding(inputUrl.toStdUrlOrThrow()))
         }
 
@@ -77,7 +77,7 @@ internal class DownloaderTest : BaseUnitTest {
         mapOf(
             "test.jpg" to "https://test.com/test.jpg",
             "test.yeet.jpg" to "https://test.com/test.yeet.jpg",
-        ).forEach { (expectedFile, inputUrl) ->
+        ).forEach { [expectedFile, inputUrl] ->
             val downloadable = downloader.checkIsNonHtmlFileEnding(inputUrl.toStdUrlOrThrow())
             assertIs<DownloadCheckResult.Downloadable>(downloadable)
             assertEquals(expectedFile, downloadable.fileName)
@@ -88,12 +88,13 @@ internal class DownloaderTest : BaseUnitTest {
     fun testIsNonHtmlContentUri() = runTest {
         val downloadable = downloader.isNonHtmlContentUri(
             "https://pbs.twimg.com/media/FyWt0wvWAAAxgYk?format=jpg&name=medium".toStdUrlOrThrow(),
+            10,
         )
 
         assertIs<DownloadCheckResult.Downloadable>(downloadable)
         assertEquals("FyWt0wvWAAAxgYk.jpg", downloadable.fileName)
 
-        val nonDownloadable = downloader.isNonHtmlContentUri("https://github.com".toStdUrlOrThrow())
+        val nonDownloadable = downloader.isNonHtmlContentUri("https://github.com".toStdUrlOrThrow(), 1)
         assertIs<DownloadCheckResult.NonDownloadable>(nonDownloadable)
     }
 
@@ -101,6 +102,7 @@ internal class DownloaderTest : BaseUnitTest {
     fun `test content disposition header handling`() = runTest {
         val downloadable = downloader.isNonHtmlContentUri(
             "https://pbs.twimg.com/media/${CONTENT_DISPOSITION_TEST_TOKEN}?format=jpg&name=medium".toStdUrlOrThrow(),
+            1,
         )
 
         assertIs<DownloadCheckResult.Downloadable>(downloadable)
