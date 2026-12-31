@@ -15,6 +15,7 @@ import app.linksheet.feature.shizuku.core.ShizukuAppLinkWriter
 import app.linksheet.feature.shizuku.log.ShizukuLogger
 import app.linksheet.feature.shizuku.preference.ShizukuPreferences
 import app.linksheet.feature.shizuku.service.ShizukuManagementService
+import app.linksheet.feature.shizuku.service.allOk
 import app.linksheet.feature.shizuku.usecase.ShizukuStatusUseCase
 import fe.composekit.core.AndroidVersion
 import fe.composekit.preference.asFlow

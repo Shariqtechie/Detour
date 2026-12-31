@@ -1,7 +1,6 @@
 package app.linksheet.feature.shizuku.ui
 
 import android.content.res.Configuration
-import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
@@ -14,11 +13,8 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -26,7 +22,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.linksheet.compose.InfoText
 import app.linksheet.compose.list.item.PreferenceDividedSwitchListItem
-import app.linksheet.compose.list.item.PreferenceSwitchListItem
 import app.linksheet.compose.page.SaneScaffoldSettingsPage
 import app.linksheet.compose.preview.PreviewTheme
 import app.linksheet.compose.theme.LocalSuccessColors
@@ -39,7 +34,6 @@ import app.linksheet.feature.shizuku.viewmodel.ShizukuSettingsViewModel
 import fe.android.compose.extension.enabled
 import fe.android.compose.icon.iconPainter
 import fe.android.compose.text.StringResourceContent.Companion.textContent
-import fe.composekit.component.CommonDefaults
 import fe.composekit.component.ContentType
 import fe.composekit.component.PreviewThemeNew
 import fe.composekit.component.card.AlertCard
@@ -47,20 +41,15 @@ import fe.composekit.component.card.AlertCardDefaults
 import fe.composekit.component.list.column.SaneLazyColumnDefaults
 import fe.composekit.component.list.column.group.horizontalDividerItem
 import fe.composekit.component.list.column.group.spacerItem
-import fe.composekit.component.list.column.shape.ShapeListItem
 import fe.composekit.component.list.item.EnabledContent
 import fe.composekit.component.list.item.default.DefaultTwoLineIconClickableShapeListItem
-import fe.composekit.component.list.item.toEnabledContentSet
 import fe.composekit.core.AndroidVersion
 import fe.composekit.layout.column.SaneLazyListScope
 import fe.composekit.preference.BooleanVmPref
 import fe.composekit.preference.FakePreferences
 import fe.composekit.preference.collectAsStateWithLifecycle
 import fe.composekit.route.Route
-import fe.std.result.isSuccess
-import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
-import app.linksheet.compose.R as CommonR
 
 @Composable
 fun ShizukuSettingsRoute(
@@ -69,8 +58,6 @@ fun ShizukuSettingsRoute(
     viewModel: ShizukuSettingsViewModel = koinViewModel(),
 ) {
     val activity = LocalActivity.current
-    val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
 
     val status by viewModel.statusUseCase.statusFlow.collectAsStateWithLifecycle(
         minActiveState = Lifecycle.State.RESUMED
@@ -85,22 +72,8 @@ fun ShizukuSettingsRoute(
         openManager = { viewModel.statusUseCase.startManager(activity) },
         selectManager = { navigate(ShizukuManagerRoute) },
         requestPermission = viewModel.statusUseCase::requestPermission,
-        resetAppLinks = {
-            viewModel.enqueueResetAppLinks { result ->
-                if (result.isSuccess()) {
-                    coroutineScope.launch {
-                        Toast.makeText(
-                            context,
-                            R.string.settings_shizuku__toast_reset_app_link_verification,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }
-            }
-        },
         openAppLinkHandling = { navigate(AppLinkHandlingRoute) },
         enableShizukuPref = viewModel.enableShizuku,
-        autoDisableLinkHandlingPref = viewModel.autoDisableLinkHandling,
         selectedManagerAppInfo = selectedManagerAppInfo
     )
 }
@@ -113,16 +86,11 @@ private fun ShizukuSettingsRouteInternal(
     openManager: () -> Unit,
     selectManager: () -> Unit,
     requestPermission: () -> Unit,
-    resetAppLinks: () -> Unit,
     openAppLinkHandling: () -> Unit,
     enableShizukuPref: BooleanVmPref,
-    autoDisableLinkHandlingPref: BooleanVmPref,
     selectedManagerAppInfo: AppInfo?,
 ) {
     val shizukuEnabled by enableShizukuPref.collectAsStateWithLifecycle()
-    val canUseSettings = remember(shizukuEnabled) {
-        status is ShizukuStatus.RuntimeStatus && status.running && status.permission == true
-    }
 
     SaneScaffoldSettingsPage(
         headline = stringResource(id = R.string.settings_shizuku__title_shizuku),
@@ -146,7 +114,7 @@ private fun ShizukuSettingsRouteInternal(
 
         item {
             AnimatedVisibility(
-                visible = shizukuEnabled && status !is ShizukuStatus.NoManagerSelected,
+                visible = shizukuEnabled,
                 enter = expandVertically(
                     animationSpec = tween(180),
                     expandFrom = Alignment.Top
@@ -157,6 +125,8 @@ private fun ShizukuSettingsRouteInternal(
             ) {
                 Box(modifier = Modifier.padding(top = SaneLazyColumnDefaults.DividerHeight)) {
                     when (status) {
+                        ShizukuStatus.Unknown -> NotInstalled(openWeb = openWeb)
+                        ShizukuStatus.NoManagerSelected -> NoManagerSelected(selectManager = selectManager)
                         is ShizukuStatus.SelectedManagerNotInstalled -> NotInstalled(openWeb = openWeb)
                         is ShizukuStatus.SelectedHasIncorrectSignature -> SignatureMismatch(selectManager = selectManager)
                         is ShizukuStatus.RuntimeStatus if !status.running -> NotRunning(openManager = openManager)
@@ -192,55 +162,6 @@ private fun ShizukuSettingsRouteInternal(
                 )
             }
 
-            item(
-                key = R.string.settings_shizuku__title_auto_disable_link_handling,
-                contentType = ContentType.SingleGroupItem
-            ) {
-                PreferenceSwitchListItem(
-                    enabled = canUseSettings.toEnabledContentSet(),
-                    statePreference = autoDisableLinkHandlingPref,
-                    headlineContent = textContent(R.string.settings_shizuku__title_auto_disable_link_handling),
-                    supportingContent = textContent(R.string.settings_shizuku__text_auto_disable_link_handling),
-                )
-            }
-
-            horizontalDividerItem()
-
-            item(
-                key = R.string.settings_shizuku__title_reset_app_link_verification,
-                contentType = ContentType.SingleGroupItem
-            ) {
-                ShapeListItem(
-                    modifier = Modifier.enabled(enabled = canUseSettings),
-                    baseModifier = CommonDefaults.BaseModifier,
-                    headlineContent = textContent(R.string.settings_shizuku__title_reset_app_link_verification),
-                    supportingContent = textContent(R.string.settings_shizuku__text_reset_app_link_verification),
-                    trailingContent = {
-                        Box(
-                            modifier = CommonDefaults.BaseContentModifier,
-                            contentAlignment = Alignment.Center
-                        ) {
-                            TextButton(
-                                enabled = canUseSettings,
-                                onClick = resetAppLinks,
-                                contentPadding = ButtonDefaults.contentPaddingFor(
-                                    ButtonDefaults.MinHeight,
-                                    hasStartIcon = true
-                                ),
-                            ) {
-                                Icon(
-                                    Icons.Rounded.RestartAlt,
-                                    contentDescription = stringResource(id = CommonR.string.generic__button_text_reset),
-                                    modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonDefaults.MinHeight)),
-                                )
-                                Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(ButtonDefaults.MinHeight)))
-                                Text(text = stringResource(id = CommonR.string.generic__button_text_reset))
-                            }
-                        }
-                    },
-                )
-            }
-
             spacerItem(height = 24.dp)
 
             item(key = R.string.settings_shizuku__text_info) {
@@ -257,6 +178,19 @@ private fun SaneLazyListScope.signatureMismatchItem(selectManager: () -> Unit) {
     ) {
         SignatureMismatch(selectManager)
     }
+}
+
+@Composable
+private fun NoManagerSelected(selectManager: () -> Unit) {
+    AlertCard(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        icon = Icons.Rounded.WarningAmber.iconPainter,
+        iconOffset = AlertCardDefaults.IconOffset,
+        iconContentDescription = stringResource(id = R.string.settings_shizuku__title_select_manager),
+        headline = textContent(R.string.settings_shizuku__title_select_manager),
+        subtitle = textContent(R.string.settings_shizuku__text_select_manager),
+        onClick = selectManager
+    )
 }
 
 @Composable
@@ -432,10 +366,8 @@ private fun ShizukuPreviewBase(status: ShizukuStatus) {
             openManager = {},
             selectManager = {},
             requestPermission = {},
-            resetAppLinks = {},
             openAppLinkHandling = {},
             enableShizukuPref = FakePreferences.boolean(true).vm,
-            autoDisableLinkHandlingPref = FakePreferences.boolean(true).vm,
             selectedManagerAppInfo = null
         )
     }
