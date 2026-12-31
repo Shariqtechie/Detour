@@ -107,5 +107,6 @@ internal class IntentResolveResultTest : BaseUnitTest {
             this.packageName = packageName
             name = "$packageName.MainActivity"
         },
+        componentLabel = null,
     )
 }

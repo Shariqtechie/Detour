@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Translations updated from upstream LinkSheet.
 
 ### Fixed
+- Domain rules now open the app you picked when that app is a browser. Before, a rule that pointed at a browser was ignored and the bottom sheet opened instead. "Fallback browser" and "Open unruled links directly" also work now.
 - A crash when an app icon reported an invalid size, for example in the app list or the app link handling screen. The icon is now drawn at the smallest valid size.
 - Reset link verification now also resets the current user's app links and verifies them again, so the reset takes effect.
 - Bottom sheet now closes after opening an app, and the refusal toast no longer repeats. (From upstream LinkSheet)

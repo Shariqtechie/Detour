@@ -40,6 +40,7 @@ import fe.linksheet.module.resolver.util.CustomTabHandler
 import fe.linksheet.module.resolver.util.CustomTabInfo2
 import fe.linksheet.module.resolver.util.DomainRuleResult
 import fe.linksheet.module.resolver.util.IntentSanitizer
+import fe.linksheet.module.resolver.util.domainRuleCandidates
 import fe.linksheet.module.resolver.util.domainRulePreferredApp
 import fe.linksheet.module.resolver.util.filterHiddenApps
 import fe.linksheet.module.resolver.util.knownSourcePackage
@@ -243,13 +244,16 @@ class LinkEngineIntentResolver(
         )
 
         emitEvent(ResolveEvent.SortingApps)
+        // The browsers are not in the handler list (they declare every host), so they have to be
+        // added for the rules: a browser can be a rule target or the fallback browser.
+        val ruleCandidates = domainRuleCandidates(resolveList, browsers)
         // An exact "Always" choice is stronger than any rule, so the rules are not consulted at all.
         val ruleResult = if (app == null) {
             domainRulePreferredApp(
                 scheme = resultUri.scheme,
                 host = resultUri.host,
                 sourcePackage = knownSourcePackage(referringPackage?.packageName, selfPackage),
-                candidates = resolveList,
+                candidates = ruleCandidates,
                 rules = settings.preferredAppSettings.domainRules(),
                 targets = settings.preferredAppSettings.ruleTargets(),
                 fallbackBrowser = settings.preferredAppSettings.fallbackBrowser(),
@@ -300,7 +304,7 @@ class LinkEngineIntentResolver(
         // The bypass of the sheet is decided once, right here. The engine has no metadata update
         // afterwards, so the decision can never change while the sheet is visible.
         val fallbackPackage = settings.preferredAppSettings.fallbackBrowser()
-        val viablePackages = resolveList.mapNotNull { it.activityInfo?.packageName }.toSet()
+        val viablePackages = ruleCandidates.mapNotNull { it.activityInfo?.packageName }.toSet()
         val bypassTarget = if (RuleFallback.shouldBypassSheet(
                 enabled = settings.preferredAppSettings.bypassSheetForUnruled(),
                 fallbackPackage = fallbackPackage,
@@ -316,7 +320,7 @@ class LinkEngineIntentResolver(
                 viablePackages = viablePackages,
             )
         ) {
-            resolveList.firstOrNull { it.activityInfo?.packageName == fallbackPackage }
+            ruleCandidates.firstOrNull { it.activityInfo?.packageName == fallbackPackage }
                 ?.let { appInfoCreator.toActivityAppInfo(it, null) }
         } else null
 
