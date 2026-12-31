@@ -3,8 +3,6 @@ package app.linksheet.feature.shizuku.ui
 import android.content.res.Configuration
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.*
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -35,6 +33,7 @@ import app.linksheet.feature.shizuku.R
 import app.linksheet.feature.shizuku.navigation.AppLinkHandlingRoute
 import app.linksheet.feature.shizuku.navigation.ShizukuManagerRoute
 import app.linksheet.feature.shizuku.service.ShizukuStatus
+import app.linksheet.feature.shizuku.service.allOk
 import app.linksheet.feature.shizuku.viewmodel.ShizukuSettingsViewModel
 import fe.android.compose.extension.enabled
 import fe.android.compose.icon.iconPainter
@@ -123,6 +122,7 @@ private fun ShizukuSettingsRouteInternal(
     val canUseSettings = remember(shizukuEnabled) {
         status is ShizukuStatus.RuntimeStatus && status.running && status.permission == true
     }
+    val appLinkHandlingAvailable = AndroidVersion.isAtLeastApi31S() && shizukuEnabled && status.allOk
 
     SaneScaffoldSettingsPage(
         headline = stringResource(id = R.string.settings_shizuku__title_shizuku),
@@ -145,24 +145,17 @@ private fun ShizukuSettingsRouteInternal(
         }
 
         item {
-            AnimatedVisibility(
-                visible = shizukuEnabled && status !is ShizukuStatus.NoManagerSelected,
-                enter = expandVertically(
-                    animationSpec = tween(180),
-                    expandFrom = Alignment.Top
-                ) + fadeIn(animationSpec = tween(180)),
-                exit = shrinkVertically(animationSpec = tween(180), shrinkTowards = Alignment.Top) + fadeOut(
-                    animationSpec = tween(180)
-                ),
-            ) {
-                Box(modifier = Modifier.padding(top = SaneLazyColumnDefaults.DividerHeight)) {
-                    when (status) {
-                        is ShizukuStatus.SelectedManagerNotInstalled -> NotInstalled(openWeb = openWeb)
-                        is ShizukuStatus.SelectedHasIncorrectSignature -> SignatureMismatch(selectManager = selectManager)
-                        is ShizukuStatus.RuntimeStatus if !status.running -> NotRunning(openManager = openManager)
-                        is ShizukuStatus.RuntimeStatus if status.permission == false -> NoPermission(requestPermission = requestPermission)
-                        else -> Running(openManager = openManager)
-                    }
+            Box(modifier = Modifier.padding(top = SaneLazyColumnDefaults.DividerHeight)) {
+                if (!shizukuEnabled) {
+                    ShizukuOff(onEnable = { enableShizukuPref(true) })
+                } else when (status) {
+                    is ShizukuStatus.Unknown -> NotInstalled(openWeb = openWeb)
+                    is ShizukuStatus.NoManagerSelected -> NoManagerSelected(selectManager = selectManager)
+                    is ShizukuStatus.SelectedManagerNotInstalled -> NotInstalled(openWeb = openWeb)
+                    is ShizukuStatus.SelectedHasIncorrectSignature -> SignatureMismatch(selectManager = selectManager)
+                    is ShizukuStatus.RuntimeStatus if !status.running -> NotRunning(openManager = openManager)
+                    is ShizukuStatus.RuntimeStatus if status.permission == false -> NoPermission(requestPermission = requestPermission)
+                    else -> Running(openManager = openManager)
                 }
             }
         }
@@ -177,19 +170,21 @@ private fun ShizukuSettingsRouteInternal(
 //            else -> runningItem(openManager = openManager)
 //        }
 
-        divider(id = R.string.settings_shizuku__divider_settings, key = "divider|settings_shizuku__divider_settings")
-
         if (AndroidVersion.isAtLeastApi31S()) {
-            item(
-                key = R.string.settings_shizuku__title_app_link_handling,
-                contentType = ContentType.SingleGroupItem
-            ) {
-                DefaultTwoLineIconClickableShapeListItem(
-                    headlineContent = textContent(R.string.settings_shizuku__title_app_link_handling),
-                    supportingContent = textContent(R.string.settings_shizuku__text_app_link_handling),
-                    icon = Icons.Rounded.Link.iconPainter,
-                    onClick = openAppLinkHandling
-                )
+            if (appLinkHandlingAvailable) {
+                divider(id = R.string.settings_shizuku__divider_settings, key = "divider|settings_shizuku__divider_settings")
+
+                item(
+                    key = R.string.settings_shizuku__title_app_link_handling,
+                    contentType = ContentType.SingleGroupItem
+                ) {
+                    DefaultTwoLineIconClickableShapeListItem(
+                        headlineContent = textContent(R.string.settings_shizuku__title_app_link_handling),
+                        supportingContent = textContent(R.string.settings_shizuku__text_app_link_handling),
+                        icon = Icons.Rounded.Link.iconPainter,
+                        onClick = openAppLinkHandling
+                    )
+                }
             }
 
             item(
@@ -248,6 +243,32 @@ private fun ShizukuSettingsRouteInternal(
             }
         }
     }
+}
+
+@Composable
+private fun ShizukuOff(onEnable: () -> Unit) {
+    AlertCard(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        icon = Icons.Rounded.PowerSettingsNew.iconPainter,
+        iconOffset = AlertCardDefaults.IconOffset,
+        iconContentDescription = stringResource(id = R.string.settings_shizuku__title_off),
+        headline = textContent(R.string.settings_shizuku__title_off),
+        subtitle = textContent(R.string.settings_shizuku__text_off),
+        onClick = onEnable
+    )
+}
+
+@Composable
+private fun NoManagerSelected(selectManager: () -> Unit) {
+    AlertCard(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        icon = Icons.Rounded.WarningAmber.iconPainter,
+        iconOffset = AlertCardDefaults.IconOffset,
+        iconContentDescription = stringResource(id = R.string.settings_shizuku__title_enable_manager),
+        headline = textContent(R.string.settings_shizuku__title_enable_manager),
+        subtitle = textContent(R.string.settings_shizuku__text_enable_manager),
+        onClick = selectManager
+    )
 }
 
 private fun SaneLazyListScope.signatureMismatchItem(selectManager: () -> Unit) {
@@ -393,6 +414,15 @@ private fun ShizukuRouteInternalPreview() {
 
 @Preview
 @Composable
+private fun ShizukuRouteOffPreview() {
+    ShizukuPreviewBase(
+        status = ShizukuStatus.RuntimeStatus(running = true, permission = true),
+        shizukuEnabled = false
+    )
+}
+
+@Preview
+@Composable
 private fun ShizukuRouteNoManagerSelectedPreview() {
     ShizukuPreviewBase(status = ShizukuStatus.NoManagerSelected)
 }
@@ -423,7 +453,7 @@ private fun ShizukuRouteContentPreview() {
 }
 
 @Composable
-private fun ShizukuPreviewBase(status: ShizukuStatus) {
+private fun ShizukuPreviewBase(status: ShizukuStatus, shizukuEnabled: Boolean = true) {
     PreviewTheme {
         ShizukuSettingsRouteInternal(
             onBackPressed = {},
@@ -434,7 +464,7 @@ private fun ShizukuPreviewBase(status: ShizukuStatus) {
             requestPermission = {},
             resetAppLinks = {},
             openAppLinkHandling = {},
-            enableShizukuPref = FakePreferences.boolean(true).vm,
+            enableShizukuPref = FakePreferences.boolean(shizukuEnabled).vm,
             autoDisableLinkHandlingPref = FakePreferences.boolean(true).vm,
             selectedManagerAppInfo = null
         )

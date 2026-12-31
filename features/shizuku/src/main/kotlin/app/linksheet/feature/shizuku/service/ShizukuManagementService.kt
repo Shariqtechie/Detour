@@ -211,18 +211,35 @@ class ShizukuManagementService(
             return +ShizukuShellCommandException.UserServiceUnavailable()
         }
 
-        val resetArgs = arrayOf("cmd", "package", "reset-app-links", "all")
-        val resetResult = runUserServiceCommand(userService, resetArgs) { it.reset("all") }
-        if (resetResult.isFailure()) {
-            val exception = resetResult.exception
-            logger.error("Failed to reset app links: $exception", exception)
-            shizukuLogger.error("Reset", "Reset app links failed", exception)
-            return resetResult
+        val domainArgs = arrayOf("cmd", "package", "reset-app-links", "all")
+        val domainResult = runUserServiceCommand(userService, domainArgs) { it.reset("all") }
+        if (domainResult.isFailure()) {
+            val exception = domainResult.exception
+            logger.error("Failed to reset domain verification state: $exception", exception)
+            shizukuLogger.error("Reset", "Reset domain verification state failed", exception)
+            return domainResult
         }
+        logger.info("Reset domain verification state succeeded: code=${domainResult.getOrNull()}")
+        shizukuLogger.info(
+            "Reset",
+            "Reset domain verification state succeeded",
+            "exitCode=${domainResult.getOrNull()}"
+        )
 
-        val resetCode = resetResult.getOrNull()
-        logger.info("Reset app links command succeeded: code=$resetCode")
-        shizukuLogger.info("Reset", "Reset app links command succeeded", "exitCode=$resetCode")
+        val userArgs = arrayOf("cmd", "package", "reset-app-links", "--user", "cur", "all")
+        val userResult = runUserServiceCommand(userService, userArgs) { it.reset("all") }
+        if (userResult.isFailure()) {
+            val exception = userResult.exception
+            logger.error("Failed to reset user link-handling state: $exception", exception)
+            shizukuLogger.error("Reset", "Reset user link-handling state failed", exception)
+            return userResult
+        }
+        logger.info("Reset user link-handling state succeeded: code=${userResult.getOrNull()}")
+        shizukuLogger.info(
+            "Reset",
+            "Reset user link-handling state succeeded",
+            "exitCode=${userResult.getOrNull()}"
+        )
 
         delay(5000.milliseconds)
 
@@ -241,7 +258,7 @@ class ShizukuManagementService(
             "Reset app links finished",
             "verifyOk=${verifyResult.isFailure().not()}, elapsedMs=${System.currentTimeMillis() - totalStart}"
         )
-        return resetResult
+        return userResult
     }
 
     override fun onReceive(context: Context, intent: Intent) {

@@ -42,6 +42,8 @@ class ShizukuUserService : IShizukuUserService.Stub {
             "cmd",
             "package",
             "reset-app-links",
+            "--user",
+            "cur",
             packageName ?: "all",
             config = AndroidStartConfig
         ) { line ->

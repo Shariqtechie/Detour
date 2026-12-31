@@ -49,7 +49,7 @@ internal class ShizukuPackageManagerTestSuiteImpl : RobolectricTestSuiteContent(
         val result = packageManager.resetAppLinks(AppLinkTarget.Package("com.example.app"))
 
         assertSuccess(result).isEqualTo(3)
-        assertThat(executor.arguments.asList()).isEqualTo(listOf("reset-app-links", "com.example.app"))
+        assertThat(executor.arguments.asList()).isEqualTo(listOf("reset-app-links", "--user", "cur", "com.example.app"))
     }
 
     test("reset app links defaults to all packages") {
@@ -58,7 +58,7 @@ internal class ShizukuPackageManagerTestSuiteImpl : RobolectricTestSuiteContent(
 
         packageManager.resetAppLinks(AppLinkTarget.All)
 
-        assertThat(executor.arguments.asList()).isEqualTo(listOf("reset-app-links", "all"))
+        assertThat(executor.arguments.asList()).isEqualTo(listOf("reset-app-links", "--user", "cur", "all"))
     }
 
     test("shell execution failures are returned as execution exceptions") {

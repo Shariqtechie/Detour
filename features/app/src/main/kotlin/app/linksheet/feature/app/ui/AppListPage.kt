@@ -43,7 +43,10 @@ fun <T : IAppInfo> AppListPage(
     actions: @Composable (RowScope.() -> Unit) = {},
     additionalContent: @Composable () -> Unit = {},
     header: (SaneLazyListScope.() -> Unit)? = null,
+    footer: (SaneLazyListScope.() -> Unit)? = null,
     itemsTransform: (List<T>) -> List<T> = { it },
+    noItems: Int? = null,
+    notFound: Int? = null,
     listItem: @Composable LazyItemScope.(T, PaddingValues, Shape) -> Unit
 ) {
     val appListState by appListModel.appsFiltered.collectAsStateWithLifecycle()
@@ -93,8 +96,11 @@ fun <T : IAppInfo> AppListPage(
                     listState = listState,
                     list = items,
                     listKey = IAppInfo::uniqueKey,
+                    noItems = noItems,
+                    notFound = notFound,
                     content = listItem
                 )
+                footer?.invoke(this)
             }
 
             InternalLazyColumnScrollbar(

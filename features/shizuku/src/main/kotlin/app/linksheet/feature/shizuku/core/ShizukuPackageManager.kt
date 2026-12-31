@@ -34,7 +34,7 @@ class ShizukuPackageManager(
             AppLinkTarget.All -> "all"
             is AppLinkTarget.Package -> target.packageName
         }
-        val args = arrayOf("reset-app-links", packageName)
+        val args = arrayOf("reset-app-links", "--user", "cur", packageName)
         return runPackageCommand(args)
     }
 
@@ -52,7 +52,9 @@ class ShizukuPackageManager(
         }
 
         val executionResult = tryCatch {
-            ParcelFileDescriptor.open(File("/dev/null"), ParcelFileDescriptor.MODE_READ_WRITE).use { output ->
+            val outputFile = File("/dev/null").takeIf { it.exists() }
+                ?: File.createTempFile("shizuku-command-output", null).apply { deleteOnExit() }
+            ParcelFileDescriptor.open(outputFile, ParcelFileDescriptor.MODE_READ_WRITE).use { output ->
                 shellCommandExecutor.execute(args, output.fileDescriptor, resultReceiver)
             }
         }

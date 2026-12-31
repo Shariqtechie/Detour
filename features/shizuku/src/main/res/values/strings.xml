@@ -4,9 +4,11 @@
     <string name="settings_shizuku__text_shizuku">Configure Shizuku-enabled features</string>
     <string name="settings_shizuku__title_not_installed">Shizuku is not installed</string>
     <string name="settings_shizuku__text_not_installed">Tap to open installation instructions</string>
-    <string name="settings_shizuku__text_info">Shizuku is a toolkit that leverages (wireless-) ADB/root to allow other apps access to privileged system functionality only available via the privileged shell user.\n\nLinkSheet uses Shizuku to be able to toggle link-handling for any given app without the user having to open settings and do it themselves.</string>
+    <string name="settings_shizuku__text_info">Shizuku is a toolkit that leverages (wireless-) ADB/root to allow other apps access to privileged system functionality only available via the privileged shell user.\n\nDetour uses Shizuku to be able to toggle link-handling for any given app without the user having to open settings and do it themselves.</string>
     <string name="settings_shizuku__title_missing_permission">Missing permission</string>
     <string name="settings_shizuku__text_missing_permission">Tap to request Shizuku permission</string>
+    <string name="settings_shizuku__title_off">Shizuku is off</string>
+    <string name="settings_shizuku__text_off">Tap to turn on Shizuku integration</string>
     <string name="settings_shizuku__title_running">Shizuku is running</string>
     <string name="settings_shizuku__text_running">Tap to open manager</string>
     <string name="settings_shizuku__title_not_running">Shizuku is not running</string>
@@ -35,8 +37,11 @@
     <string name="settings_shizuku__text_app_link_handling">Auto-disable new apps and choose which apps can open links</string>
     <string name="settings_shizuku__text_app_link_handling_info">These are the same switches as Android Settings &gt; Apps &gt; [app] &gt; Open supported links. Detour\'s Verified link handlers and domain rules still choose how Detour opens links.</string>
     <string name="settings_shizuku__divider_apps">Apps</string>
-    <string name="settings_shizuku__text_turn_on_shizuku">Turn on Shizuku to change these settings</string>
     <string name="settings_shizuku__text_no_apps">No apps can open supported links</string>
+    <string name="settings_shizuku__text_no_matching_apps">No apps match your search</string>
+    <string name="settings_shizuku__button_all_on">All on</string>
+    <string name="settings_shizuku__button_all_off">All off</string>
+    <string name="settings_shizuku__divider_options">Options</string>
     <string name="settings_shizuku__text_could_not_load_apps">Could not load apps</string>
     <string name="settings_shizuku__text_could_not_change_setting">Could not change this setting</string>
     <string name="settings_shizuku__text_could_not_reset_app_links">Could not reset app links</string>

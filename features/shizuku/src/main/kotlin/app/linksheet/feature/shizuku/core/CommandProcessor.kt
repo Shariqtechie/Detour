@@ -59,6 +59,12 @@ class CommandProcessor(
     suspend fun reset(resultHandler: (Int) -> Unit) {
         enqueue(
             ShizukuCommand(
+                command = { runPackageCommand(arrayOf("cmd", "package", "reset-app-links", "all")).exitCode },
+                resultHandler = {}
+            )
+        )
+        enqueue(
+            ShizukuCommand(
                 command = { reset("all") },
                 resultHandler = resultHandler
             )

@@ -1,29 +1,24 @@
 package app.linksheet.feature.shizuku.ui
 
 import android.widget.Toast
-import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.rounded.InstallMobile
-import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,24 +40,18 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.linksheet.compose.extension.listHelper
 import app.linksheet.compose.list.item.PreferenceSwitchListItem
-import app.linksheet.compose.page.SaneScaffoldSettingsPage
-import app.linksheet.compose.util.listState
+import app.linksheet.feature.app.core.DomainVerificationAppInfo
+import app.linksheet.feature.app.core.LinkHandling
 import app.linksheet.feature.app.ui.AppInfoIcon
+import app.linksheet.feature.app.ui.AppListPage
 import app.linksheet.feature.shizuku.R
-import app.linksheet.feature.shizuku.service.ShizukuStatus
 import app.linksheet.feature.shizuku.service.allOk
-import app.linksheet.feature.shizuku.viewmodel.AppLinkHandlingRow
 import app.linksheet.feature.shizuku.viewmodel.AppLinkHandlingViewModel
-import fe.android.compose.icon.iconPainter
 import fe.android.compose.text.ComposableTextContent.Companion.content
 import fe.android.compose.text.StringResourceContent.Companion.textContent
 import fe.composekit.component.CommonDefaults
 import fe.composekit.component.ContentType
-import fe.composekit.component.card.AlertCard
-import fe.composekit.component.card.AlertCardDefaults
-import fe.composekit.component.list.column.SaneLazyColumnDefaults
 import fe.composekit.component.list.column.group.horizontalDividerItem
 import fe.composekit.component.list.column.group.spacerItem
 import fe.composekit.component.list.item.ContentPosition
@@ -77,17 +66,17 @@ fun AppLinkHandlingRoute(
     onBackPressed: () -> Unit,
     viewModel: AppLinkHandlingViewModel = koinViewModel(),
 ) {
-    val activity = LocalActivity.current
     val context = LocalContext.current
 
     val enabled by viewModel.enabledFlow.collectAsStateWithLifecycle()
     val status by viewModel.status.collectAsStateWithLifecycle(
         minActiveState = Lifecycle.State.RESUMED
     )
-    val rows by viewModel.rows.collectAsStateWithLifecycle()
+    val rowsByPackage by viewModel.rowsByPackage.collectAsStateWithLifecycle()
     val loadFailed by viewModel.loadFailed.collectAsStateWithLifecycle()
-    val pending by viewModel.pending.collectAsStateWithLifecycle()
     val resetRunning by viewModel.resetRunning.collectAsStateWithLifecycle()
+    val batchRunning by viewModel.batchRunning.collectAsStateWithLifecycle()
+    val appListState by viewModel.appListModel.appsFiltered.collectAsStateWithLifecycle()
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -108,7 +97,18 @@ fun AppLinkHandlingRoute(
 
     var showResetDialog by remember { mutableStateOf(false) }
     val ready = AndroidVersion.isAtLeastApi31S() && enabled && status.allOk
-    val appListState = remember(rows?.size) { listState(rows) }
+    val controlsEnabled = ready && !resetRunning && !batchRunning
+    val shownApps = appListState?.apps.orEmpty()
+    val canAllOn = controlsEnabled && shownApps.any { info ->
+        val allowed = rowsByPackage[info.packageName]?.allowed
+            ?: (info.linkHandling == LinkHandling.Allowed)
+        !allowed
+    }
+    val canAllOff = controlsEnabled && shownApps.any { info ->
+        val allowed = rowsByPackage[info.packageName]?.allowed
+            ?: (info.linkHandling == LinkHandling.Allowed)
+        allowed
+    }
 
     if (showResetDialog) {
         ResetAppLinksConfirmationDialog(
@@ -120,151 +120,168 @@ fun AppLinkHandlingRoute(
         )
     }
 
-    SaneScaffoldSettingsPage(
-        headline = stringResource(id = R.string.settings_shizuku__title_app_link_handling),
-        onBackPressed = onBackPressed
-    ) {
-        if (!ready) {
-            item(key = "app_link_handling_banner", contentType = ContentType.SingleGroupItem) {
-                Box(
-                    modifier = Modifier.padding(vertical = SaneLazyColumnDefaults.DividerHeight)
+    AppListPage(
+        titleContent = textContent(R.string.settings_shizuku__title_app_link_handling),
+        appListModel = viewModel.appListModel,
+        onBackPressed = onBackPressed,
+        noItems = if (loadFailed) null else R.string.settings_shizuku__text_no_apps,
+        notFound = if (loadFailed) null else R.string.settings_shizuku__text_no_matching_apps,
+        header = {
+            item(key = "app_link_handling_actions", contentType = ContentType.SingleGroupItem) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    ReadinessBanner(
-                        enabled = enabled,
-                        status = status,
-                        openWeb = { viewModel.statusUseCase.openShizukuWeb(activity) },
-                        openManager = { viewModel.statusUseCase.startManager(activity) },
-                        requestPermission = viewModel.statusUseCase::requestPermission,
-                        openShizuku = onBackPressed,
+                    OutlinedButton(
+                        onClick = { viewModel.setAll(true) },
+                        enabled = canAllOn,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(text = stringResource(R.string.settings_shizuku__button_all_on))
+                    }
+                    OutlinedButton(
+                        onClick = { viewModel.setAll(false) },
+                        enabled = canAllOff,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(text = stringResource(R.string.settings_shizuku__button_all_off))
+                    }
+                }
+            }
+
+            item(key = "app_link_handling_info", contentType = ContentType.SingleGroupItem) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_shizuku__text_app_link_handling_info),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-        }
 
-        item(
-            key = R.string.settings_shizuku__title_auto_disable_link_handling,
-            contentType = ContentType.SingleGroupItem
-        ) {
-            PreferenceSwitchListItem(
-                enabled = ready.toEnabledContentSet(),
-                statePreference = viewModel.autoDisableLinkHandling,
-                headlineContent = textContent(R.string.settings_shizuku__title_auto_disable_link_handling),
-                supportingContent = textContent(R.string.settings_shizuku__text_auto_disable_link_handling),
+            if (loadFailed && shownApps.isEmpty()) {
+                item(key = "app_link_handling_load_error") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_shizuku__text_could_not_load_apps),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        TextButton(onClick = { viewModel.refresh() }) {
+                            Text(text = stringResource(R.string.settings_shizuku__button_retry))
+                        }
+                    }
+                }
+            }
+        },
+        footer = {
+            horizontalDividerItem()
+
+            divider(
+                id = R.string.settings_shizuku__divider_options,
+                key = "divider|app_link_handling_options"
             )
-        }
 
-        divider(id = R.string.settings_shizuku__divider_apps, key = "divider|app_link_handling_apps")
-
-        item(key = "app_link_handling_info", contentType = ContentType.SingleGroupItem) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            item(
+                key = R.string.settings_shizuku__title_auto_disable_link_handling,
+                contentType = ContentType.SingleGroupItem
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Info,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = stringResource(R.string.settings_shizuku__text_app_link_handling_info),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                PreferenceSwitchListItem(
+                    enabled = (ready && !resetRunning).toEnabledContentSet(),
+                    statePreference = viewModel.autoDisableLinkHandling,
+                    headlineContent = textContent(R.string.settings_shizuku__title_auto_disable_link_handling),
+                    supportingContent = textContent(R.string.settings_shizuku__text_auto_disable_link_handling),
                 )
             }
-        }
 
-        if (loadFailed && rows == null) {
-            item(key = "app_link_handling_load_error") {
+            horizontalDividerItem()
+
+            item(key = "app_link_handling_reset", contentType = ContentType.SingleGroupItem) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
                 ) {
                     Text(
-                        text = stringResource(R.string.settings_shizuku__text_could_not_load_apps),
+                        text = stringResource(R.string.settings_shizuku__title_reset_app_link_verification),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.settings_shizuku__text_reset_app_link_verification),
                         style = MaterialTheme.typography.bodyMedium
                     )
-                    TextButton(onClick = { viewModel.refresh() }) {
-                        Text(text = stringResource(R.string.settings_shizuku__button_retry))
-                    }
-                }
-            }
-        } else {
-            listHelper(
-                noItems = R.string.settings_shizuku__text_no_apps,
-                listState = appListState,
-                list = rows,
-                listKey = { it.appInfo.packageName },
-            ) { row, padding, shape ->
-                AppLinkRowItem(
-                    row = row,
-                    controlsEnabled = ready && !resetRunning,
-                    padding = padding,
-                    shape = shape,
-                    onToggle = { allowed -> viewModel.toggle(row, allowed) },
-                )
-            }
-        }
-
-        horizontalDividerItem()
-
-        item(key = "app_link_handling_reset", contentType = ContentType.SingleGroupItem) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_shizuku__title_reset_app_link_verification),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.settings_shizuku__text_reset_app_link_verification),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    onClick = { showResetDialog = true },
-                    enabled = ready && !resetRunning
-                ) {
-                    if (resetRunning) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                        Spacer(Modifier.size(8.dp))
-                    } else {
-                        Icon(
-                            imageVector = Icons.Rounded.RestartAlt,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.size(8.dp))
-                    }
-                    Text(
-                        text = if (resetRunning) {
-                            stringResource(R.string.settings_shizuku__text_updating)
+                    Spacer(Modifier.height(12.dp))
+                    Button(
+                        onClick = { showResetDialog = true },
+                        enabled = controlsEnabled
+                    ) {
+                        if (resetRunning) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                            Spacer(Modifier.size(8.dp))
                         } else {
-                            stringResource(id = CommonR.string.generic__button_text_reset)
+                            Icon(
+                                imageVector = Icons.Rounded.RestartAlt,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.size(8.dp))
                         }
-                    )
+                        Text(
+                            text = if (resetRunning) {
+                                stringResource(R.string.settings_shizuku__text_updating)
+                            } else {
+                                stringResource(id = CommonR.string.generic__button_text_reset)
+                            }
+                        )
+                    }
                 }
             }
-        }
 
-        spacerItem(height = 24.dp)
+            spacerItem(height = 24.dp)
+        }
+    ) { appInfo, padding, shape ->
+        val row = rowsByPackage[appInfo.packageName]
+        val allowed = row?.allowed ?: (appInfo.linkHandling == LinkHandling.Allowed)
+        val suspended = row?.suspended ?: false
+        AppLinkRowItem(
+            appInfo = appInfo,
+            allowed = allowed,
+            suspended = suspended,
+            controlsEnabled = controlsEnabled,
+            padding = padding,
+            shape = shape,
+            onToggle = { allowedValue -> viewModel.toggle(appInfo.packageName, allowedValue) }
+        )
     }
 }
 
 @Composable
 private fun AppLinkRowItem(
-    row: AppLinkHandlingRow,
+    appInfo: DomainVerificationAppInfo,
+    allowed: Boolean,
+    suspended: Boolean,
     controlsEnabled: Boolean,
     padding: PaddingValues,
     shape: Shape,
@@ -275,11 +292,11 @@ private fun AppLinkRowItem(
         shape = shape,
         padding = padding,
         position = ContentPosition.Trailing,
-        checked = row.allowed,
+        checked = allowed,
         onCheckedChange = onToggle,
         headlineContent = content {
             Text(
-                text = row.appInfo.label,
+                text = appInfo.label,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -287,18 +304,18 @@ private fun AppLinkRowItem(
         supportingContent = content {
             Column {
                 Text(
-                    text = row.appInfo.packageName,
+                    text = appInfo.packageName,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = pluralStringResource(
                         R.plurals.settings_shizuku__text_hosts,
-                        row.appInfo.hostSum,
-                        row.appInfo.hostSum
+                        appInfo.hostSum,
+                        appInfo.hostSum
                     )
                 )
-                if (row.suspended) {
+                if (suspended) {
                     Text(text = stringResource(R.string.settings_shizuku__text_suspended))
                 }
             }
@@ -306,79 +323,9 @@ private fun AppLinkRowItem(
         otherContent = {
             AppInfoIcon(
                 modifier = CommonDefaults.BaseContentModifier,
-                appInfo = row.appInfo.appInfo
+                appInfo = appInfo.appInfo
             )
         }
-    )
-}
-
-@Composable
-private fun ReadinessBanner(
-    enabled: Boolean,
-    status: ShizukuStatus,
-    openWeb: () -> Unit,
-    openManager: () -> Unit,
-    requestPermission: () -> Unit,
-    openShizuku: () -> Unit,
-) {
-    val headline: Int
-    val subtitle: Int
-    val icon: androidx.compose.ui.graphics.vector.ImageVector
-    val action: () -> Unit
-    when {
-        !enabled -> {
-            headline = R.string.settings_shizuku__title_enable_manager
-            subtitle = R.string.settings_shizuku__text_turn_on_shizuku
-            icon = Icons.Rounded.WarningAmber
-            action = openShizuku
-        }
-        status is ShizukuStatus.Unknown -> {
-            headline = R.string.settings_shizuku__title_not_installed
-            subtitle = R.string.settings_shizuku__text_not_installed
-            icon = Icons.Rounded.InstallMobile
-            action = openWeb
-        }
-        status is ShizukuStatus.NoManagerSelected -> {
-            headline = R.string.settings_shizuku__title_enable_manager
-            subtitle = R.string.settings_shizuku__text_enable_manager
-            icon = Icons.Rounded.WarningAmber
-            action = openShizuku
-        }
-        status is ShizukuStatus.SelectedManagerNotInstalled -> {
-            headline = R.string.settings_shizuku__title_not_installed
-            subtitle = R.string.settings_shizuku__text_not_installed
-            icon = Icons.Rounded.InstallMobile
-            action = openWeb
-        }
-        status is ShizukuStatus.SelectedHasIncorrectSignature -> {
-            headline = R.string.settings_shizuku__title_signature_mismatch
-            subtitle = R.string.settings_shizuku__text_signature_mismatch
-            icon = Icons.Rounded.WarningAmber
-            action = openShizuku
-        }
-        status is ShizukuStatus.RuntimeStatus && !status.running -> {
-            headline = R.string.settings_shizuku__title_not_running
-            subtitle = R.string.settings_shizuku__text_not_running
-            icon = Icons.Rounded.PowerSettingsNew
-            action = openManager
-        }
-        status is ShizukuStatus.RuntimeStatus && status.permission != true -> {
-            headline = R.string.settings_shizuku__title_missing_permission
-            subtitle = R.string.settings_shizuku__text_missing_permission
-            icon = Icons.Rounded.WarningAmber
-            action = requestPermission
-        }
-        else -> return
-    }
-
-    AlertCard(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-        icon = icon.iconPainter,
-        iconOffset = AlertCardDefaults.IconOffset,
-        iconContentDescription = stringResource(headline),
-        headline = textContent(headline),
-        subtitle = textContent(subtitle),
-        onClick = action
     )
 }
 

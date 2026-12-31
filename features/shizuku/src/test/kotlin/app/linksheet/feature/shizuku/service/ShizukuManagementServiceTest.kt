@@ -63,23 +63,23 @@ internal class ShizukuManagementServiceTestSuiteImpl : RobolectricTestSuiteConte
             fixture.emit(manager, ShizukuManagerIdentity.Verified(manager.packageName))
 
             assertThat(fixture.service.buildManagerIntent()?.`package`).isEqualTo(manager.packageName)
-            assertThat(fixture.service.statusFlow.value).isEqualTo(ShizukuStatus(true, true, false, false))
+            assertThat(fixture.service.statusFlow.value).isEqualTo(ShizukuStatus.RuntimeStatus(running = false, permission = null))
 
             fixture.emit(manager, ShizukuManagerIdentity.CertMismatch)
 
             assertThat(fixture.service.buildManagerIntent()).isNull()
-            assertThat(fixture.service.statusFlow.value).isEqualTo(ShizukuStatus(true, false, false, false))
+            assertThat(fixture.service.statusFlow.value).isEqualTo(ShizukuStatus.SelectedHasIncorrectSignature)
 
             fixture.emit(manager, ShizukuManagerIdentity.NotInstalled)
 
             assertThat(fixture.service.buildManagerIntent()).isNull()
-            assertThat(fixture.service.statusFlow.value).isEqualTo(ShizukuStatus.Unknown)
+            assertThat(fixture.service.statusFlow.value).isEqualTo(ShizukuStatus.SelectedManagerNotInstalled)
 
             val other = createTestManager(packageName = "com.example.other")
             fixture.emit(other, ShizukuManagerIdentity.Verified(other.packageName))
 
             assertThat(fixture.service.buildManagerIntent()?.`package`).isEqualTo(other.packageName)
-            assertThat(fixture.service.statusFlow.value).isEqualTo(ShizukuStatus(true, true, false, false))
+            assertThat(fixture.service.statusFlow.value).isEqualTo(ShizukuStatus.RuntimeStatus(running = false, permission = null))
         }
 
         test("feature is enabled only while the emitted manager check is valid") { fixture ->
@@ -109,7 +109,7 @@ internal class ShizukuManagementServiceTestSuiteImpl : RobolectricTestSuiteConte
             fixture.eventBus.dispatch(Intent(Intent.ACTION_PACKAGE_REPLACED, Uri.parse("package:${manager.packageName}")))
             fixture.idleMainLooper()
 
-            assertThat(fixture.service.statusFlow.value).isEqualTo(ShizukuStatus(true, false, false, false))
+            assertThat(fixture.service.statusFlow.value).isEqualTo(ShizukuStatus.SelectedHasIncorrectSignature)
             assertThat(fixture.componentStates).isEqualTo(
                 listOf(ComponentEnabledStateFlags.COMPONENT_ENABLED_STATE_ENABLED)
             )
@@ -123,7 +123,7 @@ internal class ShizukuManagementServiceTestSuiteImpl : RobolectricTestSuiteConte
             fixture.eventBus.dispatch(Intent(Intent.ACTION_PACKAGE_REPLACED, Uri.parse("package:com.example.other")))
             fixture.idleMainLooper()
 
-            assertThat(fixture.service.statusFlow.value).isEqualTo(ShizukuStatus(true, true, false, false))
+            assertThat(fixture.service.statusFlow.value).isEqualTo(ShizukuStatus.RuntimeStatus(running = false, permission = null))
         }
 
         test("auto disable registration follows manager trust without duplicates") { fixture ->
