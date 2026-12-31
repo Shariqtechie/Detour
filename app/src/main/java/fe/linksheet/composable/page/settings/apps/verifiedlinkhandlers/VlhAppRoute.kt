@@ -25,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
@@ -53,6 +52,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.linksheet.compose.extension.listHelper
+import app.linksheet.compose.insets.rememberSafeContentWindowInsets
 import app.linksheet.compose.preview.PreviewContainer
 import app.linksheet.compose.util.drawBitmap
 import app.linksheet.compose.util.listState
@@ -138,7 +138,7 @@ private fun VlhAppRouteInternal(
     }
 
     SaneSettingsScaffold(
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
+        contentWindowInsets = rememberSafeContentWindowInsets(),
         topBar = {
             SearchTopAppBar(
                 titleContent = text(title),

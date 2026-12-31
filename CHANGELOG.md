@@ -28,7 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Translations updated from upstream LinkSheet.
 
 ### Fixed
-- Settings screens now keep their lists and buttons above the Android navigation bar. Before, the last items and the save buttons were drawn under the navigation bar.
+- Settings screens now keep their lists and buttons above the Android navigation bar. Before, the last items and the save buttons were drawn under the navigation bar. The screens also keep a bottom space when the navigation bar is hidden, so the last item is not cut off.
+- The "Check for updates" sheet now opens fully. Before, it opened halfway and its content sat behind the navigation buttons.
 - Domain rules now open the app you picked when that app is a browser. Before, a rule that pointed at a browser was ignored and the bottom sheet opened instead. "Fallback browser" and "Open unruled links directly" also work now.
 - A crash when an app icon reported an invalid size, for example in the app list or the app link handling screen. The icon is now drawn at the smallest valid size.
 - Reset link verification now also resets the current user's app links and verifies them again, so the reset takes effect.

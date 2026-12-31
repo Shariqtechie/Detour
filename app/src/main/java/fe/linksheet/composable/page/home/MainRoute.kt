@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
+import app.linksheet.compose.insets.rememberSafeContentWindowInsets
 import app.linksheet.compose.theme.HeadlineAlmostLargeStyle
 import app.linksheet.feature.wiki.navigation.MarkdownViewerRoute
 import app.linksheet.util.buildconfig.BuildType
@@ -67,6 +68,7 @@ fun MainRoute(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = rememberSafeContentWindowInsets(),
         topBar = {
             TopAppBar(
                 title = {},

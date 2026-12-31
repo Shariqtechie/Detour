@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -36,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.widget.addTextChangedListener
+import app.linksheet.compose.insets.rememberSafeContentWindowInsets
 import fe.android.compose.system.rememberSystemService
 import fe.composekit.component.page.SaneSettingsScaffold
 import fe.linksheet.R
@@ -63,7 +63,7 @@ fun TextEditorPage(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     SaneSettingsScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
+        contentWindowInsets = rememberSafeContentWindowInsets(),
         topBar = {
             EditorAppBar(
                 enabled = isValid,

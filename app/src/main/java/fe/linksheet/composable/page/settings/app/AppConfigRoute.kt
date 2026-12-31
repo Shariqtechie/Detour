@@ -34,7 +34,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
@@ -65,6 +64,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.linksheet.compose.appbar.SaneLargeTopAppBar
 import app.linksheet.compose.extension.toImageBitmap
+import app.linksheet.compose.insets.rememberSafeContentWindowInsets
 import fe.android.compose.extension.atElevation
 import fe.android.compose.feedback.FeedbackType
 import fe.android.compose.feedback.LocalHapticFeedbackInteraction
@@ -407,7 +407,7 @@ private fun SaneScaffoldSettingsPage2(
         },
         floatingActionButton = floatingActionButton,
         floatingActionButtonPosition = floatingActionButtonPosition,
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
+        contentWindowInsets = rememberSafeContentWindowInsets(),
         content = { padding ->
             SaneLazyColumnLayout(
                 state = state,

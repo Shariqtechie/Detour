@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
@@ -23,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.linksheet.compose.insets.rememberSafeContentWindowInsets
 import app.linksheet.compose.util.listState
 import app.linksheet.feature.app.applist.AppListModel
 import app.linksheet.feature.app.core.IAppInfo
@@ -63,7 +63,7 @@ fun <T : IAppInfo> AppListPage(
     val showContent = !hideContent
 
     SaneSettingsScaffold(
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
+        contentWindowInsets = rememberSafeContentWindowInsets(),
         topBar = {
             AppFilterSearchTopAppBar(
                 appListModel = appListModel,

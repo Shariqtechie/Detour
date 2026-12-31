@@ -12,7 +12,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -34,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.linksheet.compose.appbar.SaneSmallTopAppBar
 import app.linksheet.compose.debug.LocalUiDebug
 import app.linksheet.compose.debugBorder
+import app.linksheet.compose.insets.rememberSafeContentWindowInsets
 import app.linksheet.compose.preview.PreviewTheme
 import app.linksheet.feature.wiki.viewmodel.MarkdownViewModel
 import dev.jeziellago.compose.markdowntext.MarkdownText
@@ -93,7 +93,7 @@ private fun MarkdownViewer(
 
     val debug by LocalUiDebug.current.drawBorders.collectAsStateWithLifecycle()
     SaneSettingsScaffold(
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
+        contentWindowInsets = rememberSafeContentWindowInsets(),
         topBar = {
             SaneSmallTopAppBar(
                 headline = title,

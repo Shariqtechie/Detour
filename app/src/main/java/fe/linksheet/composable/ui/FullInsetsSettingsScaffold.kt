@@ -1,7 +1,7 @@
 package fe.linksheet.composable.ui
 
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
+import app.linksheet.compose.insets.rememberSafeContentWindowInsets
 import fe.composekit.component.list.column.SaneLazyColumnLayout
 import fe.composekit.component.page.SaneScaffoldSettingsPageOverride
 import fe.composekit.component.page.SaneScaffoldSettingsPageOverrideScope
@@ -23,7 +23,7 @@ internal object FullInsetsSettingsScaffold : SaneScaffoldSettingsPageOverride {
             topBar = topBar,
             floatingActionButton = floatingActionButton,
             floatingActionButtonPosition = floatingActionButtonPosition,
-            contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
+            contentWindowInsets = rememberSafeContentWindowInsets(),
         ) { padding ->
             SaneLazyColumnLayout(
                 state = state,
