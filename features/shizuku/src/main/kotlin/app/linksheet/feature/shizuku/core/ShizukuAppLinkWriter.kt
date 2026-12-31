@@ -7,6 +7,7 @@ import app.linksheet.feature.shizuku.IShizukuUserService
 import app.linksheet.feature.shizuku.ShizukuCommandResult
 import app.linksheet.feature.shizuku.log.ShizukuLogger
 import app.linksheet.feature.shizuku.service.ShizukuManagementService
+import app.linksheet.feature.shizuku.service.allOk
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Duration.Companion.milliseconds

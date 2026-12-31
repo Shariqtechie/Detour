@@ -52,6 +52,7 @@ import app.linksheet.compose.util.listState
 import app.linksheet.feature.app.ui.AppInfoIcon
 import app.linksheet.feature.shizuku.R
 import app.linksheet.feature.shizuku.service.ShizukuStatus
+import app.linksheet.feature.shizuku.service.allOk
 import app.linksheet.feature.shizuku.viewmodel.AppLinkHandlingRow
 import app.linksheet.feature.shizuku.viewmodel.AppLinkHandlingViewModel
 import fe.android.compose.icon.iconPainter
@@ -331,25 +332,37 @@ private fun ReadinessBanner(
             icon = Icons.Rounded.WarningAmber
             action = openShizuku
         }
-        !status.installed -> {
+        status is ShizukuStatus.Unknown -> {
             headline = R.string.settings_shizuku__title_not_installed
             subtitle = R.string.settings_shizuku__text_not_installed
             icon = Icons.Rounded.InstallMobile
             action = openWeb
         }
-        !status.validSignature -> {
+        status is ShizukuStatus.NoManagerSelected -> {
+            headline = R.string.settings_shizuku__title_enable_manager
+            subtitle = R.string.settings_shizuku__text_enable_manager
+            icon = Icons.Rounded.WarningAmber
+            action = openShizuku
+        }
+        status is ShizukuStatus.SelectedManagerNotInstalled -> {
+            headline = R.string.settings_shizuku__title_not_installed
+            subtitle = R.string.settings_shizuku__text_not_installed
+            icon = Icons.Rounded.InstallMobile
+            action = openWeb
+        }
+        status is ShizukuStatus.SelectedHasIncorrectSignature -> {
             headline = R.string.settings_shizuku__title_signature_mismatch
             subtitle = R.string.settings_shizuku__text_signature_mismatch
             icon = Icons.Rounded.WarningAmber
             action = openShizuku
         }
-        !status.running -> {
+        status is ShizukuStatus.RuntimeStatus && !status.running -> {
             headline = R.string.settings_shizuku__title_not_running
             subtitle = R.string.settings_shizuku__text_not_running
             icon = Icons.Rounded.PowerSettingsNew
             action = openManager
         }
-        !status.permission -> {
+        status is ShizukuStatus.RuntimeStatus && status.permission != true -> {
             headline = R.string.settings_shizuku__title_missing_permission
             subtitle = R.string.settings_shizuku__text_missing_permission
             icon = Icons.Rounded.WarningAmber
