@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The new verified link handlers page and Shizuku integration are now on by default.
 
 ### Improved
+- App link handling screen now has search, All on and All off buttons, and pull to refresh. While the app list loads, only the loading circle is shown.
+- Shizuku settings now always shows the status card, with a clear message when Shizuku is off or no Shizuku manager is selected.
 - Small settings layout cleanup: the privacy settings page now uses the shared spacer and divider items. (From upstream LinkSheet)
 - The log sessions screen now shows the session info as the title and the number of entries below it. A new "Delete all logs" action deletes all saved sessions after a confirmation dialog.
 - Download detection now recognizes links where the file name is in a query parameter, such as `download?file=a.zip`.
@@ -26,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Translations updated from upstream LinkSheet.
 
 ### Fixed
+- Reset link verification now also resets the current user's app links and verifies them again, so the reset takes effect.
 - Bottom sheet now closes after opening an app, and the refusal toast no longer repeats. (From upstream LinkSheet)
 - App link verification is disabled when Shizuku integration is turned off. (From upstream LinkSheet)
 - Downloader now respects the configured request timeout. (From upstream LinkSheet)
