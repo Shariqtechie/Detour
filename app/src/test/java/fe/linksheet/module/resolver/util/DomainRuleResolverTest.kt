@@ -2,6 +2,7 @@
 
 package fe.linksheet.module.resolver.util
 
+import android.content.pm.ResolveInfo
 import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.linksheet.testing.fake.PackageInfoFakes
@@ -148,6 +149,38 @@ class DomainRuleResolverTest : BaseUnitTest {
         assertThat(result.preferredApp).isNull()
         assertThat(result.resolveInfo).isNull()
         assertThat(result.hasMatchedRule).isFalse()
+    }
+
+    @Test
+    fun `a rule whose target is a browser wins when the browsers are in the candidate list`() {
+        // The handler list holds only apps that declare this very host: a browser is missing from it.
+        val handlers = emptyList<ResolveInfo>()
+        val rule = DomainRule("amazon.in", "com.android.chrome")
+
+        val withoutBrowsers = domainRulePreferredApp(
+            scheme = "https",
+            host = "www.amazon.in",
+            sourcePackage = null,
+            candidates = handlers,
+            rules = listOf(rule),
+            targets = emptyList(),
+            fallbackBrowser = "com.duckduckgo.mobile.android",
+        )
+        assertThat(withoutBrowsers.preferredApp).isNull()
+        assertThat(withoutBrowsers.hasMatchedRule).isTrue()
+
+        val result = domainRulePreferredApp(
+            scheme = "https",
+            host = "www.amazon.in",
+            sourcePackage = null,
+            candidates = domainRuleCandidates(handlers, listOf(chrome)),
+            rules = listOf(rule),
+            targets = emptyList(),
+            fallbackBrowser = "com.duckduckgo.mobile.android",
+        )
+        assertThat(result.preferredApp?.pkg).isEqualTo("com.android.chrome")
+        assertThat(result.resolveInfo?.activityInfo?.packageName).isEqualTo("com.android.chrome")
+        assertThat(result.hasMatchedRule).isTrue()
     }
 
     @Test

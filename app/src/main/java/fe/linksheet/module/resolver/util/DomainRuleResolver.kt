@@ -99,6 +99,18 @@ fun domainRulePreferredApp(
 }
 
 /**
+ * The apps that can open the link, for the domain rules.
+ *
+ * [handlers] holds only the apps that declare this very host, so the browsers are missing from it:
+ * a browser declares every host with a scheme-only filter. [browsers] has to be added, or a rule
+ * whose target is a browser (and the fallback browser) looks like its app is gone.
+ */
+fun domainRuleCandidates(
+    handlers: List<ResolveInfo>,
+    browsers: List<ResolveInfo>,
+): List<ResolveInfo> = (handlers + browsers).distinctBy { it.activityInfo?.componentName }
+
+/**
  * The app that sent the link, or null when the source is unknown.
  *
  * Detour itself is not a source: a link Detour resolves for itself (the clipboard tile, the quick

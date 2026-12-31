@@ -78,7 +78,7 @@ class AppSorterTest : BaseUnitTest {
                 this.packageName = packageName
                 name = activity
             }
-            return ActivityAppInfo(appInfo, componentInfo)
+            return ActivityAppInfo(appInfo, componentInfo, componentLabel = null)
         }
 
         val result = dedupeAppTargets(
