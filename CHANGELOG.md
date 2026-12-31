@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Translations updated from upstream LinkSheet.
 
 ### Fixed
+- A crash when an app icon reported an invalid size, for example in the app list or the app link handling screen. The icon is now drawn at the smallest valid size.
 - Reset link verification now also resets the current user's app links and verifies them again, so the reset takes effect.
 - Bottom sheet now closes after opening an app, and the refusal toast no longer repeats. (From upstream LinkSheet)
 - App link verification is disabled when Shizuku integration is turned off. (From upstream LinkSheet)

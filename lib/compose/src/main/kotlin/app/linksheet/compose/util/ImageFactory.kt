@@ -22,7 +22,11 @@ object ImageFactory {
         height: Int = drawable.intrinsicHeight,
         config: Bitmap.Config = defaultConfig,
     ): Bitmap {
-        val bitmap = Bitmap.createBitmap(width, height, config)
+        // Some drawables report a zero or negative intrinsic size, and
+        // Bitmap.createBitmap throws IllegalArgumentException for that.
+        val safeWidth = width.coerceAtLeast(1)
+        val safeHeight = height.coerceAtLeast(1)
+        val bitmap = Bitmap.createBitmap(safeWidth, safeHeight, config)
         val canvas = Canvas(bitmap)
 
         drawable.setBounds(0, 0, canvas.width, canvas.height)
