@@ -32,6 +32,7 @@ import app.linksheet.compose.preview.PreviewTheme
 import app.linksheet.compose.theme.LocalSuccessColors
 import app.linksheet.feature.app.core.AppInfo
 import app.linksheet.feature.shizuku.R
+import app.linksheet.feature.shizuku.navigation.AppLinkHandlingRoute
 import app.linksheet.feature.shizuku.navigation.ShizukuManagerRoute
 import app.linksheet.feature.shizuku.service.ShizukuStatus
 import app.linksheet.feature.shizuku.viewmodel.ShizukuSettingsViewModel
@@ -48,6 +49,7 @@ import fe.composekit.component.list.column.group.horizontalDividerItem
 import fe.composekit.component.list.column.group.spacerItem
 import fe.composekit.component.list.column.shape.ShapeListItem
 import fe.composekit.component.list.item.EnabledContent
+import fe.composekit.component.list.item.default.DefaultTwoLineIconClickableShapeListItem
 import fe.composekit.component.list.item.toEnabledContentSet
 import fe.composekit.core.AndroidVersion
 import fe.composekit.layout.column.SaneLazyListScope
@@ -96,6 +98,7 @@ fun ShizukuSettingsRoute(
                 }
             }
         },
+        openAppLinkHandling = { navigate(AppLinkHandlingRoute) },
         enableShizukuPref = viewModel.enableShizuku,
         autoDisableLinkHandlingPref = viewModel.autoDisableLinkHandling,
         selectedManagerAppInfo = selectedManagerAppInfo
@@ -111,6 +114,7 @@ private fun ShizukuSettingsRouteInternal(
     selectManager: () -> Unit,
     requestPermission: () -> Unit,
     resetAppLinks: () -> Unit,
+    openAppLinkHandling: () -> Unit,
     enableShizukuPref: BooleanVmPref,
     autoDisableLinkHandlingPref: BooleanVmPref,
     selectedManagerAppInfo: AppInfo?,
@@ -177,6 +181,18 @@ private fun ShizukuSettingsRouteInternal(
 
         if (AndroidVersion.isAtLeastApi31S()) {
             item(
+                key = R.string.settings_shizuku__title_app_link_handling,
+                contentType = ContentType.SingleGroupItem
+            ) {
+                DefaultTwoLineIconClickableShapeListItem(
+                    headlineContent = textContent(R.string.settings_shizuku__title_app_link_handling),
+                    supportingContent = textContent(R.string.settings_shizuku__text_app_link_handling),
+                    icon = Icons.Rounded.Link.iconPainter,
+                    onClick = openAppLinkHandling
+                )
+            }
+
+            item(
                 key = R.string.settings_shizuku__title_auto_disable_link_handling,
                 contentType = ContentType.SingleGroupItem
             ) {
@@ -194,14 +210,6 @@ private fun ShizukuSettingsRouteInternal(
                 key = R.string.settings_shizuku__title_reset_app_link_verification,
                 contentType = ContentType.SingleGroupItem
             ) {
-//            DefaultTwoLineIconClickableShapeListItem(
-//                enabled = status.allOk,
-//                headlineContent = textContent(R.string.reset_app_link_verification_status),
-//                supportingContent = textContent(R.string.reset_app_link_verification_status_subtitle),
-//                icon = Icons.Outlined.RestartAlt.iconPainter,
-//                onClick = resetAppLinks
-//            )
-
                 ShapeListItem(
                     modifier = Modifier.enabled(enabled = canUseSettings),
                     baseModifier = CommonDefaults.BaseModifier,
@@ -425,6 +433,7 @@ private fun ShizukuPreviewBase(status: ShizukuStatus) {
             selectManager = {},
             requestPermission = {},
             resetAppLinks = {},
+            openAppLinkHandling = {},
             enableShizukuPref = FakePreferences.boolean(true).vm,
             autoDisableLinkHandlingPref = FakePreferences.boolean(true).vm,
             selectedManagerAppInfo = null

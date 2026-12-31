@@ -9,6 +9,12 @@ import app.linksheet.api.DiQualifier
 import app.linksheet.api.SystemInfoService
 import app.linksheet.api.preference.AppPreferenceRepository
 import app.linksheet.api.preference.RemoteConfigRepository
+import app.linksheet.feature.app.usecase.DomainVerificationUseCase
+import app.linksheet.feature.shizuku.core.ShizukuAppLinkWriter
+import app.linksheet.feature.shizuku.log.DefaultShizukuLogger
+import app.linksheet.feature.shizuku.log.FileShizukuLogStore
+import app.linksheet.feature.shizuku.log.ShizukuLogger
+import app.linksheet.feature.shizuku.log.ShizukuLogStore
 import app.linksheet.feature.shizuku.preference.ShizukuPreferences
 import app.linksheet.feature.shizuku.service.RealWrappedShizuku
 import app.linksheet.feature.shizuku.service.ShizukuManagementService
@@ -16,6 +22,7 @@ import app.linksheet.feature.shizuku.service.UserServiceConfig
 import app.linksheet.feature.shizuku.usecase.ShizukuManagerIdentityUseCase
 import app.linksheet.feature.shizuku.usecase.ShizukuManagerUseCase
 import app.linksheet.feature.shizuku.usecase.ShizukuStatusUseCase
+import app.linksheet.feature.shizuku.viewmodel.AppLinkHandlingViewModel
 import app.linksheet.feature.shizuku.viewmodel.ShizukuManagerViewModel
 import app.linksheet.feature.shizuku.viewmodel.ShizukuSettingsViewModel
 import app.linksheet.util.buildconfig.StaticBuildInfo
@@ -27,6 +34,23 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val ShizukuFeatureModule = module {
+    single<ShizukuLogStore> {
+        FileShizukuLogStore(
+            context = get(),
+            policy = get(),
+        )
+    }
+    single<ShizukuLogger> { DefaultShizukuLogger(store = get()) }
+    factory {
+        val repo = get<AppPreferenceRepository>()
+        val preferences = get<ShizukuPreferences>()
+        ShizukuAppLinkWriter(
+            managementService = get(),
+            domainVerificationManager = get(),
+            enabledFlow = repo.asFlow(preferences.enable),
+            logger = get(),
+        )
+    }
     service<ShizukuManagementService> {
         val info = scope.get<SystemInfoService>()
         val repo = scope.get<AppPreferenceRepository>()
@@ -48,6 +72,21 @@ val ShizukuFeatureModule = module {
                 tag = info.getApplicationId()
             ),
             setComponentEnabledSetting = pm::setComponentEnabledSettingCompat,
+            shizukuLogger = scope.get<ShizukuLogger>(),
+            appLinkWriterProvider = { scope.get<ShizukuAppLinkWriter>() },
+        )
+    }
+    viewModel {
+        AppLinkHandlingViewModel(
+            context = get<Context>(),
+            preferenceRepository = get(),
+            shizukuPreferences = get(),
+            statusUseCase = get(),
+            managementService = get(),
+            domainVerificationUseCase = get(),
+            writer = get(),
+            logger = get(),
+            ioDispatcher = Dispatchers.IO,
         )
     }
     factory {

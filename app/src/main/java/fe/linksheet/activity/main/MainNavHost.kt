@@ -58,6 +58,8 @@ import fe.linksheet.composable.page.settings.debug.SqlRoute
 import fe.linksheet.composable.page.settings.debug.loadpreferences.LoadDumpedPreferences
 import fe.linksheet.composable.page.settings.debug.log.LogSettingsRoute
 import fe.linksheet.composable.page.settings.debug.log.LogTextSettingsRoute
+import fe.linksheet.composable.page.settings.debug.log.ShizukuLogSettingsRoute
+import fe.linksheet.composable.page.settings.debug.log.ShizukuLogTextSettingsRoute
 import fe.linksheet.composable.page.settings.dev.DevSettingsRoute
 import fe.linksheet.composable.page.settings.link.LinksSettingsRoute
 import fe.linksheet.composable.page.settings.link.amp2html.Amp2HtmlSettingsRoute
@@ -78,6 +80,7 @@ import fe.linksheet.navigation.PreferredBrowserSettingsRoute
 import fe.linksheet.navigation.PreviewUrlRoute
 import fe.linksheet.navigation.PrivacyIncognitoRoute
 import fe.linksheet.navigation.Routes
+import fe.linksheet.navigation.ShizukuLogTextViewerRoute
 import fe.linksheet.navigation.SingleBrowserSettingsRoute
 import fe.linksheet.navigation.SqlRoute
 import fe.linksheet.navigation.UndoSettingsRoute as UndoSettingsNavRoute
@@ -103,6 +106,7 @@ import fe.linksheet.navigation.logViewerSettingsRoute
 import fe.linksheet.navigation.notificationSettingsRoute
 import fe.linksheet.navigation.privacySettingsRoute
 import fe.linksheet.navigation.settingsRoute
+import fe.linksheet.navigation.shizukuLogViewerSettingsRoute
 import fe.linksheet.navigation.themeSettingsRoute
 
 @Composable
@@ -157,6 +161,10 @@ fun MainNavHost(
 
         animatedComposable<LogTextViewerRoute> { _, route ->
             LogTextSettingsRoute(onBackPressed = onBackPressed, sessionId = route.id, sessionName = route.name)
+        }
+
+        animatedComposable<ShizukuLogTextViewerRoute> { _, route ->
+            ShizukuLogTextSettingsRoute(onBackPressed = onBackPressed, sessionId = route.id, sessionName = route.name)
         }
 
         animatedComposable<VlhAppRoute> { _, route ->
@@ -262,6 +270,10 @@ fun MainNavHost(
 
         animatedComposable(route = logViewerSettingsRoute) {
             LogSettingsRoute(onBackPressed = onBackPressed, navigate = navigateNew)
+        }
+
+        animatedComposable(route = shizukuLogViewerSettingsRoute) {
+            ShizukuLogSettingsRoute(onBackPressed = onBackPressed, navigate = navigateNew)
         }
 
         animatedComposable(route = loadDumpedPreferences) {

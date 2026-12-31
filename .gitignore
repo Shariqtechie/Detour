@@ -10,3 +10,5 @@ app/*.txt
 mise.local.toml
 fnox.local.toml
 /mise-tasks/
+detour-release.jks
+detour-release-secrets.txt

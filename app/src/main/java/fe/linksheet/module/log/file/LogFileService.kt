@@ -17,8 +17,7 @@ import fe.std.javatime.time.unixMillis
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -33,6 +32,7 @@ fun DebugLogPersistService(startupTime: LocalDateTime = LocalDateTime.now()): Lo
         override fun readEntries(sessionId: String?): List<LogEntry> = emptyList()
         override fun getLogSessions(): List<LogSession> = emptyList()
         override fun delete(sessionId: String): Boolean = true
+        override fun deleteAll(): Int = 0
         override fun write(entry: LogEntry) {}
     }
 }
@@ -42,19 +42,21 @@ interface LogPersistService : LifecycleAwareService {
     fun readEntries(sessionId: String?): List<LogEntry>
     fun getLogSessions(): List<LogSession>
     fun delete(sessionId: String): Boolean
+    fun deleteAll(): Int
     fun write(entry: LogEntry)
 }
 
 abstract class LogSession(
     val id: String,
     val info: String,
+    open val entryCount: Int = 0,
 )
 
 internal class LogFileService(
     logDir: Lazy<File>,
     override val startupTime: LocalDateTime,
-    private val disableLogs: Flow<Boolean>,
-    private val persistenceDisabled: Flow<Boolean>,
+    private val disableLogs: StateFlow<Boolean>,
+    private val persistenceDisabled: StateFlow<Boolean>,
 ) : LogPersistService {
     private val logDir by logDir
 
@@ -69,18 +71,19 @@ internal class LogFileService(
             return lazy { context.getDir(LOG_DIR, Context.MODE_PRIVATE) }
         }
 
-        private fun createLogFile(file: File): LogFile? {
+        private fun createLogFile(file: File, entryCount: Int = 0): LogFile? {
             return file.nameWithoutExtension
                 .substringBefore(".")
                 .toLongOrNull()
-                ?.let { LogFile(file, it) }
+                ?.let { LogFile(file, it, entryCount) }
         }
     }
 
     data class LogFile(
         val file: File,
         val millis: Long,
-    ) : LogSession(file.name, millis.unixMillisUtc.value.localizedString()) {
+        override val entryCount: Int = 0,
+    ) : LogSession(file.name, millis.unixMillisUtc.value.localizedString(), entryCount) {
 
         companion object {
             fun new(logDir: File): LogFile {
@@ -99,6 +102,7 @@ internal class LogFileService(
      * The file of the current session. It is written while the app runs, so
      * the log survives a crash or a restart of the phone.
      */
+    @Volatile
     private var sessionFile: File? = null
 
     /**
@@ -106,7 +110,7 @@ internal class LogFileService(
      * allows logs to be persisted.
      */
     @Volatile
-    private var persistenceDisabledNow = true
+    private var persistenceDisabledNow = persistenceDisabled.value
 
     fun readLogFile(name: String): List<LogEntry> {
         val logFile = File(logDir, name)
@@ -142,16 +146,35 @@ internal class LogFileService(
     }
 
     override fun getLogSessions(): List<LogFile> {
+        val active = sessionFile
         return logDir.listFiles()
-            ?.filter { it.length() > 0L }
+            ?.filter { it.length() > 0L && it != active }
             ?.sortedDescending()
-            ?.mapNotNull(::createLogFile)
+            ?.mapNotNull { file -> createLogFile(file, readLogFile(file.name).size) }
             ?: emptyList()
     }
 
     override fun delete(sessionId: String): Boolean {
         val file = File(logDir, sessionId)
+        if (sessionFile == file) {
+            sessionFile = null
+            synchronized(logEntries) {
+                logEntries.clear()
+            }
+        }
         return if (file.exists()) file.delete() else false
+    }
+
+    override fun deleteAll(): Int {
+        var count = 0
+        logDir.listFiles()?.forEach { file ->
+            if (file.delete()) count++
+        }
+        sessionFile = null
+        synchronized(logEntries) {
+            logEntries.clear()
+        }
+        return count
     }
 
     private fun delete(session: LogFile): Boolean {
@@ -161,7 +184,7 @@ internal class LogFileService(
     override suspend fun onAppInitialized(owner: LifecycleOwner) {
         val sink = LinkSheetLogSink(
             logsDebug = StaticBuildInfo.IsDebug,
-            enabled = !disableLogs.first(),
+            enabled = !disableLogs.value,
             delegateToSink = FileLogSink(this@LogFileService)
         )
         Log.addSink(sink)
@@ -183,7 +206,13 @@ internal class LogFileService(
         }
 
         owner.lifecycleScope.launch {
-            persistenceDisabled.collect { disabled -> persistenceDisabledNow = disabled }
+            persistenceDisabled.collect { disabled ->
+                persistenceDisabledNow = disabled
+                if (!disabled) {
+                    // Logs may already be in memory when persistence is enabled.
+                    flushSignal.trySend(Unit)
+                }
+            }
         }
 
         owner.lifecycleScope.launch {

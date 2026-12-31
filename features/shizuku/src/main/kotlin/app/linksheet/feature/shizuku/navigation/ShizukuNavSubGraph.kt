@@ -7,6 +7,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import app.linksheet.compose.util.animatedComposable
 import app.linksheet.feature.shizuku.R
+import app.linksheet.feature.shizuku.ui.AppLinkHandlingRoute as AppLinkHandlingScreen
 import app.linksheet.feature.shizuku.ui.ShizukuManagerSettingsRoute
 import app.linksheet.feature.shizuku.ui.ShizukuSettingsRoute
 import fe.android.compose.icon.iconPainter
@@ -28,6 +29,9 @@ object ShizukuNavSubGraph : NavSubGraph<ShizukuNavSubGraph, ShizukuRoute>, Route
         animatedComposable<ShizukuManagerRoute> { _, route ->
             ShizukuManagerSettingsRoute(onBackPressed = navController::popBackStack)
         }
+        animatedComposable<AppLinkHandlingRoute> { _, route ->
+            AppLinkHandlingScreen(onBackPressed = navController::popBackStack)
+        }
     }
 }
 
@@ -47,3 +51,7 @@ data object ShizukuRoute : Route {
 @Keep
 @Serializable
 data object ShizukuManagerRoute : Route
+
+@Keep
+@Serializable
+data object AppLinkHandlingRoute : Route
